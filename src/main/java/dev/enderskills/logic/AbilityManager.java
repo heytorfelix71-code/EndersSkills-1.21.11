@@ -77,13 +77,11 @@ public final class AbilityManager {
 	 */
 	public static void debugHurt(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source, float amount) {
 		State s = STATES.get(player.getUUID());
-		if (s == null || now - s.lastUse > 100) {
-			return;
-		}
+		boolean recent = s != null && now - s.lastUse <= 100;
 		String text = "[Ender Skills] dano " + String.format("%.1f", amount) + " | tipo: " + source.getMsgId()
 				+ " | causa: " + (source.getEntity() == null ? "nenhuma" : source.getEntity().getType().getDescriptionId() + (source.getEntity() == player ? " (VOCE)" : ""))
 				+ " | direto: " + (source.getDirectEntity() == null ? "nenhum" : source.getDirectEntity().getType().getDescriptionId())
-				+ " | ultima habilidade: " + s.lastSkill + " (ha " + (now - s.lastUse) + " ticks)";
+				+ " | ultima habilidade: " + (s == null ? "nenhuma" : s.lastSkill) + (recent ? " (ha " + (now - s.lastUse) + " ticks)" : " (faz mais de 5 s)");
 		EnderSkills.LOGGER.info(text);
 		player.sendSystemMessage(net.minecraft.network.chat.Component.literal(text));
 	}
@@ -398,6 +396,11 @@ public final class AbilityManager {
 	public static boolean jabAround(ServerPlayer player) {
 		int from = Math.max(1, Math.min(EsSettings.get().shadowJabAroundLevel, SkillConfigs.maxLevel("shadow_jab")));
 		return Progression.data(player).level("shadow_jab") >= from;
+	}
+
+	/** Shadow Jab at its top level: shadow fists reach every mob within the big radius (30 blocks by default). */
+	public static boolean jabMax(ServerPlayer player) {
+		return Progression.data(player).level("shadow_jab") >= Math.max(1, Math.min(50, SkillConfigs.maxLevel("shadow_jab")));
 	}
 
 	/** One rune circle, two from the second-ring level on (40 by default). */

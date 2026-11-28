@@ -484,11 +484,26 @@ public final class OffenseAbilities {
 				int duration = (int) v(p, skill, "DURATION");
 				int hits = Math.max(1, duration / 3);
 				boolean around = AbilityManager.jabAround(p); // high level: all around you, not only in front
+				boolean top = AbilityManager.jabMax(p); // top level: shadow fists around every mob within the big radius
+				dev.enderskills.data.EsSettings cfgJ = dev.enderskills.data.EsSettings.get();
 				channel(p, duration, 3, () -> {
-					for (LivingEntity e : around ? enemies(p, p.position().add(0, p.getBbHeight() * 0.5, 0), range) : cone(p, range, 0.6)) {
+					List<LivingEntity> victims;
+					if (top) {
+						victims = new ArrayList<>(enemies(p, p.position().add(0, p.getBbHeight() * 0.5, 0), Math.max(range, cfgJ.shadowJabMaxRadius)));
+						victims.sort((a, c) -> Double.compare(a.distanceToSqr(p), c.distanceToSqr(p)));
+						if (victims.size() > Math.max(1, cfgJ.shadowJabMaxTargets)) {
+							victims = victims.subList(0, Math.max(1, cfgJ.shadowJabMaxTargets));
+						}
+					} else {
+						victims = around ? enemies(p, p.position().add(0, p.getBbHeight() * 0.5, 0), range) : cone(p, range, 0.6);
+					}
+					for (LivingEntity e : victims) {
 						hit(p, e, v(p, skill, "DAMAGE") / hits, 0);
 						dot(p, e, v(p, skill, "DOT"), 0, v(p, skill, "DOT_DURATION"));
 						burst(level, e.position(), ParticleTypes.SQUID_INK, 4, 0.3);
+						if (top) { // the clients draw small black arms punching this mob (kept alive by the refresh)
+							Fx.send(level, "jab_view", Fx.ZONE, e.getId(), p.getId(), e.position(), null, e.getBbWidth(), 8);
+						}
 					}
 					sound(level, p.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.6F, 1.4F);
 				});

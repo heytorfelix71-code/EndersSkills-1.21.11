@@ -305,6 +305,9 @@ public final class EsSettings {
 	public int secondRuneRingLevel = 40;
 	/** Shadow Jab: from this level on the fists hit every enemy around you, not only the ones in front. */
 	public int shadowJabAroundLevel = 45;
+	/** Shadow Jab at its top level: shadow fists (small black arms) punch every mob within this many blocks, up to the target limit. */
+	public double shadowJabMaxRadius = 30.0;
+	public int shadowJabMaxTargets = 20;
 	/** Shadow: from this level, shadows of you walk around and fight hostile mobs near you (2 at first). */
 	public int shadowMinionLevel = 20;
 	/** Shadow: energy per second for each fighting shadow (they are gone when your energy runs out). */

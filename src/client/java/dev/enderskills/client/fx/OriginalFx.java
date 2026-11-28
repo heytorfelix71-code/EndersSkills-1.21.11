@@ -894,6 +894,7 @@ public final class OriginalFx {
 				FxDraw.sphere(buffers.getBuffer(FxDraw.universe()), m, c.x, c.y, c.z, s, FxDraw.argb(color(e.skill, VOID), 0.9F * f), 10);
 			}
 			case "grasp_view" -> graspArms(buffers, m, cam, e, partial, f, time);
+			case "jab_view" -> jabFists(buffers, m, cam, e, partial, time);
 			case "unstable_portal" -> {
 				// the ring itself is drawn by the portal view the server keeps refreshing
 			}
@@ -1424,6 +1425,36 @@ public final class OriginalFx {
 			FxDraw.box(vc, m, hand.subtract(cam), in, 0.34, 0.3, col);
 			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, 0.1, 0).subtract(cam), in, 0.1, 0.22, col);
 			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, -0.1, 0).subtract(cam), in, 0.1, 0.22, col);
+		}
+	}
+
+	/**
+	 * Shadow Jab at its top level: small black arms (a forearm and a fist) come out of the dark around a creature and punch it, again and
+	 * again from different sides, each arm on its own beat.
+	 */
+	private static void jabFists(MultiBufferSource buffers, Matrix4f m, Vec3 cam, Fx e, float partial, double time) {
+		Minecraft mc = Minecraft.getInstance();
+		Entity target = mc.level == null ? null : mc.level.getEntity(e.id);
+		if (target == null || !target.isAlive()) {
+			return;
+		}
+		Vec3 base = target.getPosition(partial);
+		double h = Math.max(0.5, target.getBbHeight());
+		double w = Math.max(0.3, target.getBbWidth());
+		VertexConsumer vc = buffers.getBuffer(FxDraw.dark());
+		int arms = h > 1.2 ? 5 : 3;
+		for (int i = 0; i < arms; i++) {
+			double beat = (time * 0.35 + i * 1.7 + e.id * 0.37) % 1.0; // each arm has its own rhythm
+			double punch = Math.sin(beat * Math.PI); // out, in (the hit), out
+			double a = (i + (e.id % 7) * 0.31 + Math.floor(time * 0.35 + i * 1.7 + e.id * 0.37) * 0.9) * 2.399963; // a new side every punch
+			Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+			double dist = w * 0.5 + 1.1 - punch * 0.85;
+			double y = h * (0.3 + 0.4 * ((i * 0.37 + e.id * 0.13) % 1.0));
+			Vec3 hand = base.add(out.scale(dist)).add(0, y, 0);
+			Vec3 elbow = hand.add(out.scale(0.5));
+			Vec3 in = out.scale(-1);
+			armPiece(vc, m, cam, elbow, hand, 0.14, 0xFF000000);
+			FxDraw.box(vc, m, hand.subtract(cam), in, 0.2, 0.2, 0xFF000000);
 		}
 	}
 
