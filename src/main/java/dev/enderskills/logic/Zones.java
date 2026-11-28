@@ -402,12 +402,28 @@ public final class Zones {
 		}
 		AABB base = e.getBoundingBox().move(at.subtract(e.position()));
 		double y = at.y;
-		boolean free = false;
-		for (int up = 0; up <= 8 && !free; up++) { // out of blocks
-			if (level.noCollision(e, base.move(0, y - at.y, 0))) {
+		boolean free = level.noCollision(e, base);
+		// inside blocks (a tree, its leaves, a wall): first to the side at the same height, then a little up (never up and onto a
+		// canopy: that put people on top of trees); from there it falls down to the ground below
+		for (int r = 1; r <= 3 && !free; r++) {
+			for (int dx = -r; dx <= r && !free; dx++) {
+				for (int dz = -r; dz <= r && !free; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+						continue;
+					}
+					AABB side = base.move(dx, 0, dz);
+					if (level.noCollision(e, side)) {
+						free = true;
+						base = side;
+						at = at.add(dx, 0, dz);
+					}
+				}
+			}
+		}
+		for (int up = 1; up <= 2 && !free; up++) {
+			if (level.noCollision(e, base.move(0, up, 0))) {
 				free = true;
-			} else {
-				y += 1.0;
+				y = at.y + up;
 			}
 		}
 		if (free) {
