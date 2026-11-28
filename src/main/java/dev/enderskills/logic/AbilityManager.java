@@ -583,9 +583,11 @@ public final class AbilityManager {
 			net.minecraft.core.Direction face = hit.getDirection();
 			Vec3 loc = hit.getLocation();
 			if (face == net.minecraft.core.Direction.UP) {
-				return new Place(loc, player.getYRot(), Zones.Zone.FLOOR);
+				// the ground: the portal stands up on it (portals only lie down under a ceiling)
+				Vec3 spot = portalSpot(level, loc.add(0, 0.3, 0));
+				return spot == null ? null : new Place(spot, player.getYRot(), Zones.Zone.WALL);
 			}
-			if (face == net.minecraft.core.Direction.DOWN) {
+			if (face == net.minecraft.core.Direction.DOWN) { // the underside of a block (a roof, a leaf): it lies there
 				return new Place(loc, player.getYRot(), Zones.Zone.CEILING);
 			}
 			// a wall: the portal sticks to it, its middle where you aimed, turned away from the wall
