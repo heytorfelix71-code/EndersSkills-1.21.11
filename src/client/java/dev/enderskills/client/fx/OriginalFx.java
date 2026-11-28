@@ -820,9 +820,6 @@ public final class OriginalFx {
 
 		for (Fx e : EFFECTS) {
 			draw(mc.level, buffers, m, camera, cam, e, partial, time);
-			if (e.skill.equals("grasp") && e.phase == ZONE) {
-				graspCreature(ctx, mc, e, cam, partial);
-			}
 		}
 		for (Fx b : BOLTS.values()) {
 			drawBolt(buffers, m, camera, cam, b, time);
@@ -889,9 +886,7 @@ public final class OriginalFx {
 				}
 			}
 			case "grasp" -> {
-				Vec3 c = e.to.add(0, 1, 0).subtract(cam);
-				double s = (1 - life) * 0.9 + 0.2;
-				FxDraw.sphere(buffers.getBuffer(FxDraw.universe()), m, c.x, c.y, c.z, s, FxDraw.argb(color(e.skill, VOID), 0.9F * f), 10);
+				// nothing big in the middle any more: the small arms from the ground (grasp_view) are the whole look
 			}
 			case "grasp_view" -> graspArms(buffers, m, cam, e, partial, f, time);
 			case "jab_view" -> jabFists(buffers, m, cam, e, partial, time);
@@ -1440,7 +1435,7 @@ public final class OriginalFx {
 		Vec3 fwd = new Vec3(-Math.sin(yr), 0, Math.cos(yr));
 		Vec3 right = new Vec3(Math.cos(yr), 0, Math.sin(yr));
 		// a little see-through (not solid): black by default, or the color chosen for Grasp
-		VertexConsumer vc = buffers.getBuffer(FxDraw.alpha("solid"));
+		VertexConsumer vc = buffers.getBuffer(FxDraw.translucent());
 		boolean black = color("grasp", -1) == -1;
 		int col = FxDraw.argb(black ? 0x000000 : color("grasp", VOID), 0.78F);
 		int n = legs(target);

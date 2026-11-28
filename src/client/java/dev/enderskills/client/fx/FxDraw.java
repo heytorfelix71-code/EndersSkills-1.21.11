@@ -83,6 +83,11 @@ public final class FxDraw {
 		return RenderTypes.entityCutoutNoCull(SOLID);
 	}
 
+	/** See-through black shapes (Grasp's arms): Minecraft's own translucent entity type, so shader packs draw them too. */
+	public static RenderType translucent() {
+		return RenderTypes.entityTranslucent(SOLID);
+	}
+
 	private static long compatAt;
 	private static boolean compatValue;
 
