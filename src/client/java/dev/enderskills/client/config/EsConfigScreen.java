@@ -436,6 +436,7 @@ public final class EsConfigScreen {
 			case "gloom" -> {
 				g.option(integer("gloom_volley_level", def.gloomVolleyLevel, 0, 1000, () -> c.gloomVolleyLevel, v -> c.gloomVolleyLevel = v));
 				g.option(integer("gloom_max_shots", def.gloomMaxShots, 2, 20, () -> c.gloomMaxShots, v -> c.gloomMaxShots = v));
+				g.option(integer("gloom_smart_cap", def.gloomSmartCap, 1, 200, () -> c.gloomSmartCap, v -> c.gloomSmartCap = v));
 			}
 			case "fog" -> {
 				g.option(num("fog_radius", def.fogRadius, 1, 64, () -> c.fogRadius, v -> c.fogRadius = v));

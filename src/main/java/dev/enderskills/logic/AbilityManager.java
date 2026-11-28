@@ -47,6 +47,7 @@ public final class AbilityManager {
 	private static final class State {
 		double endurance = -1;
 		int lastUse = -10000;
+		String lastSkill = "";
 		final Map<String, Integer> cooldownUntil = new HashMap<>();
 		final Map<String, Integer> activeUntil = new HashMap<>();
 		int jumpsUsed;
@@ -68,6 +69,23 @@ public final class AbilityManager {
 
 	private static State state(ServerPlayer player) {
 		return STATES.computeIfAbsent(player.getUUID(), u -> new State());
+	}
+
+	/**
+	 * Diagnostic (settings: debugSelfDamage): when a player takes damage within 5 seconds of using an ability, says what hurt them
+	 * (damage type, who caused it, what struck) in the chat and in the log, so a self-damage bug can be traced.
+	 */
+	public static void debugHurt(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source, float amount) {
+		State s = STATES.get(player.getUUID());
+		if (s == null || now - s.lastUse > 100) {
+			return;
+		}
+		String text = "[Ender Skills] dano " + String.format("%.1f", amount) + " | tipo: " + source.getMsgId()
+				+ " | causa: " + (source.getEntity() == null ? "nenhuma" : source.getEntity().getType().getDescriptionId() + (source.getEntity() == player ? " (VOCE)" : ""))
+				+ " | direto: " + (source.getDirectEntity() == null ? "nenhum" : source.getDirectEntity().getType().getDescriptionId())
+				+ " | ultima habilidade: " + s.lastSkill + " (ha " + (now - s.lastUse) + " ticks)";
+		EnderSkills.LOGGER.info(text);
+		player.sendSystemMessage(net.minecraft.network.chat.Component.literal(text));
 	}
 
 	public static void forget(ServerPlayer player) {
@@ -925,6 +943,7 @@ public final class AbilityManager {
 		WindFire.douse(player, skill); // the wind puts out fire where it is aimed
 		s.endurance -= cost;
 		s.lastUse = now;
+		s.lastSkill = skill;
 		ModEffectsHook.sound(player, skill);
 		double cooldown = value(player, skill, "COOLDOWN");
 		if (skill.equals("heal_other") && cooldown < 20) {

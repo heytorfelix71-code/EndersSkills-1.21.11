@@ -451,8 +451,14 @@ public final class OffenseAbilities {
 					int span = Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)) - cfgG.gloomVolleyLevel);
 					shots = 2 + (int) Math.round((cfgG.gloomMaxShots - 2) * Math.min(1.0, (lvl - cfgG.gloomVolleyLevel) / (double) span));
 				}
-				List<LivingEntity> targets = new ArrayList<>(cone(p, v(p, skill, "RANGE"), 0.6));
+				// at the top level it counts the mobs around you (every direction, within the range): one shot for each, no more, no less,
+				// each going to its own mob and hitting it squarely (they home in); a single mob gets a single shot
+				boolean smart = lvl >= Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)));
+				List<LivingEntity> targets = new ArrayList<>(smart ? enemies(p, p.position(), v(p, skill, "RANGE")) : cone(p, v(p, skill, "RANGE"), 0.6));
 				targets.sort((a, c) -> Double.compare(a.distanceToSqr(p), c.distanceToSqr(p)));
+				if (smart) {
+					shots = targets.isEmpty() ? 1 : Math.min(Math.max(1, cfgG.gloomSmartCap), targets.size());
+				}
 				for (int i = 0; i < shots; i++) {
 					Vec3 dir = look;
 					LivingEntity target = i < targets.size() ? targets.get(i) : null;

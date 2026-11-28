@@ -91,6 +91,8 @@ public final class EsSettings {
 	public boolean windPutsOutFire = true;
 	/** Flaming Breath and Black Volley Flame (the black breath) last this many times longer. */
 	public double breathDurationMultiplier = 2.5;
+	/** Diagnostic: says in the chat what hurt you when it happens within 5 seconds of using an ability. */
+	public boolean debugSelfDamage = true;
 	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
 	public double flamingRainHeightStart = 20.0;
 	public double flamingRainHeightMax = 50.0;
@@ -297,6 +299,8 @@ public final class EsSettings {
 	public int gloomVolleyLevel = 30;
 	/** Number of Gloom shots at the max level. */
 	public int gloomMaxShots = 5;
+	/** Gloom at its top level: one shot for every mob around (all directions), up to this many. */
+	public int gloomSmartCap = 40;
 	/** Level from which Fire Spirit / Black Blessing Flame show a second rune circle around the player. */
 	public int secondRuneRingLevel = 40;
 	/** Shadow Jab: from this level on the fists hit every enemy around you, not only the ones in front. */
