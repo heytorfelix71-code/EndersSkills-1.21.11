@@ -23,13 +23,69 @@ public final class Zones {
 	 * @param displacement how far an Unstable Portal throws you
 	 */
 	public record Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement,
-			ServerLevel exitLevel, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse) {
+			ServerLevel exitLevel, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse, float yaw) {
 		public Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement) {
-			this(level, center, radius, until, exit, displacement, null, null);
+			this(level, center, radius, until, exit, displacement, null, null, 0F);
+		}
+
+		public Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement, ServerLevel exitLevel,
+				java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse) {
+			this(level, center, radius, until, exit, displacement, exitLevel, onUse, 0F);
+		}
+
+		/** The same portal turned to face this way (yaw like a player's: 0 = south). It is a flat oval standing on the ground. */
+		public Zone withYaw(float newYaw) {
+			return new Zone(level, center, radius, until, exit, displacement, exitLevel, onUse, newYaw);
+		}
+
+		/** The way the portal faces (horizontal). */
+		public Vec3 normal() {
+			return Vec3.directionFromRotation(0, yaw);
 		}
 	}
 
-	private static final List<Zone> ZONES = new ArrayList<>();
+	/** The portal standing at this spot (its partner's end), or null. */
+	public static Zone zoneAt(ServerLevel level, Vec3 spot) {
+		return at(level, spot);
+	}
+
+	private static Zone at(ServerLevel level, Vec3 spot) {
+		for (Zone z : ZONES) {
+			if (z.level() == level && z.center().distanceToSqr(spot) < 0.25) {
+				return z;
+			}
+		}
+		return null;
+	}
+
+	private static boolean viewDirty = true;
+	private static final Map<Integer, Zone> VIEWS = new HashMap<>();
+	/** The open portals; every change marks the view index as old. */
+	private static final List<Zone> ZONES = new ArrayList<>() {
+		@Override
+		public boolean add(Zone z) {
+			viewDirty = true;
+			return super.add(z);
+		}
+
+		@Override
+		public boolean remove(Object o) {
+			viewDirty = true;
+			return super.remove(o);
+		}
+
+		@Override
+		public boolean removeIf(java.util.function.Predicate<? super Zone> filter) {
+			viewDirty = true;
+			return super.removeIf(filter);
+		}
+
+		@Override
+		public void clear() {
+			viewDirty = true;
+			super.clear();
+		}
+	};
 	/** Entities that just went through a portal (no ping-pong). */
 	private static final Map<UUID, Integer> RECENT = new HashMap<>();
 
@@ -72,12 +128,14 @@ public final class Zones {
 
 	/** The portal whose view id (what the clients know it by) is this, or null. */
 	public static Zone byView(int view) {
-		for (Zone z : ZONES) {
-			if (System.identityHashCode(z) == view) {
-				return z;
+		if (viewDirty) {
+			VIEWS.clear();
+			for (Zone z : ZONES) {
+				VIEWS.put(System.identityHashCode(z), z);
 			}
+			viewDirty = false;
 		}
-		return null;
+		return VIEWS.get(view);
 	}
 
 	public static void remove(Zone zone) {
@@ -135,100 +193,172 @@ public final class Zones {
 			}
 			Vec3 c = z.center();
 			dev.enderskills.data.EsSettings es = dev.enderskills.data.EsSettings.get();
-			// the visible ring: an Unstable Portal's size grows with the level, so it is capped
+			// the visible oval: an Unstable Portal's size grows with the level, so it is capped
 			double ring = z.exit() == null ? Math.min(z.radius(), Math.max(0.5, es.unstableMaxRadius)) : z.radius();
 			double r = Math.max(0.5, ring);
+			Vec3 n = z.normal();
 			if (now % 10 == 0 && z.radius() > 0) {
-				Fx.send(z.level(), z.exit() != null ? "portal_view" : "unstable_view", Fx.ZONE, System.identityHashCode(z), -1, c, null, r, 22);
+				// the client draws a solid oval at this spot, facing this way: the "to" carries the facing (center + normal)
+				Fx.send(z.level(), z.exit() != null ? "portal_view" : "unstable_view", Fx.ZONE, System.identityHashCode(z), -1, c, c.add(n), r, 22);
 			}
-			if (now % 2 == 0) {
+			if (z.exit() != null && now % 100 == 0 && z.radius() > 0
+					&& z.level().getNearestPlayer(c.x, c.y, c.z, 24.0, false) != null) {
+				// the far end is loaded (one chunk) while someone is near, so arriving never waits and never drops you in the void
+				ServerLevel far = z.exitLevel() != null ? z.exitLevel() : z.level();
+				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+						new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit())), 1);
+			}
+			if (now % 4 == 0) { // few particles: they cost frames
 				z.level().sendParticles(z.exit() == null && z.radius() > 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.PORTAL,
-						c.x, c.y + 1.0, c.z, Vfx.n(8), r / 2, 0.7, r / 2, 0.2);
+						c.x, c.y + 1.0, c.z, Vfx.n(3), r / 2, 0.7, r / 2, 0.2);
 				if (z.radius() > 0) {
-					for (int i = 0; i < 12; i++) { // standing portal ring
-						double a = Math.PI * 2 * i / 12 + now * 0.08;
-						z.level().sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a) * r, c.y + 1.0 + Math.sin(a) * 1.0, c.z, 1, 0, 0, 0, 0);
-						z.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0x9A4DFF, 1.2F),
-								c.x + Math.cos(a) * r * 0.9, c.y + 1.0 + Math.sin(a) * 0.9, c.z, 1, 0, 0, 0, 0);
+					for (int i = 0; i < 6; i++) { // the ring around the oval, in its own plane
+						double a = Math.PI * 2 * i / 6 + now * 0.08;
+						double along = Math.cos(a) * r;
+						z.level().sendParticles(ParticleTypes.END_ROD, c.x - n.z * along, c.y + 1.0 + Math.sin(a), c.z + n.x * along, 1, 0, 0, 0, 0);
 					}
 				}
 			}
 			if (z.radius() <= 0) {
 				continue;
 			}
-				// only stepping (almost) into the middle sends you through, not standing a block or two away
-				dev.enderskills.data.EsSettings cfg = dev.enderskills.data.EsSettings.get();
-				// the whole round portal works (not only its middle): the collision is a share of the visible ring
-				double share = Math.max(0.1, Math.min(1.0, z.exit() != null ? cfg.portalReach : cfg.unstableReach));
-				double reach = Math.max(0.3, ring * share);
-				for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
-						new AABB(c.x - reach - 1, c.y - 0.5, c.z - reach - 1, c.x + reach + 1, c.y + 2.5, c.z + reach + 1),
-						x -> x.isAlive() && !x.isSpectator() && Math.hypot(x.getX() - c.x, x.getZ() - c.z) <= reach
-								&& x.getY() >= c.y - 0.5 && x.getY() <= c.y + 2.0)) {
-					UUID id = e.getUUID();
-					insideNow.add(id);
-					if (INSIDE.contains(id) || RECENT.containsKey(id) || UnstableTravel.busy(id)) {
-						continue; // already standing in a portal: no ping-pong
-					}
-					if (z.exit() == null && cfg.unstableFar && e instanceof ServerPlayer thrown) {
-						RECENT.put(id, now + 40);
-						flash(z.level(), c);
-						UnstableTravel.start(thrown, z); // far away: a random place (or dimension), with a way back
-						continue;
-					}
-					Vec3 to = z.exit() != null ? z.exit() : randomSpot(z, e);
+			dev.enderskills.data.EsSettings cfg = dev.enderskills.data.EsSettings.get();
+			// the oval is a thin slab: you go through when you step into it, from either side
+			double share = Math.max(0.1, Math.min(1.0, z.exit() != null ? cfg.portalReach : cfg.unstableReach));
+			double reach = Math.max(0.3, ring * share);
+			double tx = -n.z;
+			double tz = n.x;
+			for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
+					new AABB(c.x - reach - 1, c.y - 0.5, c.z - reach - 1, c.x + reach + 1, c.y + 2.5, c.z + reach + 1),
+					x -> x.isAlive() && !x.isSpectator() && x.getY() >= c.y - 0.5 && x.getY() <= c.y + 2.0
+							&& Math.abs((x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z) < 0.4 + x.getBbWidth() * 0.5
+							&& Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach)) {
+				UUID id = e.getUUID();
+				insideNow.add(id);
+				if (INSIDE.contains(id) || RECENT.containsKey(id) || UnstableTravel.busy(id)) {
+					continue; // already standing in a portal: no ping-pong
+				}
+				if (z.exit() == null && cfg.unstableFar && e instanceof ServerPlayer thrown) {
+					RECENT.put(id, now + 40);
+					flash(z.level(), c);
+					UnstableTravel.start(thrown, z); // far away: a random place (or dimension), with a way back
+					continue;
+				}
+				ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
+				if (target != z.level() && !(e instanceof ServerPlayer)) {
+					continue; // only players cross dimensions
+				}
+				Vec3 to;
+				if (z.exit() != null) {
+					// half a block to a block in front of (or behind, the side you came from) the other portal, on safe ground
+					double side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
+					Zone other = at(target, z.exit());
+					Vec3 on = other != null ? other.normal() : n;
+					Vec3 spot = z.exit().add(on.x * 0.9 * side, 0, on.z * 0.9 * side);
+					to = safeArrival(target, e, spot);
+				} else {
+					to = randomSpot(z, e);
 					if (to == null) {
 						continue;
 					}
-					ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
-						if (z.exit() != null) {
-							to = stepOut(target, e, to);
-						}
-					if (target != z.level() && !(e instanceof ServerPlayer)) {
-						continue; // only players cross dimensions
-					}
-					RECENT.put(id, now + 4);
-					Vec3 motion = e.getDeltaMovement();
-					if (e instanceof ServerPlayer traveller) {
-						sendPlayer(traveller, target, to);
-					} else {
-						e.teleportTo(to.x, to.y, to.z);
-					}
-					e.setDeltaMovement(motion);
-					e.resetFallDistance();
-					flash(target, to);
-					dev.enderskills.registry.ModEffects.play(target, to, "portal_active");
-					if (z.onUse() != null && e instanceof ServerPlayer used) {
-						z.onUse().accept(used);
-					}
+					to = safeArrival(target, e, to);
 				}
+				RECENT.put(id, now + 6);
+				Vec3 motion = e.getDeltaMovement();
+				if (e instanceof ServerPlayer traveller) {
+					sendPlayer(traveller, target, to);
+				} else {
+					e.teleportTo(to.x, to.y, to.z);
+				}
+				e.setDeltaMovement(motion);
+				e.resetFallDistance();
+				flash(target, to);
+				dev.enderskills.registry.ModEffects.play(target, to, "portal_active");
+				if (z.onUse() != null && e instanceof ServerPlayer used) {
+					z.onUse().accept(used);
+				}
+			}
 		}
 		INSIDE.clear();
 		INSIDE.addAll(insideNow);
 		INSIDE.addAll(RECENT.keySet());
 	}
 
+	private static boolean hazard(ServerLevel level, net.minecraft.core.BlockPos feet) {
+		for (net.minecraft.core.BlockPos q : new net.minecraft.core.BlockPos[] {feet, feet.above(), feet.below()}) {
+			net.minecraft.world.level.block.state.BlockState st = level.getBlockState(q);
+			if (level.getFluidState(q).is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)
+					|| st.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.CACTUS)
+					|| st.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH) || st.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean standable(ServerLevel level, LivingEntity e, Vec3 at) {
+		AABB box = e.getBoundingBox().move(at.subtract(e.position()));
+		return level.noCollision(e, box) && !hazard(level, net.minecraft.core.BlockPos.containing(at))
+				&& (!level.noCollision(e, box.move(0, -0.25, 0)) || level.containsAnyLiquid(box.move(0, -0.25, 0)));
+	}
+
 	/**
-	 * Arriving through a portal puts you a block in FRONT of it (the way you were facing), not inside its ring: inside, you would
-	 * walk straight back in and bounce between the two portals. The first free spot with ground that is found is used.
+	 * Where you really stand after a portal: never inside blocks, never in the air (you are brought down to the ground or to the top
+	 * of the water, so a portal made in the sky does not drop you down a mountain or into the ocean), never on lava, fire, magma or
+	 * cactus (the closest safe column within 8 blocks is used). With no ground at all (the void) you get a slow fall instead.
+	 * Only reads chunks that are loaded; the portals keep the far end loaded while someone stands near.
 	 */
-	private static Vec3 stepOut(ServerLevel level, LivingEntity e, Vec3 at) {
-		Vec3 front = Vec3.directionFromRotation(0, e.getYRot());
-		double[] turns = {0, 90, -90, 180, 45, -45, 135, -135};
-		double[] lifts = {0, 0.5, 1, -0.5, -1};
-		for (double turn : turns) {
-			Vec3 d = front.yRot((float) Math.toRadians(turn));
-			for (double dist : new double[] {1.4, 2.0}) {
-				for (double dy : lifts) {
-					Vec3 spot = at.add(d.x * dist, dy, d.z * dist);
-					AABB box = e.getBoundingBox().move(spot.subtract(e.position()));
-					if (level.noCollision(e, box) && !level.noCollision(e, box.move(0, -0.3, 0))) {
+	static Vec3 safeArrival(ServerLevel level, LivingEntity e, Vec3 at) {
+		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
+			return at;
+		}
+		AABB base = e.getBoundingBox().move(at.subtract(e.position()));
+		double y = at.y;
+		boolean free = false;
+		for (int up = 0; up <= 8 && !free; up++) { // out of blocks
+			if (level.noCollision(e, base.move(0, y - at.y, 0))) {
+				free = true;
+			} else {
+				y += 1.0;
+			}
+		}
+		if (free) {
+			for (int i = 0; i < 400 && y > level.getMinY(); i++) { // down onto the ground (or the water surface)
+				AABB box = base.move(0, y - at.y, 0);
+				if (!level.noCollision(e, box.move(0, -0.25, 0)) || level.containsAnyLiquid(box.move(0, -0.25, 0))) {
+					Vec3 spot = new Vec3(at.x, y, at.z);
+					if (!hazard(level, net.minecraft.core.BlockPos.containing(spot))) {
+						return spot;
+					}
+					break;
+				}
+				y -= 0.5;
+			}
+			if (y <= level.getMinY()) {
+				e.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 200, 0, false, false));
+				return at; // the void: nowhere to land
+			}
+		}
+		for (int r = 1; r <= 8; r++) { // a hazard here: the closest safe column
+			for (int dx = -r; dx <= r; dx++) {
+				for (int dz = -r; dz <= r; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != r) {
+						continue;
+					}
+					int bx = (int) Math.floor(at.x) + dx;
+					int bz = (int) Math.floor(at.z) + dz;
+					if (!level.hasChunkAt(new net.minecraft.core.BlockPos(bx, 0, bz))) {
+						continue;
+					}
+					int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+					Vec3 spot = new Vec3(bx + 0.5, top, bz + 0.5);
+					if (standable(level, e, spot)) {
 						return spot;
 					}
 				}
 			}
 		}
-		return at; // nowhere around is free (or not loaded): the portal's own spot, as before
+		return at;
 	}
 
 	private static Vec3 randomSpot(Zone z, LivingEntity e) {

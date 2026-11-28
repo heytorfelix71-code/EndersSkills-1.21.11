@@ -1,5 +1,7 @@
 package dev.enderskills.logic;
 
+import dev.enderskills.EnderSkills;
+
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -179,13 +181,29 @@ public final class AbilityManager {
 	/** Players whose Dash is climbing blocks by itself: until when. */
 	private static final Map<java.util.UUID, Integer> DASH_STEP = new java.util.HashMap<>();
 
+	/** A bug in one system must never bring the server down: it is logged (not more than once a second) and the rest keeps running. */
+	private static long lastGuardLog;
+
+	private static void guard(Runnable run) {
+		try {
+			run.run();
+		} catch (RuntimeException e) {
+			long t = System.currentTimeMillis();
+			if (t - lastGuardLog > 1000) {
+				lastGuardLog = t;
+				EnderSkills.LOGGER.error("Ender Skills: a system failed this tick (the game goes on)", e);
+			}
+		}
+	}
+
 	public static void tick(MinecraftServer srv) {
 		server = srv;
 		now = srv.getTickCount();
-		Zones.tick(now);
-		Portals.tick(now);
-		UnstableTravel.tick(srv);
-		PortalWindows.tick(srv);
+		guard(() -> Zones.tick(now));
+		guard(() -> Portals.tick(now));
+		guard(() -> UnstableTravel.tick(srv));
+		guard(() -> FarJobs.tick(srv));
+		guard(() -> PortalWindows.tick(srv));
 		if (!DASH_STEP.isEmpty()) {
 			for (Iterator<Map.Entry<java.util.UUID, Integer>> it = DASH_STEP.entrySet().iterator(); it.hasNext();) {
 				Map.Entry<java.util.UUID, Integer> e = it.next();
@@ -420,7 +438,24 @@ public final class AbilityManager {
 	 * The portal menu (sneak + Portal key): list, close, move a portal, or make a pair: the entrance in front of you, the exit
 	 * at the coordinates in the dimension you picked ("" = the one you are in).
 	 */
+	/** Last tick each player used a request (menus and windows): a client can not flood the server with them. */
+	private static final Map<UUID, Integer> LAST_REQUEST = new HashMap<>();
+
+	/** At most one request per player every few ticks. */
+	public static boolean allowRequest(ServerPlayer player, int everyTicks) {
+		UUID key = new UUID(player.getUUID().getMostSignificantBits() ^ everyTicks, player.getUUID().getLeastSignificantBits());
+		int last = LAST_REQUEST.getOrDefault(key, -1000);
+		if (now - last < everyTicks) {
+			return false;
+		}
+		LAST_REQUEST.put(key, now);
+		return true;
+	}
+
 	public static void portalMenu(ServerPlayer player, int action, int id, int which, Vec3 target, String dimId) {
+		if (!allowRequest(player, 3)) {
+			return;
+		}
 		SkillData data = Progression.data(player);
 		if (!data.owns("portal") || SkillConfigs.disabled("portal") || !player.isAlive()) {
 			return;
@@ -763,7 +798,7 @@ public final class AbilityManager {
 				boolean pinned = pin > 0 && Progression.data(player).level(skill) >= Math.min(pin, SkillConfigs.maxLevel(skill));
 				Zones.add(new Zones.Zone(level, spot, value(player, skill, "SIZE") / 2.0,
 						pinned ? now + UnstableTravel.PIN : now + (int) value(player, skill, "DURATION"),
-						null, value(player, skill, "DISPLACEMENT")));
+						null, value(player, skill, "DISPLACEMENT")).withYaw(player.getYRot()));
 				level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.4F, 1.6F);
 			}
 			case "portal" -> {
@@ -862,9 +897,14 @@ public final class AbilityManager {
 
 	/** Moves the player along a direction until something solid, to the nearest spot where they fit. */
 	private static boolean teleport(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 dir, double range) {
-		// the loaded part with a ray, the rest from the terrain height, one chunk loaded where you land (see FarTeleport)
-		Vec3 spot = FarTeleport.find(level, player, from, dir, range, EsSettings.get().teleportGroundOnly);
-		return spot != null && moveTo(level, player, spot);
+		// the loaded part with a ray at once; beyond it the terrain height is asked off the server thread and only the arrival chunk is
+		// loaded, in the background (see FarTeleport and FarJobs): the game never freezes waiting for a far chunk to be generated
+		return FarJobs.begin(level, player, from, dir, range, EsSettings.get().teleportGroundOnly);
+	}
+
+	/** A far teleport that finished loading: moves the player (and plays the effects of moveTo). */
+	static boolean arrive(ServerLevel level, ServerPlayer player, Vec3 spot) {
+		return moveTo(level, player, spot);
 	}
 
 	/** The living entity the player looks at. */

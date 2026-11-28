@@ -766,5 +766,6 @@
   "enderskills.config.unstable_preload": "Load the destination early",
   "enderskills.config.unstable_preload.desc": "Picks and loads the far destination as soon as the portal opens (faster travel, but it loads far chunks early and can freeze heavy worlds). Off: the destination only appears when someone steps in.",
   "enderskills.config.portal_windows": "See-through portals",
-  "enderskills.config.portal_windows.desc": "Portals show what is on the other side: a small picture traced from the exit, only while someone looks at them (light on the game, works with shader packs). Off = the galaxy look."
+  "enderskills.config.portal_windows.desc": "Portals show what is on the other side: a small picture traced from the exit, only while someone looks at them (light on the game, works with shader packs). Off = the galaxy look.",
+  "enderskills.teleport.loading": "Looking for the landing spot..."
 }

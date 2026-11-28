@@ -34,6 +34,8 @@ public final class Portals {
 		final int until;
 		Zones.Zone za;
 		Zones.Zone zb;
+		float yawA;
+		float yawB;
 
 		Pair(int id, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until) {
 			this.id = id;
@@ -45,8 +47,8 @@ public final class Portals {
 		}
 
 		void open() {
-			za = new Zones.Zone(levelA, a, 1.0, until, b, 0, levelB != levelA ? levelB : null, null);
-			zb = new Zones.Zone(levelB, b, 1.0, until, a, 0, levelA != levelB ? levelA : null, null);
+			za = new Zones.Zone(levelA, a, 1.0, until, b, 0, levelB != levelA ? levelB : null, null).withYaw(yawA);
+			zb = new Zones.Zone(levelB, b, 1.0, until, a, 0, levelA != levelB ? levelA : null, null).withYaw(yawB);
 			Zones.add(za);
 			Zones.add(zb);
 		}
@@ -58,7 +60,7 @@ public final class Portals {
 	}
 
 	/** The first portal of the next pair. */
-	public record Waiting(ServerLevel level, Vec3 at, Zones.Zone marker) {
+	public record Waiting(ServerLevel level, Vec3 at, Zones.Zone marker, float yaw) {
 	}
 
 	private static final class Mine {
@@ -96,7 +98,7 @@ public final class Portals {
 		}
 		Zones.Zone marker = new Zones.Zone(level, at, 0.0, Integer.MAX_VALUE, null, 0);
 		Zones.add(marker);
-		m.waiting = new Waiting(level, at, marker);
+		m.waiting = new Waiting(level, at, marker, p.getYRot());
 		Zones.flash(level, at);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, Vfx.vol() * 0.5F, 1.4F);
 		sync(p);
@@ -111,13 +113,20 @@ public final class Portals {
 		}
 		Zones.remove(w.marker());
 		m.waiting = null;
-		pair(p, w.level(), w.at(), w.level(), second, until);
+		pair(p, w.level(), w.at(), w.level(), second, until, w.yaw(), p.getYRot());
 	}
 
 	/** A new pair of linked portals right away, each in its own dimension. */
 	public static void pair(ServerPlayer p, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until) {
+		pair(p, levelA, a, levelB, b, until, p.getYRot(), p.getYRot());
+	}
+
+	/** Same, each portal turned to face its own way. */
+	public static void pair(ServerPlayer p, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until, float yawA, float yawB) {
 		Mine m = mine(p);
 		Pair pair = new Pair(m.nextId++, levelA, a, levelB, b, until);
+		pair.yawA = yawA;
+		pair.yawB = yawB;
 		pair.open();
 		m.pairs.add(pair);
 		int max = Math.max(1, EsSettings.get().portalMaxPairs);

@@ -634,11 +634,13 @@ public final class OriginalFx {
 		}
 		switch (e.skill) {
 			case "portal_view", "unstable_view" -> {
-				if (e.age % 3 == 0) {
+								if (e.age % 8 == 0) {
 					double a = R.nextDouble() * Math.PI * 2;
 					double rx = Math.max(0.6, e.radius);
 					double ry = Math.max(1.1, Math.min(e.radius, 2.2));
-					glow(e.pos.x + Math.cos(a) * rx * 0.9 * R.nextDouble(), e.pos.y + 1.0 + Math.sin(a) * ry * 0.9 * R.nextDouble(), e.pos.z + rr() * 0.3,
+					double yawR = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
+					double along = Math.cos(a) * rx * 0.9 * R.nextDouble();
+					glow(e.pos.x + Math.cos(yawR) * -along, e.pos.y + 1.0 + Math.sin(a) * ry * 0.9 * R.nextDouble(), e.pos.z + Math.sin(yawR) * -along + rr() * 0.1,
 							g() * 0.01, 0.01 + R.nextDouble() * 0.02, g() * 0.01, e.skill.equals("portal_view") ? 0xB8A0FF : 0xFF90E0,
 							1.2F + R.nextFloat() * 1.5F, 25 + R.nextInt(15));
 				}
@@ -888,14 +890,12 @@ public final class OriginalFx {
 				boolean normal = e.skill.equals("portal_view");
 				double rx = Math.max(0.6, e.radius);
 				double ry = Math.max(1.1, Math.min(e.radius, 2.2));
-				net.minecraft.resources.Identifier view = normal ? PortalWindowClient.texture(e.id) : null;
-				if (view != null) {
-					// see-through: what is on the other side, inside a glowing ring
-					window(buffers, m, e.pos.add(0, 1.0, 0).subtract(cam), rx, ry, view, f, time, 0x7A5CFF);
-				} else {
-					galaxy(buffers, m, e.pos.add(0, 1.0, 0).subtract(cam), e.seed, rx, ry, 1F, f, time,
-							normal ? 0xB8B8FF : 0xFFA0F0, normal ? 0x7A5CFF : 0xFF4FD8, 11);
-				}
+									net.minecraft.resources.Identifier view = normal ? PortalWindowClient.texture(e.id) : null;
+					// fixed in the world: it faces the way the portal faces (the server sends center + normal in "to"), it does not follow you
+					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
+					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
+					portalSolid(buffers, m, e.pos.add(0, 1.0, 0).subtract(cam), nrm, rx, ry, 0.2, view, f, time,
+							normal ? 0x7A5CFF : 0xFF4FD8);
 			}
 			case "black_raging_flame_ball" -> {
 				// the ball itself is drawn with the bolt
@@ -916,8 +916,14 @@ public final class OriginalFx {
 					double down = Math.min(1.0, (1.0 - t) / 0.4);
 					double open = (1 - Math.pow(1 - up, 3)) * (1 - Math.pow(1 - down, 2)); // quick, soft opening; gentle closing
 					double h = e.skill.equals("warp") ? 1.9 : 1.5;
-					galaxy(buffers, m, e.pos.add(0, h, 0).subtract(cam), e.seed, 0.95, h, (float) open, 1F, time, 0xFFFFFF, 0xC84CFF, 9);
-					galaxy(buffers, m, e.dest.add(0, h, 0).subtract(cam), e.seed ^ 0x5DEECE66DL, 0.95, h, (float) open, 1F, time, 0xFFFFFF, 0xC84CFF, 9);
+										Vec3 travel = new Vec3(e.dest.x - e.pos.x, 0, e.dest.z - e.pos.z);
+					Vec3 face = travel.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : travel.normalize(); // the crack stands across your way
+					for (int end = 0; end < 2; end++) {
+						Vec3 at = (end == 0 ? e.pos : e.dest).add(0, h, 0).subtract(cam);
+						long sd = end == 0 ? e.seed : e.seed ^ 0x5DEECE66DL;
+						galaxy(buffers, m, at.add(face.scale(0.06)), sd, 0.95, h, (float) open, 1F, time, 0xFFFFFF, 0xC84CFF, 9, face);
+						galaxy(buffers, m, at.add(face.scale(-0.06)), sd, 0.95, h, (float) open, 1F, time, 0xB0A0D0, 0xC84CFF, 9, face);
+					}
 				}
 			}
 			case "solar_lance", "final_flash" -> {
@@ -1158,15 +1164,15 @@ public final class OriginalFx {
 	 * open = 0 is a thin line, 1 is fully open (the crack of a Warp / Teleport); portals keep it at 1.
 	 * center is camera-relative; rx / ry are the half width and height.
 	 */
-	private static void galaxy(MultiBufferSource buffers, Matrix4f m, Vec3 center, long seed, double rx, double ry, float open, float fade,
-			double time, int tint, int rim, int points) {
+		private static void galaxy(MultiBufferSource buffers, Matrix4f m, Vec3 center, long seed, double rx, double ry, float open, float fade,
+			double time, int tint, int rim, int points, Vec3 fixed) {
 		if (open <= 0.01F || fade <= 0.01F) {
 			return;
 		}
 		RandomSource rnd = RandomSource.create(seed);
 		Vec3 h = new Vec3(center.x, 0, center.z);
-		Vec3 right = h.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : new Vec3(h.z, 0, -h.x).normalize();
-		Vec3 toCam = h.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : h.normalize().scale(-1);
+				Vec3 right = fixed != null ? new Vec3(-fixed.z, 0, fixed.x) : h.lengthSqr() < 1.0E-6 ? new Vec3(1, 0, 0) : new Vec3(h.z, 0, -h.x).normalize();
+		Vec3 toCam = fixed != null ? fixed : h.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : h.normalize().scale(-1);
 		double w = rx * (0.12 + 0.88 * open);
 		double hh = ry * open;
 		double[] px = new double[points];
@@ -1240,6 +1246,82 @@ public final class OriginalFx {
 			glow.addVertex(m, (float) (cx + Math.cos(a1) * radius * 0.96), (float) (cy + 0.01), (float) (cz + Math.sin(a1) * radius * 0.96)).setColor(in);
 			glow.addVertex(m, (float) (cx + Math.cos(a1) * o), (float) (cy + 0.01), (float) (cz + Math.sin(a1) * o)).setColor(out);
 			glow.addVertex(m, (float) (cx + Math.cos(a0) * o), (float) (cy + 0.01), (float) (cz + Math.sin(a0) * o)).setColor(out);
+		}
+	}
+
+		/**
+	 * A portal as a solid object: a flat oval with real thickness, standing in the world and facing a fixed way (normal), so walking
+	 * around it you see it from the side, from behind and edge-on. Two faces (the view of the other side, or a galaxy, mirrored behind),
+	 * a glowing band closing the edge, and a soft halo. center is camera-relative.
+	 */
+	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, double rx, double ry, double depth,
+			net.minecraft.resources.Identifier view, float fade, double time, int rim) {
+		if (fade <= 0.01F) {
+			return;
+		}
+		Vec3 t = new Vec3(-n.z, 0, n.x);
+		int seg = 36;
+		double half = depth * 0.5;
+		boolean window = view != null;
+		VertexConsumer faces = buffers.getBuffer(window ? FxDraw.alphaTex(view) : FxDraw.alpha("galaxy"));
+		int col = FxDraw.argb(0xFFFFFF, 0.97F * fade);
+		for (int side = 0; side < 2; side++) {
+			double off = side == 0 ? half : -half;
+			double mir = side == 0 ? 1.0 : -1.0;
+			for (int i = 0; i < seg; i++) {
+				double a0 = Math.PI * 2 * i / seg;
+				double a1 = Math.PI * 2 * (i + 1) / seg;
+				double[][] pts = {{0, 0}, {Math.cos(a0), Math.sin(a0)}, {Math.cos(a1), Math.sin(a1)}, {Math.cos(a1), Math.sin(a1)}};
+				for (int pass = 0; pass < 2; pass++) { // both windings, so no face is ever culled
+					for (int k = 0; k < 4; k++) {
+						double[] q = pts[pass == 0 ? k : 3 - k];
+						Vec3 p = center.add(t.scale(q[0] * rx)).add(0, q[1] * ry, 0).add(n.scale(off));
+						float u = (float) (0.5 - 0.5 * q[0] * mir);
+						float v = (float) (0.5 - 0.5 * q[1]);
+						if (!window) { // the galaxy drifts slowly
+							u = 0.5F + (u - 0.5F) * 0.84F + (float) (0.05 * Math.sin(time * 0.03));
+							v = 0.5F + (v - 0.5F) * 0.84F;
+						}
+						faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(col);
+					}
+				}
+			}
+		}
+		VertexConsumer glow = buffers.getBuffer(RenderTypes.lightning());
+		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.15);
+		int in = FxDraw.argb(rim, pulse * fade);
+		int out = FxDraw.argb(rim, 0F);
+		for (int i = 0; i < seg; i++) {
+			double a0 = Math.PI * 2 * i / seg;
+			double a1 = Math.PI * 2 * (i + 1) / seg;
+			double c0 = Math.cos(a0);
+			double s0 = Math.sin(a0);
+			double c1 = Math.cos(a1);
+			double s1 = Math.sin(a1);
+			// the band around the edge, from the front face to the back one
+			Vec3 f0 = center.add(t.scale(c0 * rx)).add(0, s0 * ry, 0).add(n.scale(half));
+			Vec3 f1 = center.add(t.scale(c1 * rx)).add(0, s1 * ry, 0).add(n.scale(half));
+			Vec3 b0 = f0.subtract(n.scale(depth));
+			Vec3 b1 = f1.subtract(n.scale(depth));
+			int edge = FxDraw.argb(rim, Math.min(1F, pulse + 0.25F) * fade);
+			for (int pass = 0; pass < 2; pass++) {
+				Vec3[] q = pass == 0 ? new Vec3[] {f0, f1, b1, b0} : new Vec3[] {b0, b1, f1, f0};
+				for (Vec3 p : q) {
+					glow.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(edge);
+				}
+			}
+			// a halo on each face, fading outwards
+			for (int side = 0; side < 2; side++) {
+				double off = side == 0 ? half : -half;
+				Vec3 i0 = center.add(t.scale(c0 * rx)).add(0, s0 * ry, 0).add(n.scale(off));
+				Vec3 i1 = center.add(t.scale(c1 * rx)).add(0, s1 * ry, 0).add(n.scale(off));
+				Vec3 o0 = center.add(t.scale(c0 * rx * 1.16)).add(0, s0 * ry * 1.16, 0).add(n.scale(off));
+				Vec3 o1 = center.add(t.scale(c1 * rx * 1.16)).add(0, s1 * ry * 1.16, 0).add(n.scale(off));
+				glow.addVertex(m, (float) i0.x, (float) i0.y, (float) i0.z).setColor(in);
+				glow.addVertex(m, (float) i1.x, (float) i1.y, (float) i1.z).setColor(in);
+				glow.addVertex(m, (float) o1.x, (float) o1.y, (float) o1.z).setColor(out);
+				glow.addVertex(m, (float) o0.x, (float) o0.y, (float) o0.z).setColor(out);
+			}
 		}
 	}
 

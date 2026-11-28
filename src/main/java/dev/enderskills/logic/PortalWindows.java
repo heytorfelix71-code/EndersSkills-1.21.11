@@ -73,13 +73,16 @@ public final class PortalWindows {
 
 	/** A client looks at a portal: answer from the cache or start (or join) a picture. */
 	public static void request(ServerPlayer p, int view, float yaw, float pitch) {
-		if (!EsSettings.get().portalWindows || !Float.isFinite(yaw) || !Float.isFinite(pitch)) {
+		if (!EsSettings.get().portalWindows || !Float.isFinite(yaw) || !Float.isFinite(pitch) || !AbilityManager.allowRequest(p, 2)) {
 			return;
 		}
 		Zones.Zone zone = Zones.byView(view);
 		if (zone == null || zone.exit() == null || zone.level() != p.level() || zone.center().distanceToSqr(p.position()) > 64 * 64) {
 			return;
 		}
+		// the angle you look at the entrance from, relative to its facing, becomes the same angle relative to the exit's facing
+		Zones.Zone exitZone = Zones.zoneAt(zone.exitLevel() != null ? zone.exitLevel() : zone.level(), zone.exit());
+		yaw = (exitZone != null ? exitZone.yaw() : zone.yaw()) + (yaw - zone.yaw());
 		int yb = Math.floorMod(Math.round(yaw / 10F), 36);
 		int pb = Math.round(Math.max(-60F, Math.min(60F, pitch)) / 12F);
 		long k = key(view, yb, pb);

@@ -223,9 +223,9 @@ public final class UnstableTravel {
 				Zones.Zone o = job.origin;
 				Zones.remove(o);
 				Zones.add(new Zones.Zone(o.level(), o.center(), o.radius(), server.getTickCount() + 20 * 15, o.exit(), o.displacement(),
-						o.exitLevel(), o.onUse()));
+						o.exitLevel(), o.onUse()).withYaw(o.yaw()));
 			}
-		});
+		}).withYaw(p.getYRot());
 		Zones.add(self[0]);
 		Zones.flash(job.level, at);
 		if (pinned) {
