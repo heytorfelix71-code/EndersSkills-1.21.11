@@ -254,9 +254,22 @@ public final class AbilityManager {
 			}
 			if (now % 100 == 0) {
 				AttributeEffects.apply(player); // after joining, reloads and config changes too
+			}
+			if (now % 40 == 0) {
+				// the look of the passives (rune rings of Fire Spirit, the clone of Shadow, the red of Bleed): on when the passive is on. With
+				// "passives always on" (no key) the passive is never switched on by a key, so it used to show nothing at all.
+				SkillData looks = Progression.data(player);
+				boolean keyed = dev.enderskills.skill.Abilities.passiveKeys(looks);
 				for (String passive : dev.enderskills.skill.Abilities.PASSIVES) {
-					if (active(s, passive)) {
-						passiveLook(player, passive, true); // players who came near later see it too
+					if (!looks.owns(passive) || SkillConfigs.disabled(passive)) {
+						continue;
+					}
+					passiveLook(player, passive, active(s, passive) || !keyed); // players who came near later see it too
+				}
+				if (active(s, "black_blessing_flame")) { // the white rings last as long as the blessing, for everyone who is near
+					Integer until = s.activeUntil.get("black_blessing_flame");
+					if (until != null) {
+						Shapes.onPlayer(player, Shapes.RUNES_BLACK, Math.max(1, until - now), runeRings(player, "black_blessing_flame"), true);
 					}
 				}
 			}
@@ -410,6 +423,9 @@ public final class AbilityManager {
 
 	/** A timed ability ran out. */
 	private static void end(ServerPlayer player, String skill) {
+		if (skill.equals("black_blessing_flame")) {
+			Shapes.onPlayer(player, Shapes.RUNES_BLACK, 0, 1, true);
+		}
 		dev.enderskills.registry.ModEffects.stop((ServerLevel) player.level(), player.position(), skill);
 		if (skill.equals("hasten")) {
 			rescueFromBlocks(player);
@@ -547,7 +563,7 @@ public final class AbilityManager {
 	 * (a ceiling) lying under it, and the side of a wall puts it standing in front of the wall, turned to face away from it.
 	 * The spot is the real surface (a slab top is half a block), so the portal never sinks into the block.
 	 */
-	static Place portalPlace(ServerLevel level, ServerPlayer player, double range) {
+	static Place portalPlace(ServerLevel level, ServerPlayer player, double range, double ringRadius) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 end = eye.add(player.getViewVector(1.0F).scale(range));
 		BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -560,10 +576,19 @@ public final class AbilityManager {
 			if (face == net.minecraft.core.Direction.DOWN) {
 				return new Place(loc, player.getYRot(), Zones.Zone.CEILING);
 			}
+			// a wall: the portal sticks to it, its middle where you aimed, turned away from the wall
 			Vec3 out = Vec3.atLowerCornerOf(face.getUnitVec3i());
-			Vec3 spot = portalSpot(level, loc.add(out.scale(0.45)));
 			float yaw = (float) Math.toDegrees(Math.atan2(-out.x, out.z));
-			return spot == null ? null : new Place(spot, yaw, Zones.Zone.WALL);
+			double ry = Zones.ovalRy(Math.max(0.5, ringRadius));
+			Vec3 mid = loc.add(out.scale(0.14));
+			double middle = mid.y;
+			// not sunk into the ground: when the aim is low, the portal is lifted until its bottom rests on the floor
+			BlockHitResult floor = level.clip(new ClipContext(new Vec3(mid.x, middle, mid.z), new Vec3(mid.x, middle - ry - 0.5, mid.z),
+					ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+			if (floor.getType() == HitResult.Type.BLOCK && floor.getDirection() == net.minecraft.core.Direction.UP && floor.getLocation().y > middle - ry) {
+				middle = floor.getLocation().y + ry + 0.02;
+			}
+			return new Place(new Vec3(mid.x, middle - ry - 0.02, mid.z), yaw, Zones.Zone.MOUNT);
 		}
 		Vec3 spot = portalSpot(level, aim(level, player, range));
 		return spot == null ? null : new Place(spot, player.getYRot(), Zones.Zone.WALL);
@@ -831,7 +856,8 @@ public final class AbilityManager {
 				level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.8F, 0.6F);
 			}
 			case "unstable_portal" -> {
-				Place place = portalPlace(level, player, value(player, skill, "RANGE"));
+				Place place = portalPlace(level, player, value(player, skill, "RANGE"),
+						Math.min(value(player, skill, "SIZE") / 2.0, Math.max(0.5, EsSettings.get().unstableMaxRadius)));
 				Vec3 spot = place == null ? null : place.spot();
 				if (spot == null) {
 					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.portal.no_ground"), true);
@@ -847,7 +873,7 @@ public final class AbilityManager {
 			case "portal" -> {
 				// 1st use: a portal waiting for its partner; 2nd use: the partner, linked to it (a pair). 3rd and 4th: another pair...
 				EsSettings cfg = EsSettings.get();
-				Place place = portalPlace(level, player, cfg.portalAimRange);
+				Place place = portalPlace(level, player, cfg.portalAimRange, 1.0);
 				Vec3 spot = place == null ? null : place.spot();
 				if (spot == null) {
 					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.portal.no_ground"), true);

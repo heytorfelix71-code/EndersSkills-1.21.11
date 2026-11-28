@@ -66,7 +66,7 @@ final class ShapeRenderer {
 			TRAIL.put(p.entity(), new long[] {now + p.ticks(), p.color()});
 			return;
 		}
-		if (p.kind() == Shapes.CLONE || p.kind() == Shapes.RUNES || p.kind() == Shapes.RED) {
+		if (p.kind() == Shapes.CLONE || p.kind() == Shapes.RUNES || p.kind() == Shapes.RUNES_BLACK || p.kind() == Shapes.RED) {
 			if (p.ticks() <= 0) {
 				Map<Integer, long[]> m = ON_PLAYER.get(p.entity());
 				if (m != null) {
@@ -453,17 +453,22 @@ final class ShapeRenderer {
 		if (red != null && !firstPerson) {
 			ghosts(ctx, p, List.of(new double[] {at.x, at.y, at.z, p.yBodyRot}), 0xC00010, 0.32F, 0F, 0.5F, cam, partial, 1.04F);
 		}
-		long[] runes = fx.get(Shapes.RUNES);
-		if (runes != null) {
-			boolean white = runes[2] == 1;
+		// rune circles that spin around the player: red ones (Fire Spirit) and white ones (Black Blessing Flame), both at once if both are on
+		for (int kind : new int[] {Shapes.RUNES, Shapes.RUNES_BLACK}) {
+			long[] runes = fx.get(kind);
+			if (runes == null) {
+				continue;
+			}
+			boolean white = kind == Shapes.RUNES_BLACK;
 			VertexConsumer vc = frame.getBuffer(dev.enderskills.client.fx.FxDraw.additive(white ? "fire_spirit_" : "fire_spirit"));
 			Matrix4f m = new Matrix4f();
 			int count = (int) Math.max(1, Math.min(2, runes[1]));
 			int color = dev.enderskills.client.fx.FxDraw.argb(0xFFFFFF, 0.9F);
+			double grow = white ? 0.3 : 0.0; // the white ones a little wider, so they never sit on top of the red ones
 			if (firstPerson) {
 				// in first person they stay flat at the feet, so they don't cover the view
 				for (int i = 0; i < count; i++) {
-					dev.enderskills.client.fx.FxDraw.texFlat(vc, m, at.x - cam.x, at.y - cam.y + 0.1 + i * 0.05, at.z - cam.z, 1.25 + i * 0.3,
+					dev.enderskills.client.fx.FxDraw.texFlat(vc, m, at.x - cam.x, at.y - cam.y + 0.1 + i * 0.05 + (white ? 0.025 : 0.0), at.z - cam.z, 1.25 + i * 0.3 + grow,
 							now * (i % 2 == 0 ? 0.04 : -0.06), color, 0F, 1F);
 				}
 			} else {
@@ -471,10 +476,10 @@ final class ShapeRenderer {
 				Vec3 c = at.add(0, p.getBbHeight() * 0.55, 0).subtract(cam);
 				for (int i = 0; i < count; i++) {
 					double dirSign = i == 0 ? 1 : -1;
-					double yaw = now * 0.08 * dirSign + i * Math.PI / 2;
+					double yaw = now * 0.08 * dirSign + i * Math.PI / 2 + (white ? Math.PI / 4 : 0);
 					double tilt = 0.25 * dirSign;
 					double roll = now * 0.04 * dirSign;
-					double half = 1.05 + i * 0.12;
+					double half = 1.05 + i * 0.12 + grow;
 					Vec3 n = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
 					Vec3 u = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
 					Vec3 v = new Vec3(0, Math.cos(tilt), 0).add(n.scale(Math.sin(tilt)));

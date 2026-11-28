@@ -28,6 +28,8 @@ public final class Zones {
 		public static final int WALL = 0;
 		public static final int FLOOR = 1;
 		public static final int CEILING = 2;
+		/** Standing on a wall: flush against it, turned away from it (only its front side is open). */
+		public static final int MOUNT = 3;
 
 		public Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement) {
 			this(level, center, radius, until, exit, displacement, null, null, 0F, WALL);
@@ -49,7 +51,7 @@ public final class Zones {
 
 		/** Lying flat (on a floor or under a ceiling). */
 		public boolean horizontal() {
-			return orient != WALL;
+			return orient == FLOOR || orient == CEILING;
 		}
 
 		/** The way the portal faces: up for a floor portal, down for a ceiling one, horizontal for a standing one. */
@@ -350,12 +352,16 @@ public final class Zones {
 		if (other == null || !other.horizontal()) {
 			Vec3 n = entrance.normal();
 			double side = 1.0;
-			if (!entrance.horizontal()) {
+			if (!entrance.horizontal() && entrance.orient() != Zone.MOUNT) {
 				Vec3 c = entrance.center();
 				side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
 			}
 			Vec3 on = other != null ? other.normal() : entrance.facing();
-			return base.add(on.x * 0.9 * side, 0, on.z * 0.9 * side);
+			if (other != null && other.orient() == Zone.MOUNT) {
+				side = 1.0;
+			}
+			double out = other != null && other.orient() == Zone.MOUNT ? 1.1 : 0.9;
+			return base.add(on.x * out * side, 0, on.z * out * side);
 		}
 		Vec3 dir = other.facing();
 		if (other.orient() == Zone.FLOOR) {

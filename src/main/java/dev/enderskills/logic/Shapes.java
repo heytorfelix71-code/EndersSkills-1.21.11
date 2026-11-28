@@ -25,6 +25,8 @@ public final class Shapes {
 	public static final int RUNES = 9;
 	/** Reddish look (Bleed switched on). */
 	public static final int RED = 10;
+	/** Rune rings of Black Blessing Flame (white). Its own kind: Fire Spirit's red rings and these are shown together and never remove each other. */
+	public static final int RUNES_BLACK = 11;
 
 	private Shapes() {
 	}

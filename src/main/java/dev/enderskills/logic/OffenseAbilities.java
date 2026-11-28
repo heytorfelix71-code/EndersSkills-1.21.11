@@ -857,7 +857,7 @@ public final class OffenseAbilities {
 			case "black_blessing_flame" -> {
 				int blessing = (int) Math.max(60, v(p, skill, "DURATION") * 10);
 				AbilityManager.setActive(p, skill, blessing);
-				Shapes.onPlayer(p, Shapes.RUNES, blessing, AbilityManager.runeRings(p, skill), true);
+				Shapes.onPlayer(p, Shapes.RUNES_BLACK, blessing, AbilityManager.runeRings(p, skill), true);
 				burst(level, p.position(), ParticleTypes.SOUL_FIRE_FLAME, 40, 0.5);
 				sound(level, p.position(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 0.6F);
 			}
