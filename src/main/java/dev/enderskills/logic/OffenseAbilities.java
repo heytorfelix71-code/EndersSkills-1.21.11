@@ -164,7 +164,7 @@ public final class OffenseAbilities {
 	}
 
 	private static Bolt bolt(ServerPlayer p, double range) {
-		return bolt(p, p.getViewVector(1.0F), range);
+		return bolt(p, Aim.look(p), range);
 	}
 
 	private static void zone(ServerPlayer p, Vec3 center, double radius, int duration, int every, ParticleOptions particle,
@@ -367,7 +367,7 @@ public final class OffenseAbilities {
 	/** Enemies in a cone in front of the player. */
 	private static List<LivingEntity> cone(ServerPlayer p, double range, double cos) {
 		Vec3 eye = p.getEyePosition();
-		Vec3 look = p.getViewVector(1.0F);
+		Vec3 look = Aim.look(p);
 		return p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range), e -> enemy(p, e)
 				&& e.distanceToSqr(p) <= range * range && e.getEyePosition().subtract(eye).normalize().dot(look) >= cos);
 	}
@@ -439,7 +439,7 @@ public final class OffenseAbilities {
 
 	public static boolean use(ServerPlayer p, String skill) {
 		ServerLevel level = (ServerLevel) p.level();
-		Vec3 look = p.getViewVector(1.0F);
+		Vec3 look = Aim.look(p);
 		switch (skill) {
 			// ---------------- Void
 			case "gloom" -> {
@@ -670,9 +670,9 @@ public final class OffenseAbilities {
 			// ---------------- Fire
 			case "flaming_breath" -> {
 				double range = v(p, skill, "RANGE");
-				channel(p, (int) Math.max(10, v(p, skill, "DURATION")), 2, () -> {
+				channel(p, (int) Math.max(10, v(p, skill, "DURATION") * Math.max(0.1, dev.enderskills.data.EsSettings.get().breathDurationMultiplier)), 2, () -> {
 					Vec3 eye = p.getEyePosition();
-					Vec3 l = p.getViewVector(1.0F);
+					Vec3 l = Aim.look(p);
 					level.sendParticles(ParticleTypes.FLAME, eye.x + l.x, eye.y + l.y - 0.2, eye.z + l.z, 8, 0.1, 0.1, 0.1, 0.0);
 					for (int i = 1; i <= 6; i++) {
 						Vec3 at = eye.add(l.scale(range * i / 6.0));
@@ -855,7 +855,7 @@ public final class OffenseAbilities {
 			case "final_flash" -> {
 				int delay = (int) v(p, skill, "DELAY");
 				channel(p, delay, 2, () -> {
-					Vec3 eye = p.getEyePosition().add(p.getViewVector(1.0F));
+					Vec3 eye = p.getEyePosition().add(Aim.look(p));
 					level.sendParticles(ParticleTypes.END_ROD, eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
 				});
 				sound(level, p.position(), SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.6F);
@@ -866,12 +866,12 @@ public final class OffenseAbilities {
 					channel(p, (int) v(p, skill, "DURATION"), 1, () -> {
 						if ((now & 1) == 0) {
 							Shapes.send(level, Shapes.BEAM_LINE, p.getEyePosition().add(0, -0.2, 0), v(p, skill, "SIZE") / 3, v(p, skill, "RANGE"),
-									p.getViewVector(1.0F), Shapes.color(skill, 0xFFF6C8), 5, -1);
+									Aim.look(p), Shapes.color(skill, 0xFFF6C8), 5, -1);
 						}
 						if (now % 5 != 0) {
 							return;
 						}
-						for (LivingEntity e : beam(p, p.getEyePosition(), p.getViewVector(1.0F), v(p, skill, "RANGE"),
+						for (LivingEntity e : beam(p, p.getEyePosition(), Aim.look(p), v(p, skill, "RANGE"),
 								v(p, skill, "SIZE") / 2, 99, ParticleTypes.END_ROD, false)) {
 							hit(p, e, v(p, skill, "DOT") / 4, 0);
 							glow(p, e);
@@ -913,8 +913,8 @@ public final class OffenseAbilities {
 			}
 			case "black_volley_flame" -> {
 				int every = (int) Math.max(2, v(p, skill, "INTERVAL"));
-				channel(p, (int) v(p, skill, "DURATION"), every, () -> {
-					blackBolt(p, skill, p.getViewVector(1.0F));
+				channel(p, (int) (v(p, skill, "DURATION") * Math.max(0.1, dev.enderskills.data.EsSettings.get().breathDurationMultiplier)), every, () -> {
+					blackBolt(p, skill, Aim.look(p));
 					sound(level, p.position(), SoundEvents.BLAZE_SHOOT, 0.5F, 1.4F);
 				});
 			}

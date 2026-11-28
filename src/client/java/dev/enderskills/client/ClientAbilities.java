@@ -247,7 +247,7 @@ public final class ClientAbilities {
 		double range = start * Math.pow(Math.max(start, c.teleportRangeMax) / start, f);
 		range = Math.min(range, 160.0); // only what is loaded is shown
 		Vec3 eye = p.getEyePosition();
-		Vec3 look = p.getViewVector(1.0F).normalize();
+		Vec3 look = CrosshairAim.look(p, 1.0F).normalize();
 		net.minecraft.world.level.Level level = p.level();
 		net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(range)),
 				net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));

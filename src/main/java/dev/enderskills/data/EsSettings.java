@@ -89,6 +89,8 @@ public final class EsSettings {
 	public double sizeMultiplier = 1.5;
 	/** The Wind abilities (attack and mobility) blow out fire blocks and burning creatures where they are aimed. */
 	public boolean windPutsOutFire = true;
+	/** Flaming Breath and Black Volley Flame (the black breath) last this many times longer. */
+	public double breathDurationMultiplier = 2.5;
 	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
 	public double flamingRainHeightStart = 20.0;
 	public double flamingRainHeightMax = 50.0;

@@ -46,7 +46,7 @@ public final class WindFire {
 			return;
 		}
 		Vec3 eye = p.getEyePosition();
-		Vec3 look = p.getViewVector(1.0F);
+		Vec3 look = Aim.look(p);
 		int out = 0;
 		if (SELF.contains(skill)) {
 			double r = skill.equals("fog") ? Math.max(2.0, EsSettings.get().fogRadius) : skill.equals("smash") ? 4.0 : 2.5;

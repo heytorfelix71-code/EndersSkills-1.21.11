@@ -71,6 +71,7 @@ public final class AbilityManager {
 	}
 
 	public static void forget(ServerPlayer player) {
+		Aim.forget(player);
 		LAST_REQUEST.remove(player.getUUID());
 		REPORT_AT.remove(player.getUUID());
 		State st = STATES.get(player.getUUID());
@@ -538,7 +539,7 @@ public final class AbilityManager {
 					return;
 				}
 				double range = scaled(player, "portal", EsSettings.get().portalRangeStart, EsSettings.get().portalRangeMax);
-				Vec3 entrance = portalSpot(level, player.position().add(player.getViewVector(1.0F).multiply(2, 0, 2)));
+				Vec3 entrance = portalSpot(level, player.position().add(Aim.look(player).multiply(2, 0, 2)));
 				if (entrance == null) {
 					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.portal.no_ground"), true);
 					return;
@@ -571,7 +572,7 @@ public final class AbilityManager {
 	 */
 	static Place portalPlace(ServerLevel level, ServerPlayer player, double range, double ringRadius) {
 		Vec3 eye = player.getEyePosition();
-		Vec3 end = eye.add(player.getViewVector(1.0F).scale(range));
+		Vec3 end = eye.add(Aim.look(player).scale(range));
 		BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		if (hit.getType() == HitResult.Type.BLOCK) {
 			net.minecraft.core.Direction face = hit.getDirection();
@@ -771,7 +772,7 @@ public final class AbilityManager {
 			return false;
 		}
 		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0F);
+		Vec3 look = Aim.look(player);
 		boolean done = true;
 		if (skill.equals("warp") || skill.equals("teleport")) {
 			Shapes.afterimage(player, skill, 10);
@@ -972,7 +973,7 @@ public final class AbilityManager {
 	/** Point the player aims at (a block, or the end of the range). */
 	public static Vec3 aim(ServerLevel level, ServerPlayer player, double range) {
 		Vec3 eye = player.getEyePosition();
-		Vec3 end = eye.add(player.getViewVector(1.0F).scale(range));
+		Vec3 end = eye.add(Aim.look(player).scale(range));
 		BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i()).scale(0.3));
 	}
@@ -990,7 +991,7 @@ public final class AbilityManager {
 	/** The living entity the player looks at. */
 	public static LivingEntity lookTarget(ServerPlayer player, double range) {
 		Vec3 eye = player.getEyePosition();
-		Vec3 end = eye.add(player.getViewVector(1.0F).scale(range));
+		Vec3 end = eye.add(Aim.look(player).scale(range));
 		BlockHitResult wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
 		double best = wall.getType() == HitResult.Type.MISS ? range * range : eye.distanceToSqr(wall.getLocation());
 		LivingEntity found = null;
@@ -1139,7 +1140,7 @@ public final class AbilityManager {
 	 * The farthest spot within the distance that has room to stand and ground under it; none = it does not go.
 	 */
 	private static boolean warpThrough(ServerLevel level, ServerPlayer p, double dist) {
-		Vec3 h = new Vec3(p.getViewVector(1.0F).x, 0, p.getViewVector(1.0F).z);
+		Vec3 h = new Vec3(Aim.look(p).x, 0, Aim.look(p).z);
 		h = h.lengthSqr() < 1.0E-4 ? Vec3.directionFromRotation(0, p.getYRot()) : h.normalize();
 		Vec3 base = p.position();
 		double[] ups = {0, 0.5, 1, -0.5, -1, 1.5, -1.5, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6};

@@ -217,7 +217,7 @@ public final class OriginalFx {
 		Entity caster = mc.level == null ? null : mc.level.getEntity(p.entity());
 		if (caster != null && p.phase() == CAST) {
 			e.origin = caster.getEyePosition().add(0, -0.4, 0);
-			e.dir = caster.getViewVector(1F).normalize();
+			e.dir = dev.enderskills.client.CrosshairAim.look(caster, 1F).normalize();
 		}
 		return e;
 	}
@@ -690,7 +690,7 @@ public final class OriginalFx {
 			case "flaming_breath" -> {
 				if (caster != null) {
 					Vec3 eye = caster.getEyePosition();
-					Vec3 look = caster.getViewVector(1F);
+					Vec3 look = dev.enderskills.client.CrosshairAim.look(caster, 1F);
 					for (int i = 0; i < n(e.skill, 4); i++) {
 						Vec3 v = look.add(g() * 0.15, g() * 0.15, g() * 0.15).normalize().scale(0.6 + R.nextDouble() * 0.4);
 						glow(eye.x + look.x, eye.y - 0.2 + look.y, eye.z + look.z, v.x, v.y, v.z, color(e.skill, FIRE), 4F + R.nextFloat() * 4F, 10);
@@ -784,7 +784,7 @@ public final class OriginalFx {
 	}
 
 	private static void fist(Entity caster, double range, boolean around) {
-		Vec3 dir = caster.getViewVector(1F);
+		Vec3 dir = dev.enderskills.client.CrosshairAim.look(caster, 1F);
 		// random direction inside a 40 degree cone, like the original; all around the player at the high level
 		double yaw = Math.toRadians(around ? R.nextDouble() * 360 : (R.nextDouble() * 2 - 1) * 40);
 		double pitch = Math.toRadians((R.nextDouble() * 2 - 1) * (around ? 70 : 40));
@@ -949,7 +949,7 @@ public final class OriginalFx {
 			case "solar_lance", "final_flash" -> {
 				if (caster != null) {
 					Vec3 eye = caster.getEyePosition(partial).add(0, -0.2, 0);
-					Vec3 look = caster.getViewVector(partial);
+					Vec3 look = dev.enderskills.client.CrosshairAim.look(caster, partial);
 					double len = Math.max(4, r);
 					boolean flash = e.skill.equals("final_flash");
 					// Final Flash is on from the moment it is used: a thin, growing beam while it charges (the server sends the charge

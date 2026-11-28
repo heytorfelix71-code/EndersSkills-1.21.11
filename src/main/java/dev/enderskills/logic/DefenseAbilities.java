@@ -232,7 +232,7 @@ public final class DefenseAbilities {
 				if (golem == null) {
 					return false;
 				}
-				Vec3 at = pos.add(p.getViewVector(1.0F).multiply(2, 0, 2));
+				Vec3 at = pos.add(Aim.look(p).multiply(2, 0, 2));
 				golem.snapTo(at.x, pos.y, at.z, p.getYRot(), 0);
 				golem.setPlayerCreated(true);
 				double health = v(p, skill, "HEALTH") * power;

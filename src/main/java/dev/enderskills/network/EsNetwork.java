@@ -266,6 +266,9 @@ public final class EsNetwork {
 		ServerPlayNetworking.registerGlobalReceiver(ShadowCount.TYPE, (payload, context) ->
 				dev.enderskills.logic.ShadowMinions.choose(context.player(), payload.count()));
 		PayloadTypeRegistry.playS2C().register(PortalList.TYPE, PortalList.CODEC);
+		PayloadTypeRegistry.playC2S().register(AimPayload.TYPE, AimPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(AimPayload.TYPE, (payload, context) ->
+				dev.enderskills.logic.Aim.set(context.player(), payload.x(), payload.y(), payload.z()));
 		PayloadTypeRegistry.playC2S().register(WindowPayloads.Request.TYPE, WindowPayloads.Request.CODEC);
 		PayloadTypeRegistry.playS2C().register(WindowPayloads.Image.TYPE, WindowPayloads.Image.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WindowPayloads.Request.TYPE, (payload, context) ->

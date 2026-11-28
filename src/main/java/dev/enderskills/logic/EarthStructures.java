@@ -91,7 +91,7 @@ public final class EarthStructures {
 			int width = size(cfg.wallWidth, AbilityManager.value(p, skill, "WIDTH"), cfg.wallSizeScale, cfg.wallMaxWidth);
 			int height = size(cfg.wallHeight, AbilityManager.value(p, skill, "HEIGHT"), cfg.wallSizeScale, cfg.wallMaxHeight);
 			double range = cfg.wallDistance > 0 ? cfg.wallDistance : Math.min(AbilityManager.value(p, skill, "RANGE"), 6.0);
-			Vec3 look = p.getViewVector(1.0F);
+			Vec3 look = Aim.look(p);
 			Vec3 fwd = new Vec3(look.x, 0, look.z);
 			fwd = fwd.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : fwd.normalize();
 			// snap to the main axes so the wall is straight, like a real wall
@@ -170,21 +170,48 @@ public final class EarthStructures {
 	/** Air, liquids and small blocks (slabs, carpets, grass, flowers, snow...) that the wall may take the place of. */
 	private static boolean isSoft(Level level, BlockPos pos) {
 		BlockState st = level.getBlockState(pos);
-		return st.isAir() || st.canBeReplaced() || !st.isCollisionShapeFullBlock(level, pos);
+		return st.isAir() || st.canBeReplaced() || isSmall(level, pos, st);
+	}
+
+	/**
+	 * A block that is much lower than a whole block (slab, carpet, snow layer, pressure plate...). Mud, soul sand, farmland and paths are a few
+	 * pixels low but they are ground: they count as full blocks, so the wall stands on them (it used to sink into them).
+	 */
+	private static boolean isSmall(Level level, BlockPos pos, BlockState st) {
+		net.minecraft.world.phys.shapes.VoxelShape shape = st.getCollisionShape(level, pos);
+		return !shape.isEmpty() && shape.max(net.minecraft.core.Direction.Axis.Y) < 0.8;
+	}
+
+	/** A block with a footprint of a whole block and at least 0.8 high: usable as a wall block (mud, soul sand, farmland, paths, gravel...). */
+	private static boolean wallable(Level level, BlockPos pos, BlockState st) {
+		if (st.isAir() || st.canBeReplaced() || st.hasBlockEntity() || !st.getFluidState().isEmpty()) {
+			return false;
+		}
+		net.minecraft.world.phys.shapes.VoxelShape shape = st.getCollisionShape(level, pos);
+		if (shape.isEmpty()) {
+			return false;
+		}
+		net.minecraft.world.phys.AABB b = shape.bounds();
+		return b.minX <= 0.01 && b.minZ <= 0.01 && b.maxX >= 0.99 && b.maxZ >= 0.99 && b.minY <= 0.01 && b.maxY >= 0.8;
 	}
 
 	/** The block to build with: the ground below, or the fallback block when the ground can't be used. */
+	private static BlockState fallbackBlock() {
+		Block fallback = BuiltInRegistries.BLOCK.getValue(Identifier.tryParse(EsSettings.get().earthFallbackBlock));
+		return fallback == null || fallback == Blocks.AIR ? Blocks.COBBLED_DEEPSLATE.defaultBlockState() : fallback.defaultBlockState();
+	}
+
 	private static BlockState material(Level level, BlockPos foot) {
 		EsSettings cfg = EsSettings.get();
 		if (cfg.earthCopyGround) {
-			for (int i = 1; i <= 4; i++) {
+			for (int i = 0; i <= 4; i++) {
 				BlockPos below = foot.below(i);
 				BlockState st = level.getBlockState(below);
 				if (st.isAir() || st.canBeReplaced()) {
 					continue;
 				}
-				if (st.isCollisionShapeFullBlock(level, below) && !(st.getBlock() instanceof FallingBlock) && !st.hasBlockEntity()) {
-					return st.getBlock().defaultBlockState();
+				if (wallable(level, below, st)) {
+					return st.getBlock().defaultBlockState(); // any ground: gravel and sand too (if they fall, the gaps are filled again)
 				}
 				break;
 			}
@@ -196,9 +223,12 @@ public final class EarthStructures {
 	private static void set(Structure s, BlockPos pos, BlockState mat) {
 		ServerLevel level = s.level;
 		BlockState st = level.getBlockState(pos);
-		boolean soft = st.isAir() || st.canBeReplaced() || (EsSettings.get().earthReplaceSmall && !st.isCollisionShapeFullBlock(level, pos));
+		boolean soft = st.isAir() || st.canBeReplaced() || (EsSettings.get().earthReplaceSmall && isSmall(level, pos, st));
 		if (!soft || st.hasBlockEntity() || owned(level, pos)) {
 			return;
+		}
+		if (mat.getBlock() instanceof FallingBlock && FallingBlock.isFree(level.getBlockState(pos.below()))) {
+			mat = fallbackBlock(); // nothing holds a gravel / sand block here (the dome's roof): a solid one instead
 		}
 		s.original.put(pos.immutable(), st);
 		s.placed.put(pos.immutable(), mat);
@@ -262,11 +292,35 @@ public final class EarthStructures {
 				dissolve(s); // goes back to LEFTOVER if some chunk is still not loaded
 			}
 		}
+		if (tick % 5 == 0) {
+			for (Structure s : STRUCTURES) {
+				fill(s);
+			}
+		}
 		for (Iterator<Structure> it = STRUCTURES.iterator(); it.hasNext();) {
 			Structure s = it.next();
 			if (s.until <= now) {
 				dissolve(s);
 				it.remove();
+			}
+		}
+	}
+
+	/**
+	 * Gaps are filled: a wall block that fell (gravel, sand...) or vanished goes back as a solid block, so the wall and the dome stay whole.
+	 * Only where the chunk is loaded; blocks a player broke are not here any more (onBreak takes them out).
+	 */
+	private static void fill(Structure s) {
+		BlockState solid = fallbackBlock();
+		for (Map.Entry<BlockPos, BlockState> e : s.placed.entrySet()) {
+			BlockPos pos = e.getKey();
+			if (!s.level.hasChunkAt(pos)) {
+				continue;
+			}
+			BlockState now = s.level.getBlockState(pos);
+			if (now.isAir() || now.canBeReplaced()) {
+				s.level.setBlock(pos, solid, FLAGS);
+				e.setValue(solid);
 			}
 		}
 	}
