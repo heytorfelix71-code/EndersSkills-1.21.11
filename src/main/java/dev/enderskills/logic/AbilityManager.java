@@ -753,7 +753,11 @@ public final class AbilityManager {
 						player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.teleport.no_target"), true);
 						return false;
 					}
-					done = teleport(level, player, eye, look, range);
+					int r = FarJobs.begin(level, player, eye, look, range, EsSettings.get().teleportGroundOnly);
+					if (r == FarJobs.ASYNC) {
+						return false; // charged only when the player arrives (FarJobs.tick)
+					}
+					done = r == FarJobs.NOW;
 				}
 			}
 			case "speed_boost" -> {
@@ -839,6 +843,12 @@ public final class AbilityManager {
 		if (!done) {
 			return false;
 		}
+		charge(player, s, skill, cost);
+		return true;
+	}
+
+	/** Takes the endurance and starts the cooldown of an ability that was really used. */
+	static void charge(ServerPlayer player, State s, String skill, double cost) {
 		s.endurance -= cost;
 		s.lastUse = now;
 		ModEffectsHook.sound(player, skill);
@@ -876,7 +886,6 @@ public final class AbilityManager {
 			s.cooldownUntil.put(skill, now + (int) cooldown);
 		}
 		s.dirty = true;
-		return true;
 	}
 
 
@@ -895,11 +904,9 @@ public final class AbilityManager {
 		return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i()).scale(0.3));
 	}
 
-	/** Moves the player along a direction until something solid, to the nearest spot where they fit. */
-	private static boolean teleport(ServerLevel level, ServerPlayer player, Vec3 from, Vec3 dir, double range) {
-		// the loaded part with a ray at once; beyond it the terrain height is asked off the server thread and only the arrival chunk is
-		// loaded, in the background (see FarTeleport and FarJobs): the game never freezes waiting for a far chunk to be generated
-		return FarJobs.begin(level, player, from, dir, range, EsSettings.get().teleportGroundOnly);
+	/** A far teleport that arrived: only now the endurance is taken and the cooldown starts. */
+	static void chargeTeleport(ServerPlayer player) {
+		charge(player, state(player), "teleport", value(player, "teleport", "ENDURANCE"));
 	}
 
 	/** A far teleport that finished loading: moves the player (and plays the effects of moveTo). */

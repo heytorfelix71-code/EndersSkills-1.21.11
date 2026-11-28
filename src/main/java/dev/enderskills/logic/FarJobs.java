@@ -42,21 +42,23 @@ public final class FarJobs {
 	private static final Map<UUID, Job> JOBS = new HashMap<>();
 	private static final Set<UUID> PENDING = ConcurrentHashMap.newKeySet();
 
+	public static final int FAILED = 0, NOW = 1, ASYNC = 2;
+
 	private FarJobs() {
 	}
 
-	/** True when the teleport was accepted (done now or on its way); false when there is nowhere to land. */
-	public static boolean begin(ServerLevel level, ServerPlayer p, Vec3 eye, Vec3 dir, double dist, boolean groundOnly) {
+	/** NOW: the player already moved (caller charges); ASYNC: on its way (charged on arrival); FAILED: nowhere to land. */
+	public static int begin(ServerLevel level, ServerPlayer p, Vec3 eye, Vec3 dir, double dist, boolean groundOnly) {
 		UUID id = p.getUUID();
 		if (JOBS.containsKey(id) || PENDING.contains(id)) {
-			return false; // the last one is still on its way
+			return FAILED; // the last one is still on its way
 		}
 		FarTeleport.Plan plan = FarTeleport.plan(level, p, eye, dir, dist, groundOnly);
 		if (plan.spot() != null) {
-			return AbilityManager.arrive(level, p, plan.spot());
+			return AbilityManager.arrive(level, p, plan.spot()) ? NOW : FAILED;
 		}
 		if (plan.failed()) {
-			return false;
+			return FAILED;
 		}
 		PENDING.add(id);
 		p.displayClientMessage(Component.translatable("enderskills.teleport.loading"), true);
@@ -78,7 +80,7 @@ public final class FarJobs {
 					level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(end)), 0);
 					JOBS.put(id, new Job(level, end, groundOnly));
 				}));
-		return true;
+		return ASYNC;
 	}
 
 	public static void tick(MinecraftServer server) {
