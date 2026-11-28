@@ -1401,30 +1401,35 @@ public final class OriginalFx {
 		if (target == null || !target.isAlive()) {
 			return;
 		}
-		Vec3 base = target.getPosition(partial);
-		double h = Math.max(0.6, target.getBbHeight());
-		double w = Math.max(0.4, target.getBbWidth());
+		// the arms come out of the dark all around the creature, wherever it is: in the air, over water, underground. They close in when it is
+		// caught and then hold it, swaying a little.
+		Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() * 0.5, 0);
+		double r = Math.max(0.35, Math.max(target.getBbWidth(), target.getBbHeight()) * 0.5);
 		double grow = Math.min(1.0, (e.age + partial) / 7.0);
 		grow = 1 - Math.pow(1 - grow, 3);
 		// black by default (like the fists of Shadow Jab); a color chosen for Grasp in the settings gives cosmic arms of that color
 		boolean black = color("grasp", -1) == -1;
 		VertexConsumer vc = black ? buffers.getBuffer(FxDraw.dark()) : buffers.getBuffer(FxDraw.universe());
 		int col = black ? 0xFF000000 : FxDraw.argb(color("grasp", VOID), 0.95F * fade);
-		int arms = h > 1.2 ? 6 : 4;
+		int arms = r > 0.9 ? 8 : 6;
 		for (int i = 0; i < arms; i++) {
-			double a = Math.PI * 2 * i / arms + 0.4 + Math.sin(time * 0.05 + i) * 0.06;
-			Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-			double hold = h * (0.42 + 0.14 * (i % 3)) * grow; // each hand grips at its own height
-			Vec3 root = base.add(out.scale(w * 0.5 + 0.65)).add(0, -0.15, 0);
-			Vec3 elbow = base.add(out.scale(w * 0.5 + 0.45)).add(0, hold * 0.55, 0);
-			Vec3 hand = base.add(out.scale(w * 0.5 + 0.12)).add(0, hold, 0);
+			// directions spread over the sphere: sides, a little above and below, straight up and down
+			double yaw = Math.PI * 2 * i / arms + 0.4 + Math.sin(time * 0.05 + i) * 0.06;
+			double tilt = i == 0 ? 1.4 : i == 1 ? -1.4 : (i % 3 - 1) * 0.55;
+			Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)).normalize();
+			Vec3 side = dir.cross(new Vec3(0, 1, 0));
+			side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
+			double far = (1.0 - grow) * 1.3; // sliding in
+			Vec3 root = center.add(dir.scale(r + 1.15 + far));
+			Vec3 elbow = center.add(dir.scale(r + 0.62 + far * 0.6)).add(side.scale(0.28));
+			Vec3 hand = center.add(dir.scale(r + 0.1 + far * 0.2));
 			armPiece(vc, m, cam, root, elbow, 0.26, col);
 			armPiece(vc, m, cam, elbow, hand, 0.26, col);
 			// the hand: a block that closes over the creature, with two fingers bent in
-			Vec3 in = out.scale(-1);
+			Vec3 in = dir.scale(-1);
 			FxDraw.box(vc, m, hand.subtract(cam), in, 0.34, 0.3, col);
-			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, 0.1, 0).subtract(cam), in, 0.1, 0.22, col);
-			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, -0.1, 0).subtract(cam), in, 0.1, 0.22, col);
+			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(0.1)).subtract(cam), in, 0.1, 0.22, col);
+			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(-0.1)).subtract(cam), in, 0.1, 0.22, col);
 		}
 	}
 

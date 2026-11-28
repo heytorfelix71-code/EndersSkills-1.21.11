@@ -46,8 +46,14 @@ public final class OffenseAbilities {
 	}
 
 	/** An area on the ground that does something to the enemies inside every few ticks. */
+	/** A creature held by Grasp: where it is pinned, and until when. */
+	private record Held(Vec3 anchor, int until) {
+	}
+
+	private static final java.util.Map<LivingEntity, Held> HELD = new java.util.WeakHashMap<>();
+
 	private record Zone(ServerPlayer owner, ServerLevel level, Vec3 center, double radius, int until, int every,
-			ParticleOptions particle, Consumer<LivingEntity> action, String skill, double height) {
+			ParticleOptions particle, Consumer<LivingEntity> action, String skill, double height, double down) {
 	}
 
 	private record Delayed(int at, Runnable run, String skill) {
@@ -79,7 +85,12 @@ public final class OffenseAbilities {
 
 	/** Enemies in a tall column that starts at the center and goes up (the rain falls from high above). */
 	private static List<LivingEntity> column(ServerPlayer p, Vec3 base, double radius, double height) {
-		return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(base.x - radius, base.y - 1.0, base.z - radius, base.x + radius, base.y + height, base.z + radius),
+		return column(p, base, radius, height, 1.0);
+	}
+
+	/** A column that reaches "down" blocks below the center and "height" above it (air, water and caves count). */
+	private static List<LivingEntity> column(ServerPlayer p, Vec3 base, double radius, double height, double down) {
+		return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(base.x - radius, base.y - down, base.z - radius, base.x + radius, base.y + height, base.z + radius),
 				e -> enemy(p, e) && (e.getX() - base.x) * (e.getX() - base.x) + (e.getZ() - base.z) * (e.getZ() - base.z) <= radius * radius);
 	}
 
@@ -175,9 +186,14 @@ public final class OffenseAbilities {
 	/** height > 0: a tall column (Flaming Rain) instead of a round spot. */
 	private static void zone(ServerPlayer p, Vec3 center, double radius, int duration, int every, ParticleOptions particle,
 			Consumer<LivingEntity> action, double height) {
+		zone(p, center, radius, duration, every, particle, action, height, 1.0);
+	}
+
+	private static void zone(ServerPlayer p, Vec3 center, double radius, int duration, int every, ParticleOptions particle,
+			Consumer<LivingEntity> action, double height, double down) {
 		duration = (int) Math.max(1, duration * Math.max(0.1, dev.enderskills.data.EsSettings.get().areaDurationMultiplier));
-		ZONES.add(new Zone(p, (ServerLevel) p.level(), center, radius, now + Math.max(1, duration), Math.max(1, every), particle, action, Vfx.skill, height));
-		Fx.zone(p, center, radius, Math.max(1, duration), height > 0 ? center.add(0, height, 0) : null);
+		ZONES.add(new Zone(p, (ServerLevel) p.level(), center, radius, now + Math.max(1, duration), Math.max(1, every), particle, action, Vfx.skill, height, down));
+		Fx.zone(p, center, radius, Math.max(1, duration), height > 0 && down <= 1.0 ? center.add(0, height, 0) : null);
 	}
 
 	/** Extra radius from the level: nothing at the start, the configured top bonus at the last level (grows with the square). */
@@ -537,11 +553,13 @@ public final class OffenseAbilities {
 			}
 			case "grasp" -> {
 				Vec3 at = AbilityManager.aim(level, p, v(p, skill, "RANGE"));
+				dev.enderskills.data.EsSettings cfgGr = dev.enderskills.data.EsSettings.get();
 				zone(p, at, v(p, skill, "SIZE") / 2, (int) v(p, skill, "DURATION"), 10, ParticleTypes.SCULK_SOUL, e -> {
 					// held by the arms: paralyzed, withering, and the clients draw the arms around this one (kept alive by the refresh)
 					AbilityManager.status(e, dev.enderskills.registry.ModEffects.ROOTED, MobEffects.SLOWNESS, 15, 10);
 					AbilityManager.stun(e, 16);
 					AbilityManager.status(e, null, MobEffects.WITHER, 30, 1);
+					HELD.compute(e, (k, old) -> new Held(old != null ? old.anchor() : e.position(), now + 14)); // pinned right where it was caught: in the air, on water, anywhere
 					if (e instanceof net.minecraft.world.entity.Mob held) { // a held mob does not attack anyone
 						held.setTarget(null);
 						held.getNavigation().stop();
@@ -551,7 +569,7 @@ public final class OffenseAbilities {
 					if (now % 20 == 0) {
 						dot(p, e, v(p, skill, "DOT"), 0, v(p, skill, "DOT_DURATION"));
 					}
-				});
+				}, Math.max(1.0, cfgGr.graspUp), Math.max(1.0, cfgGr.graspDown));
 				sound(level, at, SoundEvents.SCULK_SHRIEKER_SHRIEK, 0.6F, 0.8F);
 			}
 			case "black_hole" -> {
@@ -1000,6 +1018,22 @@ public final class OffenseAbilities {
 
 	static void tick(int tick) {
 		now = tick;
+		if (!HELD.isEmpty()) {
+			// every tick: what Grasp holds stays exactly where it is (flying mobs too: their own movement would carry them out)
+			for (java.util.Iterator<java.util.Map.Entry<LivingEntity, Held>> it = HELD.entrySet().iterator(); it.hasNext();) {
+				java.util.Map.Entry<LivingEntity, Held> h = it.next();
+				LivingEntity held = h.getKey();
+				if (h.getValue().until() < now || !held.isAlive()) {
+					it.remove();
+					continue;
+				}
+				Vec3 a = h.getValue().anchor();
+				held.setDeltaMovement(0, 0, 0);
+				if (held.distanceToSqr(a) > 0.0025) {
+					held.teleportTo(a.x, a.y, a.z);
+				}
+			}
+		}
 		if (!STRAY.isEmpty()) {
 			for (Iterator<Object[]> it = STRAY.iterator(); it.hasNext();) {
 				Object[] s = it.next();
@@ -1081,7 +1115,7 @@ public final class OffenseAbilities {
 				Vfx.ring(z.level(), z.center(), z.radius(), Vfx.halo(z.particle()), (int) (z.radius() * 8 + 6));
 			}
 			if (now % z.every() == 0) {
-				for (LivingEntity e : z.height() > 0 ? column(z.owner(), z.center(), z.radius() + 0.5, z.height()) : enemies(z.owner(), z.center().add(0, 0.5, 0), z.radius() + 0.5)) {
+				for (LivingEntity e : z.height() > 0 ? column(z.owner(), z.center(), z.radius() + 0.5, z.height(), z.down()) : enemies(z.owner(), z.center().add(0, 0.5, 0), z.radius() + 0.5)) {
 					z.action().accept(e);
 				}
 			}

@@ -393,6 +393,10 @@ public final class EsConfigScreen {
 			}
 			case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
 					() -> c.secondRuneRingLevel, v -> c.secondRuneRingLevel = v));
+			case "grasp" -> {
+				g.option(num("grasp_up", def.graspUp, 1, 128, () -> c.graspUp, v -> c.graspUp = v));
+				g.option(num("grasp_down", def.graspDown, 1, 128, () -> c.graspDown, v -> c.graspDown = v));
+			}
 			case "flaming_rain" -> {
 				g.option(num("flaming_rain_height_start", def.flamingRainHeightStart, 4, 256, () -> c.flamingRainHeightStart, v -> c.flamingRainHeightStart = v));
 				g.option(num("flaming_rain_height_max", def.flamingRainHeightMax, 4, 256, () -> c.flamingRainHeightMax, v -> c.flamingRainHeightMax = v));

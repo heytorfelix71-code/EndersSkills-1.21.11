@@ -305,6 +305,9 @@ public final class EsSettings {
 	public int shadowJabAroundLevel = 45;
 	/** Shadow Jab at its top level: shadow fists (small black arms) punch every mob within this many blocks, up to the target limit. */
 	public double shadowJabMaxRadius = 30.0;
+	/** Grasp reaches mobs this many blocks above and below the spot (air, water, caves), not only on the ground. */
+	public double graspUp = 30.0;
+	public double graspDown = 15.0;
 	public int shadowJabMaxTargets = 20;
 	/** Shadow: from this level, shadows of you walk around and fight hostile mobs near you (2 at first). */
 	public int shadowMinionLevel = 20;
