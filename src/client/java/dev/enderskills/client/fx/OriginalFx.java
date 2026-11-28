@@ -1405,8 +1405,10 @@ public final class OriginalFx {
 		double w = Math.max(0.4, target.getBbWidth());
 		double grow = Math.min(1.0, (e.age + partial) / 7.0);
 		grow = 1 - Math.pow(1 - grow, 3);
-		VertexConsumer vc = buffers.getBuffer(FxDraw.universe());
-		int col = FxDraw.argb(color("grasp", VOID), 0.95F * fade);
+		// black by default (like the fists of Shadow Jab); a color chosen for Grasp in the settings gives cosmic arms of that color
+		boolean black = color("grasp", -1) == -1;
+		VertexConsumer vc = black ? buffers.getBuffer(FxDraw.dark()) : buffers.getBuffer(FxDraw.universe());
+		int col = black ? 0xFF000000 : FxDraw.argb(color("grasp", VOID), 0.95F * fade);
 		int arms = h > 1.2 ? 6 : 4;
 		for (int i = 0; i < arms; i++) {
 			double a = Math.PI * 2 * i / arms + 0.4 + Math.sin(time * 0.05 + i) * 0.06;
