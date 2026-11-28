@@ -58,17 +58,20 @@ public final class ModContent {
 	}
 
 	/** Black fire left by the Black Flame abilities (goes out by itself). */
-	public static final Block BLACK_FIRE = temp("black_fire", true, 12);
+	public static final Block BLACK_FIRE = temp("black_fire", 1, 12);
+	/** Flames left by the Fire abilities (goes out by itself, never spreads or burns blocks). */
+	public static final Block FLAME = temp("flame", 2, 15);
 	/** Blood on the ground left by Blood Pool and Bleed (dries up by itself). */
-	public static final Block BLOOD = temp("blood", false, 0);
+	public static final Block BLOOD = temp("blood", 0, 0);
 
-	private static Block temp(String name, boolean fire, int light) {
+	private static Block temp(String name, int kind, int light) {
+		boolean fire = kind != 0;
 		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, EnderSkills.id(name));
 		return Registry.register(BuiltInRegistries.BLOCK, key, new dev.enderskills.block.TempBlock(BlockBehaviour.Properties.of()
-				.mapColor(fire ? MapColor.COLOR_BLACK : MapColor.COLOR_RED).noCollision().instabreak().noLootTable().replaceable()
+				.mapColor(kind == 1 ? MapColor.COLOR_BLACK : kind == 2 ? MapColor.COLOR_ORANGE : MapColor.COLOR_RED).noCollision().instabreak().noLootTable().replaceable()
 				.noOcclusion().lightLevel(s -> light).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
 				.sound(fire ? net.minecraft.world.level.block.SoundType.WOOL : net.minecraft.world.level.block.SoundType.HONEY_BLOCK)
-				.setId(key), fire));
+				.setId(key), kind));
 	}
 
 	private static Block altar(String name, boolean ultimate) {

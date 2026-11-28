@@ -304,6 +304,12 @@ public final class DefenseAbilities {
 				Vec3 at = AbilityManager.aim(level, p, v(p, skill, "RANGE"));
 				RINGS.add(new Ring(level, at, v(p, skill, "RING_RANGE"), now + (int) v(p, skill, "RING_DURATION"), p,
 						v(p, skill, "DOT"), (int) v(p, skill, "DOT_DURATION")));
+				double ringR = v(p, skill, "RING_RANGE");
+				for (int i = 0; i < 16; i++) { // the ring really burns: flames on the ground all around it
+					double a = Math.PI * 2 * i / 16;
+					Environment.place(level, net.minecraft.core.BlockPos.containing(at.x + Math.cos(a) * ringR, at.y + 0.2, at.z + Math.sin(a) * ringR), dev.enderskills.registry.ModContent.FLAME,
+							(int) Math.max(40, v(p, skill, "RING_DURATION")));
+				}
 				level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 1.0F, 0.8F);
 			}
 			case "overheat" -> {

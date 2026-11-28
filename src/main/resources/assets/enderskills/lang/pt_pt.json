@@ -577,6 +577,7 @@
   "enderskills.config.environment_seconds": "Ambiente: segundos",
   "enderskills.config.environment_seconds.desc": "Quanto tempo o fogo negro e o sangue ficam.",
   "block.enderskills.black_fire": "Fogo Negro",
+  "block.enderskills.flame": "Chama",
   "block.enderskills.blood": "Sangue",
   "enderskills.config.player_damage_multiplier": "Dano contra jogadores",
   "enderskills.config.player_damage_multiplier.desc": "Multiplica o dano das habilidades em outros jogadores, para um PvP justo (0,4 = 40%).",

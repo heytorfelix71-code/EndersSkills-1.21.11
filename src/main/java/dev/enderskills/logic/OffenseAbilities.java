@@ -123,6 +123,7 @@ public final class OffenseAbilities {
 
 	private static void burn(ServerPlayer p, LivingEntity t, String skill) {
 		Fx.hit(t);
+		Environment.place((ServerLevel) p.level(), t.blockPosition(), dev.enderskills.registry.ModContent.FLAME);
 		DefenseAbilities.ignite(p, t, v(p, skill, "DOT") + v(p, skill, "TRUE_DOT") * t.getMaxHealth(), (int) v(p, skill, "DOT_DURATION"));
 	}
 
@@ -671,6 +672,10 @@ public final class OffenseAbilities {
 							burn(p, e, skill);
 						}
 					}
+					if (now % 6 == 0) { // flames on the ground where the breath reaches
+						Vec3 far = eye.add(l.scale(range * (0.4 + level.getRandom().nextDouble() * 0.6)));
+						Environment.place(level, net.minecraft.core.BlockPos.containing(far), dev.enderskills.registry.ModContent.FLAME);
+					}
 				});
 				sound(level, p.position(), SoundEvents.BLAZE_SHOOT, 1.0F, 0.8F);
 			}
@@ -684,8 +689,12 @@ public final class OffenseAbilities {
 						burn(p, e, skill);
 					}
 				}, rainH);
-				channel(p, (int) v(p, skill, "DURATION"), 2, () -> level.sendParticles(ParticleTypes.FALLING_LAVA,
-						at.x, at.y + Math.min(rainH, 24.0), at.z, 6, r / 2, 0.2, r / 2, 0));
+				channel(p, (int) v(p, skill, "DURATION"), 2, () -> {
+					level.sendParticles(ParticleTypes.FALLING_LAVA, at.x, at.y + Math.min(rainH, 24.0), at.z, 6, r / 2, 0.2, r / 2, 0);
+					if (now % 10 == 0) {
+						Environment.spread(level, at, r, dev.enderskills.registry.ModContent.FLAME, 3, 20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
+					}
+				});
 				sound(level, at, SoundEvents.FIRECHARGE_USE, 1.0F, 0.6F);
 			}
 			case "focus_flame" -> {
@@ -701,6 +710,9 @@ public final class OffenseAbilities {
 					}
 				});
 				channel(p, (int) v(p, skill, "DURATION"), 2, () -> {
+					if (now % 10 == 0) {
+						Environment.spread(level, at, r, dev.enderskills.registry.ModContent.FLAME, 2, 20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
+					}
 					for (int y = 0; y < 8; y++) {
 						double a = now * 0.4 + y;
 						level.sendParticles(ParticleTypes.FLAME, at.x + Math.cos(a) * r, at.y + y * 0.6, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
@@ -739,6 +751,8 @@ public final class OffenseAbilities {
 				burst(level, p.position(), ParticleTypes.FLAME, 80, r / 2);
 				sound(level, p.position(), SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.8F);
 				Environment.blast(level, p.position().add(0, -0.5, 0), r * 0.5);
+				Environment.spread(level, p.position(), Math.min(r, 12.0) * 0.8, dev.enderskills.registry.ModContent.FLAME, 14,
+						20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 			}
 			// ---------------- Light
 			case "radiant_ray" -> {
@@ -881,6 +895,8 @@ public final class OffenseAbilities {
 				AbilityManager.setActive(p, skill, blessing);
 				Shapes.onPlayer(p, Shapes.RUNES_BLACK, blessing, AbilityManager.runeRings(p, skill), true);
 				burst(level, p.position(), ParticleTypes.SOUL_FIRE_FLAME, 40, 0.5);
+				Environment.spread(level, p.position(), 2.0, dev.enderskills.registry.ModContent.BLACK_FIRE, 4,
+						20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 				sound(level, p.position(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 0.6F);
 			}
 			case "black_flare_flame" -> {
@@ -896,6 +912,8 @@ public final class OffenseAbilities {
 					burst(level, at, ParticleTypes.EXPLOSION_EMITTER, 1, 0);
 					Shapes.send(level, Shapes.SPHERE, at, r, 0, null, Shapes.color(skill, 0x4A1AB0), 16, -1);
 					burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, 200, r / 2);
+					Environment.spread(level, at, Math.min(r, 12.0), dev.enderskills.registry.ModContent.BLACK_FIRE, 14,
+							20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 					sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.5F);
 				});
 			}
@@ -975,6 +993,9 @@ public final class OffenseAbilities {
 				Fx.boltEnd(b.level, b.skill, b, b.pos);
 				if (b.skill.startsWith("black_")) {
 					Environment.spread(b.level, b.pos, 1.5, dev.enderskills.registry.ModContent.BLACK_FIRE, 3,
+							20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
+				} else if (b.skill.equals("fireball")) {
+					Environment.spread(b.level, b.pos, 2.0, dev.enderskills.registry.ModContent.FLAME, 5,
 							20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 				}
 				b.onEnd.accept(b.pos);

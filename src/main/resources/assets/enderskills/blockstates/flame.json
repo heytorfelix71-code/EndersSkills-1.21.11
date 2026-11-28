@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "enderskills:block/flame_floor0"
+      }
+    },
+    {
+      "apply": {
+        "model": "enderskills:block/flame_floor1"
+      }
+    }
+  ]
+}

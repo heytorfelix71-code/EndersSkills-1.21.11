@@ -18,14 +18,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Something an ability leaves on the ground for a while (black fire, blood); it goes away by itself. */
 public class TempBlock extends Block {
-	public static final MapCodec<TempBlock> CODEC = simpleCodec(p -> new TempBlock(p, false));
+	public static final MapCodec<TempBlock> CODEC = simpleCodec(p -> new TempBlock(p, 0));
 	private static final VoxelShape FLAT = Block.box(0, 0, 0, 16, 1, 16);
 	private static final VoxelShape FIRE = Block.box(0, 0, 0, 16, 1, 16);
+	/** 0 = flat (blood), 1 = black fire, 2 = flame (the fire of the Fire abilities). */
+	private final int kind;
 	private final boolean fire;
 
-	public TempBlock(Properties properties, boolean fire) {
+	public TempBlock(Properties properties, int kind) {
 		super(properties);
-		this.fire = fire;
+		this.kind = kind;
+		this.fire = kind != 0;
 	}
 
 	@Override
@@ -52,7 +55,11 @@ public class TempBlock extends Block {
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier applier, boolean intersects) {
 		if (fire && level instanceof ServerLevel server && entity instanceof LivingEntity living && living.tickCount % 10 == 0) {
 			living.hurtServer(server, server.damageSources().inFire(), 1.0F);
-			living.addEffect(new net.minecraft.world.effect.MobEffectInstance(dev.enderskills.registry.ModEffects.BLACK_FLAME, 40, 0));
+			if (kind == 2) {
+				living.igniteForSeconds(3.0F);
+			} else {
+				living.addEffect(new net.minecraft.world.effect.MobEffectInstance(dev.enderskills.registry.ModEffects.BLACK_FLAME, 40, 0));
+			}
 		}
 	}
 }

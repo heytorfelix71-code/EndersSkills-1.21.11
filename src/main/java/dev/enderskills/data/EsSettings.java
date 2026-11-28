@@ -86,7 +86,7 @@ public final class EsSettings {
 	/** Range of every ability (1.5 = half as far again). */
 	public double rangeMultiplier = 1.5;
 	/** Size (area radius, width) of every ability. */
-	public double sizeMultiplier = 1.0;
+	public double sizeMultiplier = 1.5;
 	/** The Wind abilities (attack and mobility) blow out fire blocks and burning creatures where they are aimed. */
 	public boolean windPutsOutFire = true;
 	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
@@ -545,6 +545,13 @@ public final class EsSettings {
 							}
 							read.rangeMultiplier = new EsSettings().rangeMultiplier;
 							read.balanceVersion = 12;
+						}
+						if (read.balanceVersion < 13) {
+							// 1.26.0: every area is a bigger radius (1.5x); a size multiplier somebody set on purpose is kept
+							if (read.sizeMultiplier == 1.0) {
+								read.sizeMultiplier = new EsSettings().sizeMultiplier;
+							}
+							read.balanceVersion = 13;
 						}
 						instance = read;
 					}

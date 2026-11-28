@@ -577,6 +577,7 @@
   "enderskills.config.environment_seconds": "Environment: seconds",
   "enderskills.config.environment_seconds.desc": "How long the black fire and the blood stay.",
   "block.enderskills.black_fire": "Black Fire",
+  "block.enderskills.flame": "Flame",
   "block.enderskills.blood": "Blood",
   "enderskills.config.player_damage_multiplier": "Damage against players",
   "enderskills.config.player_damage_multiplier.desc": "Multiplies ability damage on other players, for fair PvP (0.4 = 40%).",

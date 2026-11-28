@@ -61,7 +61,12 @@ public final class WindFire {
 			Vec3 end = hit.getType() == HitResult.Type.MISS ? eye.add(look.scale(range)) : hit.getLocation();
 			double size = SkillConfigs.get(skill).map.containsKey("SIZE") ? Math.max(1.0, AbilityManager.value(p, skill, "SIZE") / 2.0) : 1.5;
 			double r = Math.max(1.5, Math.min(6.0, size));
-			if (SPOT.contains(skill)) {
+			if (skill.equals("updraft")) {
+				// the rising air carries the fire away: everything burning in the column above the spot goes out
+				for (double dy = 0; dy <= 20; dy += 2) {
+					out += area(level, p, end.add(0, dy, 0), Math.min(r, 4.5));
+				}
+			} else if (SPOT.contains(skill)) {
 				out += area(level, p, end, r);
 			} else {
 				// along the line: every spot of it, a little wide
@@ -92,7 +97,7 @@ public final class WindFire {
 						continue;
 					}
 					BlockState st = level.getBlockState(pos);
-					if (st.is(BlockTags.FIRE)) {
+					if (st.is(BlockTags.FIRE) || st.is(dev.enderskills.registry.ModContent.FLAME) || st.is(dev.enderskills.registry.ModContent.BLACK_FIRE)) {
 						if (level.mayInteract(p, pos)) {
 							level.removeBlock(pos, false);
 							level.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 3, 0.2, 0.2, 0.2, 0.02);
