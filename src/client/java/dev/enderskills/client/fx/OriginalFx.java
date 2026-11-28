@@ -1410,7 +1410,7 @@ public final class OriginalFx {
 		// black by default (like the fists of Shadow Jab); a color chosen for Grasp in the settings gives cosmic arms of that color
 		boolean black = color("grasp", -1) == -1;
 		VertexConsumer vc = black ? buffers.getBuffer(FxDraw.dark()) : buffers.getBuffer(FxDraw.universe());
-		int col = black ? 0xFF000000 : FxDraw.argb(color("grasp", VOID), 0.95F * fade);
+		int col = black ? 0xFF000000 : FxDraw.argb(color("grasp", VOID), Math.max(0.9F, fade)); // solid: no see-through look
 		int arms = r > 0.9 ? 8 : 6;
 		for (int i = 0; i < arms; i++) {
 			// directions spread over the sphere: sides, a little above and below, straight up and down
@@ -1423,11 +1423,15 @@ public final class OriginalFx {
 			Vec3 root = center.add(dir.scale(r + 1.15 + far));
 			Vec3 elbow = center.add(dir.scale(r + 0.62 + far * 0.6)).add(side.scale(0.28));
 			Vec3 hand = center.add(dir.scale(r + 0.1 + far * 0.2));
-			armPiece(vc, m, cam, root, elbow, 0.26, col);
-			armPiece(vc, m, cam, elbow, hand, 0.26, col);
+			// each piece is drawn twice, the second a little bigger: a solid arm, not a see-through one
+			armPiece(vc, m, cam, root, elbow, 0.30, col);
+			armPiece(vc, m, cam, root, elbow, 0.34, col);
+			armPiece(vc, m, cam, elbow, hand, 0.30, col);
+			armPiece(vc, m, cam, elbow, hand, 0.34, col);
 			// the hand: a block that closes over the creature, with two fingers bent in
 			Vec3 in = dir.scale(-1);
-			FxDraw.box(vc, m, hand.subtract(cam), in, 0.34, 0.3, col);
+			FxDraw.box(vc, m, hand.subtract(cam), in, 0.38, 0.34, col);
+			FxDraw.box(vc, m, hand.subtract(cam), in, 0.42, 0.32, col);
 			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(0.1)).subtract(cam), in, 0.1, 0.22, col);
 			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(-0.1)).subtract(cam), in, 0.1, 0.22, col);
 		}
