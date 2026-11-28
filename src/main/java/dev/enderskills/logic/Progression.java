@@ -82,8 +82,11 @@ public final class Progression {
 				storeXp(player, action.amount());
 			} else if (action.action() == EsNetwork.AltarAction.TAKE_XP) {
 				takeXp(player, action.amount());
-			} else if (action.action() == EsNetwork.AltarAction.UPGRADE && creativeFree(player)) {
+			} else if (action.action() == EsNetwork.AltarAction.UPGRADE && (creativeFree(player) || player.isCreative())) {
+				// in creative mode the book is an altar (an Ultimate one): unlock and upgrade anywhere, still paying the XP unless "free in creative" is on
 				upgradeMany(player, action.skill(), player.blockPosition(), true, action.amount());
+			} else if (action.action() == EsNetwork.AltarAction.RESET && player.isCreative()) {
+				reset(player);
 			}
 			return;
 		}

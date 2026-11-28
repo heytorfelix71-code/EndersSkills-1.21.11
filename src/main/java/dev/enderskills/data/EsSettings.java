@@ -266,6 +266,9 @@ public final class EsSettings {
 
 	/** How abilities look: the original mod's models and shaders, the current particles, or both. */
 	public enum VfxStyle { ORIGINAL, BOTH, CURRENT }
+	/** Look of the Fireball: a real fireball like the ghast's (with the fire effects of the mod), a round 3D ball, or a round flat one. */
+	public enum FireballStyle { GHAST, SPHERE, DISC }
+	public FireballStyle fireballStyle = FireballStyle.GHAST;
 
 	public VfxStyle vfxStyle = VfxStyle.ORIGINAL;
 

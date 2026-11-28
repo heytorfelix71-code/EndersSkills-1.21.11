@@ -397,6 +397,11 @@ public final class EsConfigScreen {
 				g.option(num("flaming_rain_height_start", def.flamingRainHeightStart, 4, 256, () -> c.flamingRainHeightStart, v -> c.flamingRainHeightStart = v));
 				g.option(num("flaming_rain_height_max", def.flamingRainHeightMax, 4, 256, () -> c.flamingRainHeightMax, v -> c.flamingRainHeightMax = v));
 			}
+			case "fireball" -> g.option(Option.<EsSettings.FireballStyle>createBuilder().name(t("fireball_style")).description(d("fireball_style"))
+					.binding(def.fireballStyle, () -> c.fireballStyle, v -> c.fireballStyle = v)
+					.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.FireballStyle.class)
+							.formatValue(v -> t("fireball_style." + v.name().toLowerCase())))
+					.build());
 			case "shadow_jab" -> g.option(integer("jab_around_level", def.shadowJabAroundLevel, 1, 1000,
 					() -> c.shadowJabAroundLevel, v -> c.shadowJabAroundLevel = v));
 			case "hasten" -> {

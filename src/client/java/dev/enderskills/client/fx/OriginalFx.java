@@ -825,7 +825,7 @@ public final class OriginalFx {
 			}
 		}
 		for (Fx b : BOLTS.values()) {
-			drawBolt(buffers, m, cam, b, time);
+			drawBolt(buffers, m, camera, cam, b, time);
 		}
 		if (!FISTS.isEmpty()) {
 			VertexConsumer black = buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark());
@@ -893,6 +893,7 @@ public final class OriginalFx {
 				double s = (1 - life) * 0.9 + 0.2;
 				FxDraw.sphere(buffers.getBuffer(FxDraw.universe()), m, c.x, c.y, c.z, s, FxDraw.argb(color(e.skill, VOID), 0.9F * f), 10);
 			}
+			case "grasp_view" -> graspArms(buffers, m, cam, e, partial, f, time);
 			case "unstable_portal" -> {
 				// the ring itself is drawn by the portal view the server keeps refreshing
 			}
@@ -950,7 +951,11 @@ public final class OriginalFx {
 					Vec3 eye = caster.getEyePosition(partial).add(0, -0.2, 0);
 					Vec3 look = caster.getViewVector(partial);
 					double len = Math.max(4, r);
-					double w = e.skill.equals("final_flash") ? 0.9 : 0.45;
+					boolean flash = e.skill.equals("final_flash");
+					// Final Flash is on from the moment it is used: a thin, growing beam while it charges (the server sends the charge
+					// ticks in id), then the full beam; it follows your aim every frame and never blinks
+					double charge = flash && e.id > 0 ? Math.min(1.0, (e.age + partial) / e.id) : 1.0;
+					double w = (flash ? 0.9 : 0.45) * (0.12 + 0.88 * charge * charge);
 					Vec3[] p = new Vec3[8];
 					double[] rad = new double[8];
 					for (int i = 0; i < 8; i++) {
@@ -959,10 +964,10 @@ public final class OriginalFx {
 						rad[i] = w * (i == 0 ? 0.4 : 1.0) * (1 + 0.08 * Math.sin(time * 0.8 + i));
 					}
 					FxDraw.tube(buffers.getBuffer(FxDraw.universeWhite()), m, p, rad, FxDraw.argb(0xFFFFFF, f), 14);
-					if (e.skill.equals("final_flash")) {
+					if (flash) {
 						VertexConsumer glow = buffers.getBuffer(FxDraw.additive("fire_spirit_"));
 						Vec3 hand = eye.add(look.scale(0.8)).subtract(cam);
-						FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), hand.x, hand.y, hand.z, w * 1.6, (float) time * 0.1F,
+						FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), hand.x, hand.y, hand.z, w * 1.6 + 0.15, (float) time * 0.1F,
 								FxDraw.argb(color(e.skill, 0xFFF6C8), f));
 					}
 				}
@@ -1385,8 +1390,81 @@ public final class OriginalFx {
 		return toCam == null ? c.add(right.scale(x * w)).add(0, y * hh, 0) : c.add(right.scale(x * w)).add(0, y * hh, 0).add(toCam.scale(lift));
 	}
 
-	private static void drawBolt(MultiBufferSource buffers, Matrix4f m, Vec3 cam, Fx b, double time) {
+	/**
+	 * Grasp: blocky arms (4x12 pixels, like the game's own) rise out of the ground around a held creature, bend over it and close their
+	 * hands on it. They follow the creature, rise when it is caught and sway a little while it is held.
+	 */
+	private static void graspArms(MultiBufferSource buffers, Matrix4f m, Vec3 cam, Fx e, float partial, float fade, double time) {
+		Minecraft mc = Minecraft.getInstance();
+		Entity target = mc.level == null ? null : mc.level.getEntity(e.id);
+		if (target == null || !target.isAlive()) {
+			return;
+		}
+		Vec3 base = target.getPosition(partial);
+		double h = Math.max(0.6, target.getBbHeight());
+		double w = Math.max(0.4, target.getBbWidth());
+		double grow = Math.min(1.0, (e.age + partial) / 7.0);
+		grow = 1 - Math.pow(1 - grow, 3);
+		VertexConsumer vc = buffers.getBuffer(FxDraw.universe());
+		int col = FxDraw.argb(color("grasp", VOID), 0.95F * fade);
+		int arms = h > 1.2 ? 6 : 4;
+		for (int i = 0; i < arms; i++) {
+			double a = Math.PI * 2 * i / arms + 0.4 + Math.sin(time * 0.05 + i) * 0.06;
+			Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+			double hold = h * (0.42 + 0.14 * (i % 3)) * grow; // each hand grips at its own height
+			Vec3 root = base.add(out.scale(w * 0.5 + 0.65)).add(0, -0.15, 0);
+			Vec3 elbow = base.add(out.scale(w * 0.5 + 0.45)).add(0, hold * 0.55, 0);
+			Vec3 hand = base.add(out.scale(w * 0.5 + 0.12)).add(0, hold, 0);
+			armPiece(vc, m, cam, root, elbow, 0.26, col);
+			armPiece(vc, m, cam, elbow, hand, 0.26, col);
+			// the hand: a block that closes over the creature, with two fingers bent in
+			Vec3 in = out.scale(-1);
+			FxDraw.box(vc, m, hand.subtract(cam), in, 0.34, 0.3, col);
+			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, 0.1, 0).subtract(cam), in, 0.1, 0.22, col);
+			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(0, -0.1, 0).subtract(cam), in, 0.1, 0.22, col);
+		}
+	}
+
+	private static void armPiece(VertexConsumer vc, Matrix4f m, Vec3 cam, Vec3 from, Vec3 to, double width, int col) {
+		Vec3 d = to.subtract(from);
+		double len = d.length();
+		if (len < 0.05) {
+			return;
+		}
+		FxDraw.box(vc, m, from.add(d.scale(0.5)).subtract(cam), d, width, len + 0.1, col);
+	}
+
+	/**
+	 * The Fireball in flight, in the look the settings ask for: GHAST = a real fireball like the ghast's (its fire charge face, a
+	 * hot glow around it and the flames of the mod trailing behind), SPHERE = a round 3D ball, DISC = a round flat one.
+	 */
+	private static void fireball(MultiBufferSource buffers, Matrix4f m, Camera camera, Vec3 cam, Fx b, double time) {
+		Vec3 c = b.pos.subtract(cam);
+		int col = color(b.skill, FIRE);
+		float pulse = 0.85F + 0.15F * (float) Math.sin(time * 0.5);
+		switch (EsSettings.get().fireballStyle) {
+			case SPHERE -> {
+				FxDraw.texSphere(buffers.getBuffer(FxDraw.additive("explode")), m, c.x, c.y, c.z, 0.5, FxDraw.argb(col, 0.95F * pulse), 12, 4F, (float) (time * 0.03));
+				FxDraw.texSphere(buffers.getBuffer(FxDraw.additive("glowing")), m, c.x, c.y, c.z, 0.32, FxDraw.argb(0xFFF1B0, 0.9F), 10, 2F, 0F);
+			}
+			case DISC -> {
+				VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glowing"));
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.62 * pulse, 0F, FxDraw.argb(col, 0.9F));
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.34, 0F, FxDraw.argb(0xFFF6D0, 1.0F));
+			}
+			default -> {
+				// ghast fireball: the fire charge face, with a hot glow under it
+				VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glowing"));
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 1.15 * pulse, 0F, FxDraw.argb(col, 0.55F));
+				VertexConsumer face = buffers.getBuffer(FxDraw.alphaTex(net.minecraft.resources.Identifier.withDefaultNamespace("textures/item/fire_charge.png")));
+				FxDraw.sprite(face, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.62, 0F, FxDraw.argb(0xFFFFFF, 1.0F));
+			}
+		}
+	}
+
+	private static void drawBolt(MultiBufferSource buffers, Matrix4f m, Camera camera, Vec3 cam, Fx b, double time) {
 		switch (b.skill) {
+			case "fireball" -> fireball(buffers, m, camera, cam, b, time);
 			case "gloom" -> {
 				if (b.trail.size() >= 2) {
 					Vec3[] p = new Vec3[b.trail.size()];

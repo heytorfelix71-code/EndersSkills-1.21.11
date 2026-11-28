@@ -56,6 +56,12 @@ public final class Fx {
 		}
 		// id 1 on a Shadow Jab cast: the fists fly in every direction (high level), not only in front
 		int id = skill.equals("shadow_jab") && AbilityManager.jabAround(p) ? 1 : 0;
+		if (skill.equals("final_flash")) {
+			// the beam is drawn from the moment of use: it charges for the delay (id carries it) and then burns for its duration
+			int delay = (int) prop(p, skill, "DELAY", 0);
+			id = delay;
+			ticks += delay;
+		}
 		send((ServerLevel) p.level(), skill, CAST, id, p.getId(), origin, aim == null ? p.position() : aim, size, ticks);
 	}
 

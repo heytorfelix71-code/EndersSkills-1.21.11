@@ -59,7 +59,10 @@ public final class EsCommands {
 					}
 					return ok(c, "enderskills.command.reset");
 				})))
-				.then(Commands.literal("refill").then(Commands.argument("players", EntityArgument.players()).executes(c -> {
+				.then(Commands.literal("refill").executes(c -> {
+					AbilityManager.refill(c.getSource().getPlayerOrException()); // no name: whoever ran the command
+					return ok(c, "enderskills.command.refill");
+				}).then(Commands.argument("players", EntityArgument.players()).executes(c -> {
 					for (ServerPlayer p : EntityArgument.getPlayers(c, "players")) {
 						AbilityManager.refill(p);
 					}

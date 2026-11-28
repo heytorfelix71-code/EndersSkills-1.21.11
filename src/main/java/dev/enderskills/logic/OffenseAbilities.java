@@ -374,6 +374,11 @@ public final class OffenseAbilities {
 
 	/** A straight beam: every enemy along it (up to a count), stops at walls. */
 	private static List<LivingEntity> beam(ServerPlayer p, Vec3 from, Vec3 dir, double range, double width, int max, ParticleOptions particle) {
+		return beam(p, from, dir, range, width, max, particle, true);
+	}
+
+	/** particles = false: only finds who is in the beam (the look of it is drawn constantly by the clients). */
+	private static List<LivingEntity> beam(ServerPlayer p, Vec3 from, Vec3 dir, double range, double width, int max, ParticleOptions particle, boolean particles) {
 		ServerLevel level = (ServerLevel) p.level();
 		Vec3 end = from.add(dir.scale(range));
 		BlockHitResult wall = level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
@@ -381,7 +386,9 @@ public final class OffenseAbilities {
 			end = wall.getLocation();
 		}
 		double len = from.distanceTo(end);
-		Vfx.beam(level, from, from.add(dir.scale(len)), particle, width);
+		if (particles) {
+			Vfx.beam(level, from, from.add(dir.scale(len)), particle, width);
+		}
 		List<LivingEntity> found = new ArrayList<>();
 		final Vec3 e2 = end;
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, e2).inflate(width), x -> enemy(p, x))) {
@@ -510,7 +517,11 @@ public final class OffenseAbilities {
 			case "grasp" -> {
 				Vec3 at = AbilityManager.aim(level, p, v(p, skill, "RANGE"));
 				zone(p, at, v(p, skill, "SIZE") / 2, (int) v(p, skill, "DURATION"), 10, ParticleTypes.SCULK_SOUL, e -> {
+					// held by the arms: paralyzed, withering, and the clients draw the arms around this one (kept alive by the refresh)
 					AbilityManager.status(e, dev.enderskills.registry.ModEffects.ROOTED, MobEffects.SLOWNESS, 15, 10);
+					AbilityManager.stun(e, 16);
+					AbilityManager.status(e, null, MobEffects.WITHER, 30, 1);
+					Fx.send(level, "grasp_view", Fx.ZONE, e.getId(), p.getId(), e.position(), null, e.getBbWidth(), 14);
 					e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
 					if (now % 20 == 0) {
 						dot(p, e, v(p, skill, "DOT"), 0, v(p, skill, "DOT_DURATION"));
@@ -672,9 +683,19 @@ public final class OffenseAbilities {
 							burn(p, e, skill);
 						}
 					}
-					if (now % 6 == 0) { // flames on the ground where the breath reaches
-						Vec3 far = eye.add(l.scale(range * (0.4 + level.getRandom().nextDouble() * 0.6)));
-						Environment.place(level, net.minecraft.core.BlockPos.containing(far), dev.enderskills.registry.ModContent.FLAME);
+					if (now % 4 == 0) {
+						// flames on the ground (and on the face of what it hits) everywhere the breath touches, up to where it stops
+						BlockHitResult stop = level.clip(new ClipContext(eye, eye.add(l.scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+						double reach = stop.getType() == HitResult.Type.MISS ? range : eye.distanceTo(stop.getLocation());
+						int life = 20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds);
+						for (int i = 1; i <= 8; i++) {
+							double wide = 0.25 * i / 4.0;
+							Vec3 at = eye.add(l.scale(reach * i / 8.0)).add((level.getRandom().nextDouble() - 0.5) * wide, 0, (level.getRandom().nextDouble() - 0.5) * wide);
+							Environment.place(level, net.minecraft.core.BlockPos.containing(at), dev.enderskills.registry.ModContent.FLAME, life);
+						}
+						if (stop.getType() != HitResult.Type.MISS) {
+							Environment.place(level, stop.getBlockPos().relative(stop.getDirection()), dev.enderskills.registry.ModContent.FLAME, life);
+						}
 					}
 				});
 				sound(level, p.position(), SoundEvents.BLAZE_SHOOT, 1.0F, 0.8F);
@@ -840,11 +861,18 @@ public final class OffenseAbilities {
 				sound(level, p.position(), SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.6F);
 				later(delay, () -> {
 					sound(level, p.position(), SoundEvents.BEACON_ACTIVATE, 1.5F, 1.8F);
-					channel(p, (int) v(p, skill, "DURATION"), 5, () -> {
-						Shapes.send(level, Shapes.BEAM_LINE, p.getEyePosition().add(0, -0.2, 0), v(p, skill, "SIZE") / 3, v(p, skill, "RANGE"),
-								p.getViewVector(1.0F), Shapes.color(skill, 0xFFF6C8), 6, -1);
+					// the beam is constant: the clients draw it every frame from the caster's aim (no particle shots any more); the damage
+					// is every 5 ticks. The simple 3D look (not the original one) is refreshed every 2 ticks so it never blinks.
+					channel(p, (int) v(p, skill, "DURATION"), 1, () -> {
+						if ((now & 1) == 0) {
+							Shapes.send(level, Shapes.BEAM_LINE, p.getEyePosition().add(0, -0.2, 0), v(p, skill, "SIZE") / 3, v(p, skill, "RANGE"),
+									p.getViewVector(1.0F), Shapes.color(skill, 0xFFF6C8), 5, -1);
+						}
+						if (now % 5 != 0) {
+							return;
+						}
 						for (LivingEntity e : beam(p, p.getEyePosition(), p.getViewVector(1.0F), v(p, skill, "RANGE"),
-								v(p, skill, "SIZE") / 2, 99, ParticleTypes.END_ROD)) {
+								v(p, skill, "SIZE") / 2, 99, ParticleTypes.END_ROD, false)) {
 							hit(p, e, v(p, skill, "DOT") / 4, 0);
 							glow(p, e);
 						}

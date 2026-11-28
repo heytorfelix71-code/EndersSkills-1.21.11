@@ -99,6 +99,11 @@ public class AltarScreen extends Screen {
 		return player == null ? 0 : Math.max(7, XpUtil.total(player) - XpUtil.forLevel(Math.max(0, player.experienceLevel - 1)));
 	}
 
+	/** In creative mode the Ender Book works as an altar. */
+	private boolean creativeBook() {
+		return book && minecraft.player != null && minecraft.player.isCreative();
+	}
+
 	private boolean creativeFree() {
 		return EsSettings.get().creativeFree && minecraft.player != null && minecraft.player.isCreative();
 	}
@@ -113,7 +118,9 @@ public class AltarScreen extends Screen {
 		if (creativeFree()) {
 			return Status.AVAILABLE;
 		}
-		if (blocked != null || book) {
+		if (creativeBook()) {
+			blocked = null; // creative: the book is an altar, nothing to be blocked by (the XP still counts)
+		} else if (blocked != null || book) {
 			return Status.BLOCKED;
 		}
 		Player player = minecraft.player;
@@ -388,8 +395,9 @@ public class AltarScreen extends Screen {
 		}
 		boolean free = creativeFree();
 		String blocked = SkillTree.blocked(data, skill, power, ultimate);
-		Component reason = book && !free ? Component.translatable("enderskills.altar.book_needs_altar")
-				: blocked != null && !free ? Component.translatable("enderskills.altar.blocked." + blocked)
+		boolean cb = creativeBook();
+		Component reason = book && !free && !cb ? Component.translatable("enderskills.altar.book_needs_altar")
+				: blocked != null && !free && !cb ? Component.translatable("enderskills.altar.blocked." + blocked)
 				: free ? Component.translatable("enderskills.altar.free")
 				: Component.translatable("enderskills.altar.cost", SkillTree.xpCost(data, skill), SkillTree.levelsNeeded(data, skill));
 		int rty = by - 22;
@@ -449,7 +457,7 @@ public class AltarScreen extends Screen {
 				() -> send(EsNetwork.AltarAction.STORE_XP, "", minecraft.hasShiftDown() ? -1 : oneLevel())));
 		buttons.add(new Btn(bx + 74, y + 2, 70, 18, Component.translatable("enderskills.altar.take"), true, accent,
 				() -> send(EsNetwork.AltarAction.TAKE_XP, "", minecraft.hasShiftDown() ? -1 : oneLevel())));
-		if (!book) {
+		if (!book || creativeBook()) {
 			int max = EsSettings.get().maxResetUnlocks;
 			Component label = confirmReset ? Component.translatable("enderskills.altar.reset.confirm")
 					: Component.translatable("enderskills.altar.reset", Math.max(0, max - data.resets()), max);
