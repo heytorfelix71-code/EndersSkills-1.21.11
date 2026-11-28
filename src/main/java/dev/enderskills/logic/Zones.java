@@ -75,9 +75,10 @@ public final class Zones {
 		}
 
 		@Override
-		public boolean removeIf(java.util.function.Predicate<? super Zone> filter) {
-			viewDirty = true;
-			return super.removeIf(filter);
+				public boolean removeIf(java.util.function.Predicate<? super Zone> filter) {
+			boolean changed = super.removeIf(filter);
+			viewDirty |= changed;
+			return changed;
 		}
 
 		@Override
@@ -228,11 +229,18 @@ public final class Zones {
 			double reach = Math.max(0.3, ring * share);
 			double tx = -n.z;
 			double tz = n.x;
-			for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
-					new AABB(c.x - reach - 1, c.y - 0.5, c.z - reach - 1, c.x + reach + 1, c.y + 2.5, c.z + reach + 1),
-					x -> x.isAlive() && !x.isSpectator() && x.getY() >= c.y - 0.5 && x.getY() <= c.y + 2.0
-							&& Math.abs((x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z) < 0.4 + x.getBbWidth() * 0.5
-							&& Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach)) {
+						for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
+					new AABB(c.x - reach - 3, c.y - 0.5, c.z - reach - 3, c.x + reach + 3, c.y + 2.5, c.z + reach + 3),
+					x -> {
+						if (!x.isAlive() || x.isSpectator() || x.getY() < c.y - 0.5 || x.getY() > c.y + 2.0) {
+							return false;
+						}
+						double sideNow = (x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z;
+						double before = (x.xo - c.x) * n.x + (x.zo - c.z) * n.z;
+						// inside the slab, or went from one side to the other since last tick (a fast mover would skip the slab)
+						boolean through = Math.abs(sideNow) < 0.4 + x.getBbWidth() * 0.5 || (sideNow * before < 0 && Math.abs(before) < 4.0);
+						return through && Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
+					})) {
 				UUID id = e.getUUID();
 				insideNow.add(id);
 				if (INSIDE.contains(id) || RECENT.containsKey(id) || UnstableTravel.busy(id)) {

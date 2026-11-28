@@ -71,6 +71,7 @@ public final class AbilityManager {
 	}
 
 	public static void forget(ServerPlayer player) {
+		LAST_REQUEST.remove(player.getUUID());
 		REPORT_AT.remove(player.getUUID());
 		State st = STATES.get(player.getUUID());
 		if (st != null) {
@@ -439,21 +440,20 @@ public final class AbilityManager {
 	 * at the coordinates in the dimension you picked ("" = the one you are in).
 	 */
 	/** Last tick each player used a request (menus and windows): a client can not flood the server with them. */
-	private static final Map<UUID, Integer> LAST_REQUEST = new HashMap<>();
+		private static final Map<UUID, int[]> LAST_REQUEST = new HashMap<>();
 
 	/** At most one request per player every few ticks. */
-	public static boolean allowRequest(ServerPlayer player, int everyTicks) {
-		UUID key = new UUID(player.getUUID().getMostSignificantBits() ^ everyTicks, player.getUUID().getLeastSignificantBits());
-		int last = LAST_REQUEST.getOrDefault(key, -1000);
-		if (now - last < everyTicks) {
+		public static boolean allowRequest(ServerPlayer player, int kind, int everyTicks) {
+		int[] last = LAST_REQUEST.computeIfAbsent(player.getUUID(), id -> new int[] {-1000, -1000});
+		if (now - last[kind] < everyTicks) {
 			return false;
 		}
-		LAST_REQUEST.put(key, now);
+		last[kind] = now;
 		return true;
 	}
 
 	public static void portalMenu(ServerPlayer player, int action, int id, int which, Vec3 target, String dimId) {
-		if (!allowRequest(player, 3)) {
+		if (!allowRequest(player, 1, 3)) {
 			return;
 		}
 		SkillData data = Progression.data(player);

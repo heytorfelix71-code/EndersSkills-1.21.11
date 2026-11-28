@@ -41,29 +41,6 @@ public final class FarTeleport {
 		return new Plan(null, false, frontier);
 	}
 
-	/** Spot to stand on, or null. groundOnly = it must have ground (or water) under it. */
-	public static Vec3 find(ServerLevel level, ServerPlayer p, Vec3 eye, Vec3 dir, double dist, boolean groundOnly) {
-		double frontier = loadedReach(level, eye, dir, dist);
-		boolean all = frontier >= dist - 0.01;
-		Vec3 end = eye.add(dir.scale(frontier));
-		BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-		boolean hitSomething = hit.getType() != HitResult.Type.MISS;
-		if (hitSomething || all) {
-			double reach = hitSomething ? eye.distanceTo(hit.getLocation()) - 0.4 : dist;
-			Vec3 spot = scanBack(level, p, eye, dir, reach, groundOnly, !hitSomething);
-			if (spot != null) {
-				return spot;
-			}
-			if (hitSomething) {
-				return null;
-			}
-		}
-		// beyond the loaded area: where does the line meet the ground?
-		double meet = marchTerrain(level, eye, dir, frontier, dist);
-		Vec3 point = eye.add(dir.scale(meet < 0 ? dist : meet));
-		return landIn(level, p, point.x, point.y, point.z, groundOnly);
-	}
-
 	/** How far along the line the chunks are loaded (a block read there never generates anything). */
 	private static double loadedReach(ServerLevel level, Vec3 eye, Vec3 dir, double dist) {
 		double last = 0;

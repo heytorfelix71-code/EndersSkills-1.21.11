@@ -111,6 +111,6 @@ public final class FarJobs {
 	public static void clear() {
 		JOBS.clear();
 		PENDING.clear();
-		EnderSkills.LOGGER.debug("far teleports cleared");
+		
 	}
 }

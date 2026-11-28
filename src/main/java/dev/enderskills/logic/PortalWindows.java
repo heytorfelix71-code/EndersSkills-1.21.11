@@ -73,7 +73,7 @@ public final class PortalWindows {
 
 	/** A client looks at a portal: answer from the cache or start (or join) a picture. */
 	public static void request(ServerPlayer p, int view, float yaw, float pitch) {
-		if (!EsSettings.get().portalWindows || !Float.isFinite(yaw) || !Float.isFinite(pitch) || !AbilityManager.allowRequest(p, 2)) {
+		if (!EsSettings.get().portalWindows || !Float.isFinite(yaw) || !Float.isFinite(pitch) || !AbilityManager.allowRequest(p, 0, 2)) {
 			return;
 		}
 		Zones.Zone zone = Zones.byView(view);
