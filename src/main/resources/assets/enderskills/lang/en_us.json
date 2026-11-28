@@ -518,6 +518,8 @@
   "enderskills.config.range_multiplier.desc": "Multiplies the reach of every ability. 1.5 = half as far again (the default).",
   "enderskills.config.size_multiplier": "Size multiplier",
   "enderskills.config.size_multiplier.desc": "Multiplies the size of the area (radius, width) of every ability.",
+  "enderskills.config.wind_puts_out_fire": "Wind puts out fire",
+  "enderskills.config.wind_puts_out_fire.desc": "The Wind abilities (attack and mobility) blow out fire blocks, lit campfires and burning creatures where they are aimed.",
   "enderskills.config.flaming_rain_height_start": "Rain height: first level",
   "enderskills.config.flaming_rain_height_start.desc": "How tall Flaming Rain is at its first level, in blocks. Anything inside the column burns.",
   "enderskills.config.flaming_rain_height_max": "Rain height: last level",

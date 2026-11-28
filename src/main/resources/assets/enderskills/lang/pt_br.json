@@ -518,6 +518,8 @@
   "enderskills.config.range_multiplier.desc": "Multiplica o alcance de todas as habilidades. 1,5 = uma vez e meia mais longe (o padrão).",
   "enderskills.config.size_multiplier": "Multiplicador de tamanho",
   "enderskills.config.size_multiplier.desc": "Multiplica o tamanho da área (raio, largura) de todas as habilidades.",
+  "enderskills.config.wind_puts_out_fire": "Vento apaga o fogo",
+  "enderskills.config.wind_puts_out_fire.desc": "As habilidades do Vento (ataque e mobilidade) apagam blocos de fogo, fogueiras acesas e criaturas em chamas onde forem miradas.",
   "enderskills.config.flaming_rain_height_start": "Altura da chuva: primeiro nível",
   "enderskills.config.flaming_rain_height_start.desc": "Altura da Chuva Flamejante no primeiro nível, em blocos. Tudo dentro da coluna pega fogo.",
   "enderskills.config.flaming_rain_height_max": "Altura da chuva: último nível",

@@ -921,6 +921,7 @@ public final class AbilityManager {
 
 	/** Takes the endurance and starts the cooldown of an ability that was really used. */
 	static void charge(ServerPlayer player, State s, String skill, double cost) {
+		WindFire.douse(player, skill); // the wind puts out fire where it is aimed
 		s.endurance -= cost;
 		s.lastUse = now;
 		ModEffectsHook.sound(player, skill);

@@ -87,6 +87,8 @@ public final class EsSettings {
 	public double rangeMultiplier = 1.5;
 	/** Size (area radius, width) of every ability. */
 	public double sizeMultiplier = 1.0;
+	/** The Wind abilities (attack and mobility) blow out fire blocks and burning creatures where they are aimed. */
+	public boolean windPutsOutFire = true;
 	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
 	public double flamingRainHeightStart = 20.0;
 	public double flamingRainHeightMax = 50.0;

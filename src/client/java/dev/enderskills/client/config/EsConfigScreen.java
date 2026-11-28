@@ -49,6 +49,7 @@ public final class EsConfigScreen {
 						.option(num("duration_multiplier", def.durationMultiplier, 0, 1000, () -> c.durationMultiplier, v -> c.durationMultiplier = v))
 						.option(num("range_multiplier", def.rangeMultiplier, 0, 1000, () -> c.rangeMultiplier, v -> c.rangeMultiplier = v))
 						.option(num("size_multiplier", def.sizeMultiplier, 0, 1000, () -> c.sizeMultiplier, v -> c.sizeMultiplier = v))
+						.option(bool("wind_puts_out_fire", def.windPutsOutFire, () -> c.windPutsOutFire, v -> c.windPutsOutFire = v))
 						.build());
 		for (Skills.Tab tab : Skills.Tab.values()) {
 			OptionGroup.Builder group = OptionGroup.createBuilder()
