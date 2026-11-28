@@ -1395,46 +1395,92 @@ public final class OriginalFx {
 	 * Grasp: blocky arms (4x12 pixels, like the game's own) rise out of the ground around a held creature, bend over it and close their
 	 * hands on it. They follow the creature, rise when it is caught and sway a little while it is held.
 	 */
+	private static final java.util.Set<String> EIGHT_LEGS = java.util.Set.of("spider", "cave_spider");
+	private static final java.util.Set<String> FOUR_LEGS = java.util.Set.of("creeper", "pig", "cow", "mooshroom", "sheep", "wolf", "cat", "ocelot",
+			"horse", "donkey", "mule", "skeleton_horse", "zombie_horse", "camel", "llama", "trader_llama", "goat", "fox", "panda", "polar_bear",
+			"hoglin", "zoglin", "ravager", "sniffer", "armadillo", "rabbit", "turtle", "axolotl", "frog");
+
+	/** How many legs a creature stands on (arms hold one leg each): 8 for spiders, 4 for the four-legged, 2 for everything else. */
+	private static int legs(Entity t) {
+		String key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(t.getType()).getPath();
+		return EIGHT_LEGS.contains(key) ? 8 : FOUR_LEGS.contains(key) ? 4 : 2;
+	}
+
+	/** Top of the ground under a point (the first solid block going down), or the given y when there is none within 48 blocks. */
+	private static double groundBelow(ClientLevel level, double x, double y, double z) {
+		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		for (int i = 0; i < 48; i++) {
+			pos.set((int) Math.floor(x), (int) Math.floor(y + 0.3) - i, (int) Math.floor(z));
+			net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+			if (!st.getCollisionShape(level, pos).isEmpty()) {
+				return pos.getY() + st.getCollisionShape(level, pos).max(net.minecraft.core.Direction.Axis.Y);
+			}
+		}
+		return y;
+	}
+
+	/**
+	 * Grasp: small arms come up out of the GROUND and hold the creature by its legs, one arm for each leg (two, four or eight). They rise when
+	 * the creature is caught and then hold on. For a creature in the air the arms are long: they stretch up from the ground to its feet.
+	 */
 	private static void graspArms(MultiBufferSource buffers, Matrix4f m, Vec3 cam, Fx e, float partial, float fade, double time) {
 		Minecraft mc = Minecraft.getInstance();
 		Entity target = mc.level == null ? null : mc.level.getEntity(e.id);
 		if (target == null || !target.isAlive()) {
 			return;
 		}
-		// the arms come out of the dark all around the creature, wherever it is: in the air, over water, underground. They close in when it is
-		// caught and then hold it, swaying a little.
-		Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() * 0.5, 0);
-		double r = Math.max(0.35, Math.max(target.getBbWidth(), target.getBbHeight()) * 0.5);
+		Vec3 base = target.getPosition(partial);
+		double w = Math.max(0.35, target.getBbWidth());
+		double h = Math.max(0.4, target.getBbHeight());
 		double grow = Math.min(1.0, (e.age + partial) / 7.0);
 		grow = 1 - Math.pow(1 - grow, 3);
-		// black by default (like the fists of Shadow Jab); a color chosen for Grasp in the settings gives cosmic arms of that color
+		float yaw = target instanceof net.minecraft.world.entity.LivingEntity living
+				? net.minecraft.util.Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot) : target.getYRot();
+		double yr = Math.toRadians(yaw);
+		Vec3 fwd = new Vec3(-Math.sin(yr), 0, Math.cos(yr));
+		Vec3 right = new Vec3(Math.cos(yr), 0, Math.sin(yr));
+		// a little see-through (not solid): black by default, or the color chosen for Grasp
+		VertexConsumer vc = buffers.getBuffer(FxDraw.alpha("solid"));
 		boolean black = color("grasp", -1) == -1;
-		VertexConsumer vc = black ? buffers.getBuffer(FxDraw.dark()) : buffers.getBuffer(FxDraw.universe());
-		int col = black ? 0xFF000000 : FxDraw.argb(color("grasp", VOID), Math.max(0.9F, fade)); // solid: no see-through look
-		int arms = r > 0.9 ? 8 : 6;
-		for (int i = 0; i < arms; i++) {
-			// directions spread over the sphere: sides, a little above and below, straight up and down
-			double yaw = Math.PI * 2 * i / arms + 0.4 + Math.sin(time * 0.05 + i) * 0.06;
-			double tilt = i == 0 ? 1.4 : i == 1 ? -1.4 : (i % 3 - 1) * 0.55;
-			Vec3 dir = new Vec3(Math.cos(yaw) * Math.cos(tilt), Math.sin(tilt), Math.sin(yaw) * Math.cos(tilt)).normalize();
-			Vec3 side = dir.cross(new Vec3(0, 1, 0));
-			side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
-			double far = (1.0 - grow) * 1.3; // sliding in
-			Vec3 root = center.add(dir.scale(r + 1.15 + far));
-			Vec3 elbow = center.add(dir.scale(r + 0.62 + far * 0.6)).add(side.scale(0.28));
-			Vec3 hand = center.add(dir.scale(r + 0.1 + far * 0.2));
-			// each piece is drawn twice, the second a little bigger: a solid arm, not a see-through one
-			armPiece(vc, m, cam, root, elbow, 0.30, col);
-			armPiece(vc, m, cam, root, elbow, 0.34, col);
-			armPiece(vc, m, cam, elbow, hand, 0.30, col);
-			armPiece(vc, m, cam, elbow, hand, 0.34, col);
-			// the hand: a block that closes over the creature, with two fingers bent in
-			Vec3 in = dir.scale(-1);
-			FxDraw.box(vc, m, hand.subtract(cam), in, 0.38, 0.34, col);
-			FxDraw.box(vc, m, hand.subtract(cam), in, 0.42, 0.32, col);
-			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(0.1)).subtract(cam), in, 0.1, 0.22, col);
-			FxDraw.box(vc, m, hand.add(in.scale(0.2)).add(side.scale(-0.1)).subtract(cam), in, 0.1, 0.22, col);
+		int col = FxDraw.argb(black ? 0x000000 : color("grasp", VOID), 0.78F);
+		int n = legs(target);
+		for (int i = 0; i < n; i++) {
+			double side;
+			double front;
+			if (n == 2) {
+				side = (i == 0 ? -1 : 1) * Math.max(0.12, w * 0.22);
+				front = 0;
+			} else if (n == 4) {
+				side = (i % 2 == 0 ? -1 : 1) * w * 0.24;
+				front = (i < 2 ? 1 : -1) * w * 0.3;
+			} else {
+				double a = Math.PI * 2 * i / n + 0.2;
+				side = Math.cos(a) * w * 0.42;
+				front = Math.sin(a) * w * 0.42;
+			}
+			Vec3 leg = base.add(right.scale(side)).add(fwd.scale(front));
+			double gy = groundBelow(mc.level, leg.x, base.y, leg.z);
+			double hy = Math.max(gy + 0.3, base.y + Math.min(0.45, h * 0.3)); // gripping the lower part of the leg
+			double top = gy + (hy - gy) * grow;
+			Vec3 root = new Vec3(leg.x, gy - 0.25, leg.z);
+			Vec3 hand = new Vec3(leg.x, top, leg.z);
+			Vec3 elbow = new Vec3(leg.x + (i % 2 == 0 ? 0.07 : -0.07), gy + (top - gy) * 0.5, leg.z);
+			armRod(vc, m, cam, root, elbow, 0.15, col);
+			armRod(vc, m, cam, elbow, hand, 0.15, col);
+			// the hand around the leg, with two fingers bent in
+			FxDraw.texBox(vc, m, hand.subtract(cam), new Vec3(0, 1, 0), 0.24, 0.2, col);
+			FxDraw.texBox(vc, m, hand.add(0.1, 0.05, 0).subtract(cam), new Vec3(0, 1, 0), 0.07, 0.16, col);
+			FxDraw.texBox(vc, m, hand.add(-0.1, 0.05, 0).subtract(cam), new Vec3(0, 1, 0), 0.07, 0.16, col);
 		}
+	}
+
+	private static void armRod(VertexConsumer vc, Matrix4f m, Vec3 cam, Vec3 from, Vec3 to, double width, int col) {
+		Vec3 d = to.subtract(from);
+		double len = d.length();
+		if (len < 0.05) {
+			return;
+		}
+		FxDraw.texBox(vc, m, from.add(d.scale(0.5)).subtract(cam), d, width, len + 0.05, col);
 	}
 
 	/**

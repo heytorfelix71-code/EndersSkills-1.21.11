@@ -323,6 +323,26 @@ public final class FxDraw {
 		}
 	}
 
+	/** Like box(), with texture coordinates on every face, so it can be drawn with the translucent textured types. */
+	public static void texBox(VertexConsumer vc, Matrix4f m, Vec3 center, Vec3 dir, double width, double length, int color) {
+		Vec3 d = dir.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : dir.normalize();
+		Vec3 a = Math.abs(d.y) < 0.9 ? d.cross(new Vec3(0, 1, 0)).normalize() : d.cross(new Vec3(1, 0, 0)).normalize();
+		Vec3 b = d.cross(a);
+		Vec3[] c = new Vec3[8];
+		for (int i = 0; i < 8; i++) {
+			c[i] = center.add(a.scale(((i & 1) == 0 ? -0.5 : 0.5) * width)).add(b.scale(((i & 2) == 0 ? -0.5 : 0.5) * width))
+					.add(d.scale(((i & 4) == 0 ? -0.5 : 0.5) * length));
+		}
+		int[][] faces = {{0, 1, 3, 2}, {4, 6, 7, 5}, {0, 4, 5, 1}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 5, 7, 3}};
+		float[][] uv = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+		for (int[] f : faces) {
+			for (int k = 0; k < 4; k++) {
+				Vec3 p = c[f[k]];
+				vt(vc, m, p.x, p.y, p.z, uv[k][0], uv[k][1], color);
+			}
+		}
+	}
+
 	/** Box along a direction (the black fists of Shadow Jab): width x width x length. */
 	public static void box(VertexConsumer vc, Matrix4f m, Vec3 center, Vec3 dir, double width, double length, int color) {
 		Vec3 d = dir.lengthSqr() < 1.0E-8 ? new Vec3(0, 0, 1) : dir.normalize();
