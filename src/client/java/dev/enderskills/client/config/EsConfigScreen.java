@@ -352,6 +352,7 @@ public final class EsConfigScreen {
 			case "unstable_portal" -> {
 				g.option(bool("unstable_far", def.unstableFar, () -> c.unstableFar, v -> c.unstableFar = v));
 				g.option(bool("unstable_preload", def.unstablePreload, () -> c.unstablePreload, v -> c.unstablePreload = v));
+				g.option(integer("unstable_candidates", def.unstableCandidates, 1, 8, () -> c.unstableCandidates, v -> c.unstableCandidates = v));
 				g.option(integer("unstable_pin", def.unstablePinLevel, 0, 50, () -> c.unstablePinLevel, v -> c.unstablePinLevel = v));
 				g.option(num("unstable_min", def.unstableMinDistance, 0, 30_000_000, () -> c.unstableMinDistance, v -> c.unstableMinDistance = v));
 				g.option(num("unstable_max", def.unstableMaxDistance, 1, 30_000_000, () -> c.unstableMaxDistance, v -> c.unstableMaxDistance = v));
@@ -372,6 +373,8 @@ public final class EsConfigScreen {
 				g.option(num("portal_aim_range", def.portalAimRange, 8, 1024, () -> c.portalAimRange, v -> c.portalAimRange = v));
 				g.option(integer("portal_max_pairs", def.portalMaxPairs, 1, 100, () -> c.portalMaxPairs, v -> c.portalMaxPairs = v));
 				g.option(num("portal_reach", def.portalReach, 0.1, 1, () -> c.portalReach, v -> c.portalReach = v));
+				g.option(num("portal_floor_exit", def.portalFloorExit, 1, 10, () -> c.portalFloorExit, v -> c.portalFloorExit = v));
+				g.option(num("portal_ceiling_exit", def.portalCeilingExit, 0.5, 10, () -> c.portalCeilingExit, v -> c.portalCeilingExit = v));
 				g.option(bool("coordinates", def.coordinateTargeting, () -> c.coordinateTargeting, v -> c.coordinateTargeting = v));
 			}
 			case "speed_boost" -> {

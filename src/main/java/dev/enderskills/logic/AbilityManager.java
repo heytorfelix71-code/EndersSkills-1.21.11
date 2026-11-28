@@ -538,6 +538,37 @@ public final class AbilityManager {
 	 * Where a portal may stand: never inside blocks (it is lifted out of them) and always on the ground (a spot in the air is
 	 * brought down, up to 32 blocks). Null when there is no room or no ground. Unloaded places are left as they are.
 	 */
+	/** A portal's place: its spot, which way it is turned, and how it sits (standing, on a floor, under a ceiling). */
+	record Place(Vec3 spot, float yaw, int orient) {
+	}
+
+	/**
+	 * What you aim at decides how the portal sits: the top of a block (a floor, a slab) puts it lying on it, the underside of a block
+	 * (a ceiling) lying under it, and the side of a wall puts it standing in front of the wall, turned to face away from it.
+	 * The spot is the real surface (a slab top is half a block), so the portal never sinks into the block.
+	 */
+	static Place portalPlace(ServerLevel level, ServerPlayer player, double range) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 end = eye.add(player.getViewVector(1.0F).scale(range));
+		BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		if (hit.getType() == HitResult.Type.BLOCK) {
+			net.minecraft.core.Direction face = hit.getDirection();
+			Vec3 loc = hit.getLocation();
+			if (face == net.minecraft.core.Direction.UP) {
+				return new Place(loc, player.getYRot(), Zones.Zone.FLOOR);
+			}
+			if (face == net.minecraft.core.Direction.DOWN) {
+				return new Place(loc, player.getYRot(), Zones.Zone.CEILING);
+			}
+			Vec3 out = Vec3.atLowerCornerOf(face.getUnitVec3i());
+			Vec3 spot = portalSpot(level, loc.add(out.scale(0.45)));
+			float yaw = (float) Math.toDegrees(Math.atan2(-out.x, out.z));
+			return spot == null ? null : new Place(spot, yaw, Zones.Zone.WALL);
+		}
+		Vec3 spot = portalSpot(level, aim(level, player, range));
+		return spot == null ? null : new Place(spot, player.getYRot(), Zones.Zone.WALL);
+	}
+
 	static Vec3 portalSpot(ServerLevel level, Vec3 spot) {
 		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(spot))) {
 			return spot;
@@ -557,6 +588,13 @@ public final class AbilityManager {
 		}
 		for (int i = 0; i < 64; i++) {
 			if (!level.noCollision(box.move(0, y - 0.25, 0))) {
+				// the real top of what is under it (a slab is half a block, not a whole step)
+				net.minecraft.world.phys.BlockHitResult ground = level.clip(new ClipContext(new Vec3(spot.x, y + 0.6, spot.z),
+						new Vec3(spot.x, y - 0.6, spot.z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,
+						net.minecraft.world.phys.shapes.CollisionContext.empty()));
+				if (ground.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && ground.getDirection() == net.minecraft.core.Direction.UP) {
+					return new Vec3(spot.x, ground.getLocation().y, spot.z);
+				}
 				return new Vec3(spot.x, y, spot.z);
 			}
 			y -= 0.5;
@@ -793,7 +831,8 @@ public final class AbilityManager {
 				level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.8F, 0.6F);
 			}
 			case "unstable_portal" -> {
-				Vec3 spot = portalSpot(level, aim(level, player, value(player, skill, "RANGE")));
+				Place place = portalPlace(level, player, value(player, skill, "RANGE"));
+				Vec3 spot = place == null ? null : place.spot();
 				if (spot == null) {
 					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.portal.no_ground"), true);
 					return false;
@@ -802,13 +841,14 @@ public final class AbilityManager {
 				boolean pinned = pin > 0 && Progression.data(player).level(skill) >= Math.min(pin, SkillConfigs.maxLevel(skill));
 				Zones.add(new Zones.Zone(level, spot, value(player, skill, "SIZE") / 2.0,
 						pinned ? now + UnstableTravel.PIN : now + (int) value(player, skill, "DURATION"),
-						null, value(player, skill, "DISPLACEMENT")).withYaw(player.getYRot()));
+						null, value(player, skill, "DISPLACEMENT")).withYaw(place.yaw()).withOrient(place.orient()));
 				level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.4F, 1.6F);
 			}
 			case "portal" -> {
 				// 1st use: a portal waiting for its partner; 2nd use: the partner, linked to it (a pair). 3rd and 4th: another pair...
 				EsSettings cfg = EsSettings.get();
-				Vec3 spot = portalSpot(level, aim(level, player, cfg.portalAimRange));
+				Place place = portalPlace(level, player, cfg.portalAimRange);
+				Vec3 spot = place == null ? null : place.spot();
 				if (spot == null) {
 					player.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.portal.no_ground"), true);
 					return false;
@@ -817,7 +857,7 @@ public final class AbilityManager {
 					s.endurance -= cost;
 					s.lastUse = now;
 					s.dirty = true;
-					Portals.setWaiting(player, level, spot);
+					Portals.setWaiting(player, level, spot, place.yaw(), place.orient());
 					return false; // its partner is placed with the next use
 				}
 				double range = scaled(player, skill, cfg.portalRangeStart, cfg.portalRangeMax);
@@ -825,7 +865,7 @@ public final class AbilityManager {
 					tooFar(player, range);
 					return false;
 				}
-				Portals.link(player, spot, portalLife(player));
+				Portals.link(player, spot, portalLife(player), place.yaw(), place.orient());
 				cost = 0;
 			}
 			default -> {

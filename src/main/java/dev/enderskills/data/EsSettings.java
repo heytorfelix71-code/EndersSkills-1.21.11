@@ -128,6 +128,11 @@ public final class EsSettings {
 	/** How close to the middle of a portal you must step to go through it, in blocks. */
 	/** Share of the visible ring that works as the portal (0.85 = almost all of it). */
 	public double portalReach = 0.85;
+	/** A portal lying on a floor throws what comes out this many blocks away (so it never falls back in); under a ceiling, this many. */
+	public double portalFloorExit = 3.5;
+	public double portalCeilingExit = 1.5;
+	/** Unstable Portal: how many far places are tried at once (the first one ready and safe is used). */
+	public int unstableCandidates = 3;
 	/** Largest radius of the ring of an Unstable Portal, in blocks (its size grows with the level, up to 4). */
 	public double unstableMaxRadius = 2.0;
 	// ---- Unstable Portal: it throws you ridiculously far, with a way back

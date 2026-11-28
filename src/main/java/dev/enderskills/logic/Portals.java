@@ -36,6 +36,8 @@ public final class Portals {
 		Zones.Zone zb;
 		float yawA;
 		float yawB;
+		int orientA;
+		int orientB;
 
 		Pair(int id, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until) {
 			this.id = id;
@@ -47,8 +49,8 @@ public final class Portals {
 		}
 
 		void open() {
-			za = new Zones.Zone(levelA, a, 1.0, until, b, 0, levelB != levelA ? levelB : null, null).withYaw(yawA);
-			zb = new Zones.Zone(levelB, b, 1.0, until, a, 0, levelA != levelB ? levelA : null, null).withYaw(yawB);
+			za = new Zones.Zone(levelA, a, 1.0, until, b, 0, levelB != levelA ? levelB : null, null).withYaw(yawA).withOrient(orientA);
+			zb = new Zones.Zone(levelB, b, 1.0, until, a, 0, levelA != levelB ? levelA : null, null).withYaw(yawB).withOrient(orientB);
 			Zones.add(za);
 			Zones.add(zb);
 		}
@@ -60,7 +62,7 @@ public final class Portals {
 	}
 
 	/** The first portal of the next pair. */
-	public record Waiting(ServerLevel level, Vec3 at, Zones.Zone marker, float yaw) {
+	public record Waiting(ServerLevel level, Vec3 at, Zones.Zone marker, float yaw, int orient) {
 	}
 
 	private static final class Mine {
@@ -92,13 +94,18 @@ public final class Portals {
 
 	/** The first portal of a new pair (from aiming). */
 	public static void setWaiting(ServerPlayer p, ServerLevel level, Vec3 at) {
+		setWaiting(p, level, at, p.getYRot(), Zones.Zone.WALL);
+	}
+
+	/** The first portal of a new pair, sitting the way the surface it was aimed at asks (standing, on a floor, under a ceiling). */
+	public static void setWaiting(ServerPlayer p, ServerLevel level, Vec3 at, float yaw, int orient) {
 		Mine m = mine(p);
 		if (m.waiting != null) {
 			Zones.remove(m.waiting.marker());
 		}
 		Zones.Zone marker = new Zones.Zone(level, at, 0.0, Integer.MAX_VALUE, null, 0);
 		Zones.add(marker);
-		m.waiting = new Waiting(level, at, marker, p.getYRot());
+		m.waiting = new Waiting(level, at, marker, yaw, orient);
 		Zones.flash(level, at);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, Vfx.vol() * 0.5F, 1.4F);
 		sync(p);
@@ -106,6 +113,10 @@ public final class Portals {
 
 	/** Links the waiting portal with a new one: a new pair. Past the maximum the oldest pair closes. */
 	public static void link(ServerPlayer p, Vec3 second, int until) {
+		link(p, second, until, p.getYRot(), Zones.Zone.WALL);
+	}
+
+	public static void link(ServerPlayer p, Vec3 second, int until, float yaw2, int orient2) {
 		Mine m = mine(p);
 		Waiting w = m.waiting;
 		if (w == null) {
@@ -113,7 +124,7 @@ public final class Portals {
 		}
 		Zones.remove(w.marker());
 		m.waiting = null;
-		pair(p, w.level(), w.at(), w.level(), second, until, w.yaw(), p.getYRot());
+		pair(p, w.level(), w.at(), w.level(), second, until, w.yaw(), yaw2, w.orient(), orient2);
 	}
 
 	/** A new pair of linked portals right away, each in its own dimension. */
@@ -123,10 +134,16 @@ public final class Portals {
 
 	/** Same, each portal turned to face its own way. */
 	public static void pair(ServerPlayer p, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until, float yawA, float yawB) {
+		pair(p, levelA, a, levelB, b, until, yawA, yawB, Zones.Zone.WALL, Zones.Zone.WALL);
+	}
+
+	public static void pair(ServerPlayer p, ServerLevel levelA, Vec3 a, ServerLevel levelB, Vec3 b, int until, float yawA, float yawB, int orientA, int orientB) {
 		Mine m = mine(p);
 		Pair pair = new Pair(m.nextId++, levelA, a, levelB, b, until);
 		pair.yawA = yawA;
 		pair.yawB = yawB;
+		pair.orientA = orientA;
+		pair.orientB = orientB;
 		pair.open();
 		m.pairs.add(pair);
 		int max = Math.max(1, EsSettings.get().portalMaxPairs);
@@ -193,9 +210,11 @@ public final class Portals {
 			}
 			pair.shut();
 			if (which == 0) {
+				pair.orientA = Zones.Zone.WALL;
 				pair.a = to;
 				pair.levelA = newLevel;
 			} else {
+				pair.orientB = Zones.Zone.WALL;
 				pair.b = to;
 				pair.levelB = newLevel;
 			}

@@ -23,25 +23,54 @@ public final class Zones {
 	 * @param displacement how far an Unstable Portal throws you
 	 */
 	public record Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement,
-			ServerLevel exitLevel, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse, float yaw) {
+			ServerLevel exitLevel, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse, float yaw, int orient) {
+		/** How the portal sits: standing on a wall / on the ground, lying on a floor, or lying under a ceiling. */
+		public static final int WALL = 0;
+		public static final int FLOOR = 1;
+		public static final int CEILING = 2;
+
 		public Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement) {
-			this(level, center, radius, until, exit, displacement, null, null, 0F);
+			this(level, center, radius, until, exit, displacement, null, null, 0F, WALL);
 		}
 
 		public Zone(ServerLevel level, Vec3 center, double radius, int until, Vec3 exit, double displacement, ServerLevel exitLevel,
 				java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> onUse) {
-			this(level, center, radius, until, exit, displacement, exitLevel, onUse, 0F);
+			this(level, center, radius, until, exit, displacement, exitLevel, onUse, 0F, WALL);
 		}
 
-		/** The same portal turned to face this way (yaw like a player's: 0 = south). It is a flat oval standing on the ground. */
+		/** The same portal turned to face this way (yaw like a player's: 0 = south). */
 		public Zone withYaw(float newYaw) {
-			return new Zone(level, center, radius, until, exit, displacement, exitLevel, onUse, newYaw);
+			return new Zone(level, center, radius, until, exit, displacement, exitLevel, onUse, newYaw, orient);
 		}
 
-		/** The way the portal faces (horizontal). */
+		public Zone withOrient(int newOrient) {
+			return new Zone(level, center, radius, until, exit, displacement, exitLevel, onUse, yaw, newOrient);
+		}
+
+		/** Lying flat (on a floor or under a ceiling). */
+		public boolean horizontal() {
+			return orient != WALL;
+		}
+
+		/** The way the portal faces: up for a floor portal, down for a ceiling one, horizontal for a standing one. */
 		public Vec3 normal() {
+			return orient == FLOOR ? new Vec3(0, 1, 0) : orient == CEILING ? new Vec3(0, -1, 0) : Vec3.directionFromRotation(0, yaw);
+		}
+
+		/** The horizontal way it is turned (where things come out toward). */
+		public Vec3 facing() {
 			return Vec3.directionFromRotation(0, yaw);
 		}
+	}
+
+	/** Half width of the visible oval of a portal with this ring size (the client draws the same). */
+	public static double ovalRx(double r) {
+		return Math.max(0.6, r);
+	}
+
+	/** Half height of the visible oval. */
+	public static double ovalRy(double r) {
+		return Math.max(1.1, Math.min(r, 2.2));
 	}
 
 	/** The portal standing at this spot (its partner's end), or null. */
@@ -189,7 +218,7 @@ public final class Zones {
 				continue; // standby: nobody near, so no particles, collisions or chunk work; it wakes up when someone comes close
 			}
 			if (z.exit() == null && z.radius() > 0 && dev.enderskills.data.EsSettings.get().unstableFar && dev.enderskills.data.EsSettings.get().unstablePreload
-					&& z.level().getNearestPlayer(z.center().x, z.center().y, z.center().z, 24.0, false) != null) { // only when someone is close: no far chunks for nothing
+					&& z.level().getNearestPlayer(z.center().x, z.center().y, z.center().z, 64.0, false) != null) { // only when someone is close: no far chunks for nothing
 				UnstableTravel.prepare(z.level().getServer(), z, now);
 			}
 			Vec3 c = z.center();
@@ -197,6 +226,11 @@ public final class Zones {
 			// the visible oval: an Unstable Portal's size grows with the level, so it is capped
 			double ring = z.exit() == null ? Math.min(z.radius(), Math.max(0.5, es.unstableMaxRadius)) : z.radius();
 			double r = Math.max(0.5, ring);
+			double rx = ovalRx(r);
+			double ry = ovalRy(r);
+			boolean flat = z.horizontal();
+			double flatR = Math.max(rx, ry); // a flat portal is a round disc
+			double cy = flat ? (z.orient() == Zone.FLOOR ? 0.1 : -0.1) : ry + 0.02; // the middle of the oval above (below) the surface it sits on
 			Vec3 n = z.normal();
 			if (now % 10 == 0 && z.radius() > 0) {
 				// the client draws a solid oval at this spot, facing this way: the "to" carries the facing (center + normal)
@@ -211,12 +245,19 @@ public final class Zones {
 			}
 			if (now % 4 == 0) { // few particles: they cost frames
 				z.level().sendParticles(z.exit() == null && z.radius() > 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.PORTAL,
-						c.x, c.y + 1.0, c.z, Vfx.n(3), r / 2, 0.7, r / 2, 0.2);
+						c.x, c.y + cy, c.z, Vfx.n(2), (flat ? flatR : rx) / 2, flat ? 0.1 : 0.7, (flat ? flatR : rx) / 2, 0.2);
 				if (z.radius() > 0) {
-					for (int i = 0; i < 6; i++) { // the ring around the oval, in its own plane
-						double a = Math.PI * 2 * i / 6 + now * 0.08;
-						double along = Math.cos(a) * r;
-						z.level().sendParticles(ParticleTypes.END_ROD, c.x - n.z * along, c.y + 1.0 + Math.sin(a), c.z + n.x * along, 1, 0, 0, 0, 0);
+					// a few bright points on a ring a little outside the oval, in the plane the portal really is in
+					double out = 1.12;
+					Vec3 t = new Vec3(-n.z, 0, n.x);
+					for (int i = 0; i < 4; i++) {
+						double a = Math.PI * 2 * i / 4 + now * 0.08;
+						if (flat) {
+							z.level().sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a) * flatR * out, c.y + cy, c.z + Math.sin(a) * flatR * out, 1, 0, 0, 0, 0);
+						} else {
+							double along = Math.cos(a) * rx * out;
+							z.level().sendParticles(ParticleTypes.END_ROD, c.x + t.x * along, c.y + cy + Math.sin(a) * ry * out, c.z + t.z * along, 1, 0, 0, 0, 0);
+						}
 					}
 				}
 			}
@@ -226,13 +267,24 @@ public final class Zones {
 			dev.enderskills.data.EsSettings cfg = dev.enderskills.data.EsSettings.get();
 			// the oval is a thin slab: you go through when you step into it, from either side
 			double share = Math.max(0.1, Math.min(1.0, z.exit() != null ? cfg.portalReach : cfg.unstableReach));
-			double reach = Math.max(0.3, ring * share);
+			double reach = Math.max(0.3, (flat ? flatR : ring) * share);
 			double tx = -n.z;
 			double tz = n.x;
-						for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
-					new AABB(c.x - reach - 3, c.y - 0.5, c.z - reach - 3, c.x + reach + 3, c.y + 2.5, c.z + reach + 3),
+			final boolean flatF = flat;
+			final int orient = z.orient();
+			for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
+					new AABB(c.x - reach - 3, c.y - 3.0, c.z - reach - 3, c.x + reach + 3, c.y + (flat ? 3.0 : 2.5), c.z + reach + 3),
 					x -> {
-						if (!x.isAlive() || x.isSpectator() || x.getY() < c.y - 0.5 || x.getY() > c.y + 2.0) {
+						if (!x.isAlive() || x.isSpectator()) {
+							return false;
+						}
+						if (flatF) {
+							// lying flat: you go through by stepping on it (floor) or by reaching it with your head (ceiling)
+							double dy = orient == Zone.FLOOR ? x.getY() - c.y : (x.getY() + x.getBbHeight()) - c.y;
+							double dxz = Math.hypot(x.getX() - c.x, x.getZ() - c.z);
+							return dxz <= reach && dy > -0.6 && dy < 0.6;
+						}
+						if (x.getY() < c.y - 0.5 || x.getY() > c.y + 2.0) {
 							return false;
 						}
 						double sideNow = (x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z;
@@ -258,12 +310,8 @@ public final class Zones {
 				}
 				Vec3 to;
 				if (z.exit() != null) {
-					// half a block to a block in front of (or behind, the side you came from) the other portal, on safe ground
-					double side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
 					Zone other = at(target, z.exit());
-					Vec3 on = other != null ? other.normal() : n;
-					Vec3 spot = z.exit().add(on.x * 0.9 * side, 0, on.z * 0.9 * side);
-					to = safeArrival(target, e, spot);
+					to = safeArrival(target, e, exitSpot(z, other, e, cfg));
 				} else {
 					to = randomSpot(z, e);
 					if (to == null) {
@@ -290,6 +338,32 @@ public final class Zones {
 		INSIDE.clear();
 		INSIDE.addAll(insideNow);
 		INSIDE.addAll(RECENT.keySet());
+	}
+
+	/**
+	 * Where something comes out of the far portal. A standing portal: a little in front of it (or behind, the side you came from).
+	 * A portal on a floor: 3 to 4 blocks away to the side it is turned to, so what comes out never falls back in. A portal under a
+	 * ceiling: hanging just below it, 1 to 2 blocks away, and brought down onto the ground from there.
+	 */
+	private static Vec3 exitSpot(Zone entrance, Zone other, LivingEntity e, dev.enderskills.data.EsSettings cfg) {
+		Vec3 base = entrance.exit();
+		if (other == null || !other.horizontal()) {
+			Vec3 n = entrance.normal();
+			double side = 1.0;
+			if (!entrance.horizontal()) {
+				Vec3 c = entrance.center();
+				side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
+			}
+			Vec3 on = other != null ? other.normal() : entrance.facing();
+			return base.add(on.x * 0.9 * side, 0, on.z * 0.9 * side);
+		}
+		Vec3 dir = other.facing();
+		if (other.orient() == Zone.FLOOR) {
+			double d = Math.max(1.0, cfg.portalFloorExit);
+			return base.add(dir.x * d, 0.1, dir.z * d);
+		}
+		double d = Math.max(0.5, cfg.portalCeilingExit);
+		return base.add(dir.x * d, -e.getBbHeight() - 0.05, dir.z * d);
 	}
 
 	private static boolean hazard(ServerLevel level, net.minecraft.core.BlockPos feet) {

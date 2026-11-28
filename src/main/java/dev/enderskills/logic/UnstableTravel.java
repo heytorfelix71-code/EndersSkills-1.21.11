@@ -32,13 +32,32 @@ import dev.enderskills.data.EsSettings;
  * portal a portal back is opened where you land: going through it dissipates it and the original portal stays.
  */
 public final class UnstableTravel {
+	/** One far place that is being loaded. */
+	private static final class Cand {
+		final ServerLevel level;
+		final double x;
+		final double z;
+		final int cx;
+		final int cz;
+
+		Cand(ServerLevel level, double x, double z) {
+			this.level = level;
+			this.x = x;
+			this.z = z;
+			this.cx = (int) Math.floor(x) >> 4;
+			this.cz = (int) Math.floor(z) >> 4;
+		}
+	}
+
+	/**
+	 * Several far places are requested at the same time (the chunks generate in parallel) and the first one that is ready and safe
+	 * is used, so one slow chunk, an ocean or a void does not make you wait for another full generation.
+	 */
 	private static final class Job {
 		final Zones.Zone origin;
-		ServerLevel level;
-		double x;
-		double z;
-		int cx;
-		int cz;
+		final List<Cand> cands = new ArrayList<>();
+		/** The place used (set when it was found). */
+		Cand chosen;
 		int waited;
 		int tries;
 
@@ -66,7 +85,9 @@ public final class UnstableTravel {
 				PREP.put(zone, job);
 			}
 		} else if (now % 200 == 0) {
-			job.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(job.cx, job.cz), 0);
+			for (Cand c : job.cands) {
+				c.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(c.cx, c.cz), 0);
+			}
 		}
 	}
 
@@ -101,12 +122,24 @@ public final class UnstableTravel {
 		say(p, "enderskills.unstable.travel");
 	}
 
-	/** A random destination (a random dimension now and then), and its chunk requested. */
+	/** Random destinations (a random dimension now and then) and their chunks requested, all at once. */
 	private static boolean pick(MinecraftServer server, RandomSource rnd, Job job) {
 		EsSettings c = EsSettings.get();
-		
-		
-		ServerLevel current = job.origin.level();
+		job.cands.clear();
+		int want = Math.max(1, Math.min(8, c.unstableCandidates));
+		for (int k = 0; k < want; k++) {
+			Cand cand = pickOne(server, rnd, job.origin, c);
+			if (cand != null) {
+				job.cands.add(cand);
+				cand.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(cand.cx, cand.cz), 0);
+			}
+		}
+		job.waited = 0;
+		return !job.cands.isEmpty();
+	}
+
+	private static Cand pickOne(MinecraftServer server, RandomSource rnd, Zones.Zone origin, EsSettings c) {
+		ServerLevel current = origin.level();
 		ServerLevel dest = current;
 		if (c.unstableRandomDimension && rnd.nextDouble() < c.unstableDimensionChance) {
 			List<ServerLevel> others = new ArrayList<>();
@@ -130,8 +163,8 @@ public final class UnstableTravel {
 			double min = Math.max(0, c.unstableMinDistance);
 			double max = Math.max(min + 1, c.unstableMaxDistance);
 			double d = min + rnd.nextDouble() * (max - min);
-			x = job.origin.center().x + Math.cos(a) * d;
-			z = job.origin.center().z + Math.sin(a) * d;
+			x = origin.center().x + Math.cos(a) * d;
+			z = origin.center().z + Math.sin(a) * d;
 		}
 		for (int i = 0; i < 60 && (Math.abs(x) > 29_999_000.0 || Math.abs(z) > 29_999_000.0
 				|| !dest.getWorldBorder().isWithinBounds(BlockPos.containing(x, 0, z))); i++) {
@@ -139,16 +172,9 @@ public final class UnstableTravel {
 			z *= 0.9;
 		}
 		if (!dest.getWorldBorder().isWithinBounds(BlockPos.containing(x, 0, z))) {
-			return false;
+			return null;
 		}
-		job.level = dest;
-		job.x = x;
-		job.z = z;
-		job.cx = (int) Math.floor(x) >> 4;
-		job.cz = (int) Math.floor(z) >> 4;
-		job.waited = 0;
-		dest.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(job.cx, job.cz), 0);
-		return true;
+		return new Cand(dest, x, z);
 	}
 
 	static void tick(MinecraftServer server) {
@@ -164,18 +190,32 @@ public final class UnstableTravel {
 				continue;
 			}
 			job.waited++;
-			if (job.level.getChunkSource().getChunkNow(job.cx, job.cz) != null) {
-				Vec3 spot = landing(p, job.level, job.x, job.z);
+			boolean done = false;
+			for (Iterator<Cand> ci = job.cands.iterator(); ci.hasNext();) {
+				Cand cand = ci.next();
+				if (cand.level.getChunkSource().getChunkNow(cand.cx, cand.cz) == null) {
+					continue; // still loading: the others go on meanwhile
+				}
+				Vec3 spot = landing(p, cand.level, cand.x, cand.z);
 				if (spot == null) {
-					if (++job.tries < 6 && pick(server, p.getRandom(), job)) {
-						continue; // nowhere safe here (void, lava...): another place
-					}
-					it.remove();
-					say(p, "enderskills.unstable.no_place");
+					ci.remove(); // nowhere safe here (void, lava...)
 					continue;
 				}
+				job.chosen = cand;
+				done = true;
 				it.remove();
 				arrive(p, job, spot, server);
+				break;
+			}
+			if (done) {
+				continue;
+			}
+			if (job.cands.isEmpty()) {
+				if (++job.tries < 4 && pick(server, p.getRandom(), job)) {
+					continue; // every place was bad: another set
+				}
+				it.remove();
+				say(p, "enderskills.unstable.no_place");
 			} else if (job.waited > 20 * 90) {
 				it.remove();
 				say(p, "enderskills.unstable.timeout");
@@ -187,11 +227,12 @@ public final class UnstableTravel {
 
 	private static void arrive(ServerPlayer p, Job job, Vec3 spot, MinecraftServer server) {
 		EsSettings c = EsSettings.get();
-		Zones.sendPlayer(p, job.level, spot);
+		ServerLevel level = job.chosen.level;
+		Zones.sendPlayer(p, level, spot);
 		p.resetFallDistance();
-		Zones.flash(job.level, spot);
-		say(p, "enderskills.unstable.arrived", (long) spot.x, (long) spot.y, (long) spot.z, job.level.dimension().identifier().getPath());
-		boolean far = job.level != job.origin.level() || spot.distanceTo(job.origin.center()) >= Math.max(0, c.unstableReturnDistance);
+		Zones.flash(level, spot);
+		say(p, "enderskills.unstable.arrived", (long) spot.x, (long) spot.y, (long) spot.z, level.dimension().identifier().getPath());
+		boolean far = level != job.origin.level() || spot.distanceTo(job.origin.center()) >= Math.max(0, c.unstableReturnDistance);
 		if (far) {
 			openReturn(p, job, spot, server);
 		}
@@ -203,7 +244,7 @@ public final class UnstableTravel {
 		Vec3 at = null;
 		int[][] offsets = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {4, 4}, {-4, -4}};
 		for (int[] o : offsets) {
-			Vec3 cand = standing(p, job.level, (int) Math.floor(spot.x) + o[0], (int) Math.floor(spot.z) + o[1]);
+			Vec3 cand = standing(p, job.chosen.level, (int) Math.floor(spot.x) + o[0], (int) Math.floor(spot.z) + o[1]);
 			if (cand != null) {
 				at = cand;
 				break;
@@ -217,7 +258,7 @@ public final class UnstableTravel {
 		// at the top level both portals stay open until you come back; then the one out here closes, and the first one soon after
 		boolean pinned = job.origin.until() - tick > PIN / 2;
 		int until = pinned ? tick + PIN : tick + 20 * Math.max(5, c.unstableReturnSeconds);
-		self[0] = new Zones.Zone(job.level, at, 1.0, until, job.origin.center(), 0, job.origin.level(), who -> {
+		self[0] = new Zones.Zone(job.chosen.level, at, 1.0, until, job.origin.center(), 0, job.origin.level(), who -> {
 			Zones.remove(self[0]);
 			if (pinned) {
 				Zones.Zone o = job.origin;
@@ -227,7 +268,7 @@ public final class UnstableTravel {
 			}
 		}).withYaw(p.getYRot());
 		Zones.add(self[0]);
-		Zones.flash(job.level, at);
+		Zones.flash(job.chosen.level, at);
 		if (pinned) {
 			say(p, "enderskills.unstable.return_open");
 		} else {

@@ -467,8 +467,8 @@ public final class OriginalFx {
 				continue;
 			}
 			emit(level, e);
-			if (e.skill.equals("portal_view")) {
-				PortalWindowClient.want(e.id, e.pos.add(0, 1.0, 0));
+			if (e.skill.equals("portal_view") && Math.abs(e.to.y - e.pos.y) < 0.5) {
+				PortalWindowClient.want(e.id, e.pos.add(0, Math.max(1.1, Math.min(e.radius, 2.2)) + 0.02, 0));
 			}
 		}
 		for (Iterator<Fx> it = BOLTS.values().iterator(); it.hasNext();) {
@@ -634,15 +634,22 @@ public final class OriginalFx {
 		}
 		switch (e.skill) {
 			case "portal_view", "unstable_view" -> {
-								if (e.age % 8 == 0) {
+				if (e.age % 10 == 0) {
 					double a = R.nextDouble() * Math.PI * 2;
 					double rx = Math.max(0.6, e.radius);
 					double ry = Math.max(1.1, Math.min(e.radius, 2.2));
-					double yawR = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
-					double along = Math.cos(a) * rx * 0.9 * R.nextDouble();
-					glow(e.pos.x + Math.cos(yawR) * -along, e.pos.y + 1.0 + Math.sin(a) * ry * 0.9 * R.nextDouble(), e.pos.z + Math.sin(yawR) * -along + rr() * 0.1,
-							g() * 0.01, 0.01 + R.nextDouble() * 0.02, g() * 0.01, e.skill.equals("portal_view") ? 0xB8A0FF : 0xFF90E0,
-							1.2F + R.nextFloat() * 1.5F, 25 + R.nextInt(15));
+					double k = 0.9 * R.nextDouble();
+					int rgb = e.skill.equals("portal_view") ? 0xB8A0FF : 0xFF90E0;
+					if (Math.abs(e.to.y - e.pos.y) >= 0.5) { // lying flat: a round disc
+						double rr0 = Math.max(rx, ry) * k;
+						glow(e.pos.x + Math.cos(a) * rr0, e.pos.y + (e.to.y > e.pos.y ? 0.1 : -0.1), e.pos.z + Math.sin(a) * rr0,
+								g() * 0.01, (e.to.y > e.pos.y ? 1 : -1) * (0.01 + R.nextDouble() * 0.02), g() * 0.01, rgb, 1.2F + R.nextFloat() * 1.5F, 25 + R.nextInt(15));
+					} else {
+						double yawR = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
+						double along = Math.cos(a) * rx * k;
+						glow(e.pos.x + Math.cos(yawR) * -along, e.pos.y + ry + 0.02 + Math.sin(a) * ry * k, e.pos.z + Math.sin(yawR) * -along + rr() * 0.1,
+								g() * 0.01, 0.01 + R.nextDouble() * 0.02, g() * 0.01, rgb, 1.2F + R.nextFloat() * 1.5F, 25 + R.nextInt(15));
+					}
 				}
 			}
 			case "shadow_jab" -> {
@@ -890,12 +897,21 @@ public final class OriginalFx {
 				boolean normal = e.skill.equals("portal_view");
 				double rx = Math.max(0.6, e.radius);
 				double ry = Math.max(1.1, Math.min(e.radius, 2.2));
-									net.minecraft.resources.Identifier view = normal ? PortalWindowClient.texture(e.id) : null;
-					// fixed in the world: it faces the way the portal faces (the server sends center + normal in "to"), it does not follow you
+				// fixed in the world: it sits the way the server says (e.to is the middle plus the facing), it does not follow you
+				Vec3 face = e.to.subtract(e.pos);
+				if (Math.abs(face.y) >= 0.5) {
+					// lying on a floor or under a ceiling: a round disc with a galaxy on both faces
+					double dir = face.y > 0 ? 1.0 : -1.0;
+					double rd = Math.max(rx, ry);
+					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
+							rd, rd, 0.2, null, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+				} else {
+					net.minecraft.resources.Identifier view = normal ? PortalWindowClient.texture(e.id) : null;
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
-					portalSolid(buffers, m, e.pos.add(0, 1.0, 0).subtract(cam), nrm, rx, ry, 0.2, view, f, time,
-							normal ? 0x7A5CFF : 0xFF4FD8);
+					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
+							rx, ry, 0.2, view, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+				}
 			}
 			case "black_raging_flame_ball" -> {
 				// the ball itself is drawn with the bolt
@@ -1254,12 +1270,11 @@ public final class OriginalFx {
 	 * around it you see it from the side, from behind and edge-on. Two faces (the view of the other side, or a galaxy, mirrored behind),
 	 * a glowing band closing the edge, and a soft halo. center is camera-relative.
 	 */
-	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, double rx, double ry, double depth,
+	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, Vec3 t, Vec3 up, double rx, double ry, double depth,
 			net.minecraft.resources.Identifier view, float fade, double time, int rim) {
 		if (fade <= 0.01F) {
 			return;
 		}
-		Vec3 t = new Vec3(-n.z, 0, n.x);
 		int seg = 36;
 		double half = depth * 0.5;
 		boolean window = view != null;
@@ -1275,7 +1290,7 @@ public final class OriginalFx {
 				for (int pass = 0; pass < 2; pass++) { // both windings, so no face is ever culled
 					for (int k = 0; k < 4; k++) {
 						double[] q = pts[pass == 0 ? k : 3 - k];
-						Vec3 p = center.add(t.scale(q[0] * rx)).add(0, q[1] * ry, 0).add(n.scale(off));
+						Vec3 p = center.add(t.scale(q[0] * rx)).add(up.scale(q[1] * ry)).add(n.scale(off));
 						float u = (float) (0.5 - 0.5 * q[0] * mir);
 						float v = (float) (0.5 - 0.5 * q[1]);
 						if (!window) { // the galaxy drifts slowly
@@ -1299,8 +1314,8 @@ public final class OriginalFx {
 			double c1 = Math.cos(a1);
 			double s1 = Math.sin(a1);
 			// the band around the edge, from the front face to the back one
-			Vec3 f0 = center.add(t.scale(c0 * rx)).add(0, s0 * ry, 0).add(n.scale(half));
-			Vec3 f1 = center.add(t.scale(c1 * rx)).add(0, s1 * ry, 0).add(n.scale(half));
+			Vec3 f0 = center.add(t.scale(c0 * rx)).add(up.scale(s0 * ry)).add(n.scale(half));
+			Vec3 f1 = center.add(t.scale(c1 * rx)).add(up.scale(s1 * ry)).add(n.scale(half));
 			Vec3 b0 = f0.subtract(n.scale(depth));
 			Vec3 b1 = f1.subtract(n.scale(depth));
 			int edge = FxDraw.argb(rim, Math.min(1F, pulse + 0.25F) * fade);
@@ -1313,10 +1328,10 @@ public final class OriginalFx {
 			// a halo on each face, fading outwards
 			for (int side = 0; side < 2; side++) {
 				double off = side == 0 ? half : -half;
-				Vec3 i0 = center.add(t.scale(c0 * rx)).add(0, s0 * ry, 0).add(n.scale(off));
-				Vec3 i1 = center.add(t.scale(c1 * rx)).add(0, s1 * ry, 0).add(n.scale(off));
-				Vec3 o0 = center.add(t.scale(c0 * rx * 1.16)).add(0, s0 * ry * 1.16, 0).add(n.scale(off));
-				Vec3 o1 = center.add(t.scale(c1 * rx * 1.16)).add(0, s1 * ry * 1.16, 0).add(n.scale(off));
+				Vec3 i0 = center.add(t.scale(c0 * rx)).add(up.scale(s0 * ry)).add(n.scale(off));
+				Vec3 i1 = center.add(t.scale(c1 * rx)).add(up.scale(s1 * ry)).add(n.scale(off));
+				Vec3 o0 = center.add(t.scale(c0 * rx * 1.16)).add(up.scale(s0 * ry * 1.16)).add(n.scale(off));
+				Vec3 o1 = center.add(t.scale(c1 * rx * 1.16)).add(up.scale(s1 * ry * 1.16)).add(n.scale(off));
 				glow.addVertex(m, (float) i0.x, (float) i0.y, (float) i0.z).setColor(in);
 				glow.addVertex(m, (float) i1.x, (float) i1.y, (float) i1.z).setColor(in);
 				glow.addVertex(m, (float) o1.x, (float) o1.y, (float) o1.z).setColor(out);
