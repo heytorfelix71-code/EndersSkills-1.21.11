@@ -521,6 +521,10 @@ public final class OffenseAbilities {
 					AbilityManager.status(e, dev.enderskills.registry.ModEffects.ROOTED, MobEffects.SLOWNESS, 15, 10);
 					AbilityManager.stun(e, 16);
 					AbilityManager.status(e, null, MobEffects.WITHER, 30, 1);
+					if (e instanceof net.minecraft.world.entity.Mob held) { // a held mob does not attack anyone
+						held.setTarget(null);
+						held.getNavigation().stop();
+					}
 					Fx.send(level, "grasp_view", Fx.ZONE, e.getId(), p.getId(), e.position(), null, e.getBbWidth(), 14);
 					e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
 					if (now % 20 == 0) {

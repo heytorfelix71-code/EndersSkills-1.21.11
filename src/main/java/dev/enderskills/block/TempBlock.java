@@ -53,7 +53,8 @@ public class TempBlock extends Block {
 
 	@Override
 	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier applier, boolean intersects) {
-		if (fire && level instanceof ServerLevel server && entity instanceof LivingEntity living && living.tickCount % 10 == 0) {
+		// players are never hurt by it (like the abilities themselves, which never damage players): it was burning its own caster
+		if (fire && level instanceof ServerLevel server && entity instanceof LivingEntity living && !(living instanceof net.minecraft.world.entity.player.Player) && living.tickCount % 10 == 0) {
 			living.hurtServer(server, server.damageSources().inFire(), 1.0F);
 			if (kind == 2) {
 				living.igniteForSeconds(3.0F);
