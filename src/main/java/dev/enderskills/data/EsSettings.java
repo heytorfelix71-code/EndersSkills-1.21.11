@@ -91,8 +91,6 @@ public final class EsSettings {
 	public boolean windPutsOutFire = true;
 	/** Flaming Breath and Black Volley Flame (the black breath) last this many times longer. */
 	public double breathDurationMultiplier = 2.5;
-	/** Diagnostic: says in the chat what hurt you when it happens within 5 seconds of using an ability. */
-	public boolean debugSelfDamage = true;
 	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
 	public double flamingRainHeightStart = 20.0;
 	public double flamingRainHeightMax = 50.0;
