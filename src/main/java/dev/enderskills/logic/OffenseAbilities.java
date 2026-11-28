@@ -47,7 +47,7 @@ public final class OffenseAbilities {
 
 	/** An area on the ground that does something to the enemies inside every few ticks. */
 	private record Zone(ServerPlayer owner, ServerLevel level, Vec3 center, double radius, int until, int every,
-			ParticleOptions particle, Consumer<LivingEntity> action, String skill) {
+			ParticleOptions particle, Consumer<LivingEntity> action, String skill, double height) {
 	}
 
 	private record Delayed(int at, Runnable run, String skill) {
@@ -75,6 +75,20 @@ public final class OffenseAbilities {
 
 	private static boolean enemy(ServerPlayer p, LivingEntity e) {
 		return e.isAlive() && !e.isSpectator() && !DefenseAbilities.isAlly(p, e) && DefenseAbilities.worthHitting(p, e);
+	}
+
+	/** Enemies in a tall column that starts at the center and goes up (the rain falls from high above). */
+	private static List<LivingEntity> column(ServerPlayer p, Vec3 base, double radius, double height) {
+		return p.level().getEntitiesOfClass(LivingEntity.class, new AABB(base.x - radius, base.y - 1.0, base.z - radius, base.x + radius, base.y + height, base.z + radius),
+				e -> enemy(p, e) && (e.getX() - base.x) * (e.getX() - base.x) + (e.getZ() - base.z) * (e.getZ() - base.z) <= radius * radius);
+	}
+
+	/** How tall Flaming Rain is at this level: from the first height to the last one (settings). */
+	static double rainHeight(ServerPlayer p, String skill) {
+		dev.enderskills.data.EsSettings c = dev.enderskills.data.EsSettings.get();
+		int cap = Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)));
+		double f = Math.min(1.0, Math.max(0, Progression.data(p).level(skill)) / (double) cap);
+		return Math.max(4.0, c.flamingRainHeightStart + (c.flamingRainHeightMax - c.flamingRainHeightStart) * f);
 	}
 
 	private static List<LivingEntity> enemies(ServerPlayer p, Vec3 center, double radius) {
@@ -154,9 +168,15 @@ public final class OffenseAbilities {
 
 	private static void zone(ServerPlayer p, Vec3 center, double radius, int duration, int every, ParticleOptions particle,
 			Consumer<LivingEntity> action) {
+		zone(p, center, radius, duration, every, particle, action, 0.0);
+	}
+
+	/** height > 0: a tall column (Flaming Rain) instead of a round spot. */
+	private static void zone(ServerPlayer p, Vec3 center, double radius, int duration, int every, ParticleOptions particle,
+			Consumer<LivingEntity> action, double height) {
 		duration = (int) Math.max(1, duration * Math.max(0.1, dev.enderskills.data.EsSettings.get().areaDurationMultiplier));
-		ZONES.add(new Zone(p, (ServerLevel) p.level(), center, radius, now + Math.max(1, duration), Math.max(1, every), particle, action, Vfx.skill));
-		Fx.zone(p, center, radius, Math.max(1, duration));
+		ZONES.add(new Zone(p, (ServerLevel) p.level(), center, radius, now + Math.max(1, duration), Math.max(1, every), particle, action, Vfx.skill, height));
+		Fx.zone(p, center, radius, Math.max(1, duration), height > 0 ? center.add(0, height, 0) : null);
 	}
 
 	/** Extra radius from the level: nothing at the start, the configured top bonus at the last level (grows with the square). */
@@ -568,7 +588,7 @@ public final class OffenseAbilities {
 			}
 			// ---------------- Wind
 			case "slash" -> {
-				Bolt b = bolt(p, new Vec3(look.x, 0, look.z), v(p, skill, "RANGE"));
+				Bolt b = bolt(p, look, v(p, skill, "RANGE")); // follows where you look, up and down too: flying enemies can be hit
 				b.radius = v(p, skill, "SIZE") / 2;
 				b.pierce = 99;
 				b.speed = 1.2;
@@ -657,14 +677,15 @@ public final class OffenseAbilities {
 			case "flaming_rain" -> {
 				Vec3 at = AbilityManager.aim(level, p, v(p, skill, "RANGE"));
 				double r = v(p, skill, "SIZE") / 2;
-				Shapes.send(level, Shapes.FIRE_RAIN, at, r, 9, null, Shapes.color(skill, 0xFFB030), (int) v(p, skill, "DURATION"), -1);
+				double rainH = rainHeight(p, skill);
+				Shapes.send(level, Shapes.FIRE_RAIN, at, r, rainH, null, Shapes.color(skill, 0xFFB030), (int) v(p, skill, "DURATION"), -1);
 				zone(p, at, r, (int) v(p, skill, "DURATION"), 10, ParticleTypes.LAVA, e -> {
 					if (e.getRemainingFireTicks() <= 0) {
 						burn(p, e, skill);
 					}
-				});
+				}, rainH);
 				channel(p, (int) v(p, skill, "DURATION"), 2, () -> level.sendParticles(ParticleTypes.FALLING_LAVA,
-						at.x, at.y + 6, at.z, 6, r / 2, 0.2, r / 2, 0));
+						at.x, at.y + Math.min(rainH, 24.0), at.z, 6, r / 2, 0.2, r / 2, 0));
 				sound(level, at, SoundEvents.FIRECHARGE_USE, 1.0F, 0.6F);
 			}
 			case "focus_flame" -> {
@@ -737,7 +758,7 @@ public final class OffenseAbilities {
 				level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 10, r / 2, 0.05, r / 2, 0);
 			}
 			case "lumen_wave" -> {
-				Bolt b = bolt(p, new Vec3(look.x, 0, look.z), v(p, skill, "RANGE"));
+				Bolt b = bolt(p, look, v(p, skill, "RANGE")); // follows where you look, up and down too
 				b.radius = v(p, skill, "SIZE");
 				b.pierce = 99;
 				b.particle = ParticleTypes.END_ROD;
@@ -986,7 +1007,7 @@ public final class OffenseAbilities {
 				Vfx.ring(z.level(), z.center(), z.radius(), Vfx.halo(z.particle()), (int) (z.radius() * 8 + 6));
 			}
 			if (now % z.every() == 0) {
-				for (LivingEntity e : enemies(z.owner(), z.center().add(0, 0.5, 0), z.radius() + 0.5)) {
+				for (LivingEntity e : z.height() > 0 ? column(z.owner(), z.center(), z.radius() + 0.5, z.height()) : enemies(z.owner(), z.center().add(0, 0.5, 0), z.radius() + 0.5)) {
 					z.action().accept(e);
 				}
 			}

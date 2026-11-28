@@ -48,6 +48,7 @@ public final class EsConfigScreen {
 						.option(num("endurance_multiplier", def.enduranceCostMultiplier, 0, 1000, () -> c.enduranceCostMultiplier, v -> c.enduranceCostMultiplier = v))
 						.option(num("duration_multiplier", def.durationMultiplier, 0, 1000, () -> c.durationMultiplier, v -> c.durationMultiplier = v))
 						.option(num("range_multiplier", def.rangeMultiplier, 0, 1000, () -> c.rangeMultiplier, v -> c.rangeMultiplier = v))
+						.option(num("size_multiplier", def.sizeMultiplier, 0, 1000, () -> c.sizeMultiplier, v -> c.sizeMultiplier = v))
 						.build());
 		for (Skills.Tab tab : Skills.Tab.values()) {
 			OptionGroup.Builder group = OptionGroup.createBuilder()
@@ -391,6 +392,10 @@ public final class EsConfigScreen {
 			}
 			case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
 					() -> c.secondRuneRingLevel, v -> c.secondRuneRingLevel = v));
+			case "flaming_rain" -> {
+				g.option(num("flaming_rain_height_start", def.flamingRainHeightStart, 4, 256, () -> c.flamingRainHeightStart, v -> c.flamingRainHeightStart = v));
+				g.option(num("flaming_rain_height_max", def.flamingRainHeightMax, 4, 256, () -> c.flamingRainHeightMax, v -> c.flamingRainHeightMax = v));
+			}
 			case "shadow_jab" -> g.option(integer("jab_around_level", def.shadowJabAroundLevel, 1, 1000,
 					() -> c.shadowJabAroundLevel, v -> c.shadowJabAroundLevel = v));
 			case "hasten" -> {

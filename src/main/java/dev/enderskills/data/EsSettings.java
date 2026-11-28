@@ -83,7 +83,13 @@ public final class EsSettings {
 	public double cooldownMultiplier = 1.0;
 	public double enduranceCostMultiplier = 1.0;
 	public double durationMultiplier = 1.0;
-	public double rangeMultiplier = 1.0;
+	/** Range of every ability (1.5 = half as far again). */
+	public double rangeMultiplier = 1.5;
+	/** Size (area radius, width) of every ability. */
+	public double sizeMultiplier = 1.0;
+	/** Flaming Rain: how tall the rain is, in blocks, from the first level to the last. */
+	public double flamingRainHeightStart = 20.0;
+	public double flamingRainHeightMax = 50.0;
 
 	// ---- ability power (balanced for playing with others; raise it for a power fantasy)
 	/** Multiplies the damage and healing of every ability, from level 0. */
@@ -528,6 +534,15 @@ public final class EsSettings {
 								read.unstableMaxDistance = new EsSettings().unstableMaxDistance;
 							}
 							read.balanceVersion = 11;
+						}
+						if (read.balanceVersion < 12) {
+							// 1.25.0: every ability reaches half as far again. Someone who had already set the old "range and size" multiplier keeps it,
+							// now as the size multiplier (it used to move both) and the range gets the new default
+							if (read.rangeMultiplier != 1.0) {
+								read.sizeMultiplier = read.rangeMultiplier;
+							}
+							read.rangeMultiplier = new EsSettings().rangeMultiplier;
+							read.balanceVersion = 12;
 						}
 						instance = read;
 					}

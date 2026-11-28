@@ -70,7 +70,12 @@ public final class Fx {
 	}
 
 	public static void zone(ServerPlayer p, Vec3 center, double radius, int ticks) {
-		send((ServerLevel) p.level(), Vfx.skill, ZONE, 0, p.getId(), center, null, radius, ticks);
+		zone(p, center, radius, ticks, null);
+	}
+
+	/** to: the top of a tall area (Flaming Rain), or null. */
+	public static void zone(ServerPlayer p, Vec3 center, double radius, int ticks, Vec3 to) {
+		send((ServerLevel) p.level(), Vfx.skill, ZONE, 0, p.getId(), center, to, radius, ticks);
 	}
 
 	public static void bolt(ServerLevel level, String skill, Object bolt, Vec3 pos, Vec3 dir, double radius) {

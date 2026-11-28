@@ -105,8 +105,11 @@ public final class SkillConfigs {
 		if (property.contains("DURATION")) {
 			return s.durationMultiplier;
 		}
-		if (property.contains("RANGE") || property.equals("SIZE") || property.equals("WIDTH")) {
+		if (property.contains("RANGE")) {
 			return s.rangeMultiplier;
+		}
+		if (property.equals("SIZE") || property.equals("WIDTH")) {
+			return s.sizeMultiplier;
 		}
 		return 1.0;
 	}

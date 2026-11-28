@@ -667,13 +667,16 @@ public final class OriginalFx {
 				}
 			}
 			case "flaming_rain" -> {
-				for (int i = 0; i < n(e.skill, 2); i++) {
+				// the rain falls from the whole height of the column (the server sends its top in "to"), not only from 4 blocks up
+				double tall = Math.max(6.0, e.to.y - e.pos.y);
+				for (int i = 0; i < n(e.skill, 2 + (int) (tall / 6)); i++) {
 					double x = c.x + rr() * r * 2;
 					double z = c.z + rr() * r * 2;
-					Sprite s = sprite("rain", true, x, c.y + 4 + R.nextDouble() * 1.4, z, 0, -0.5, 0, color(e.skill, FIRE), 1.5F, 12);
+					double top = c.y + 4 + R.nextDouble() * (tall - 4);
+					Sprite s = sprite("rain", true, x, top + R.nextDouble() * 1.4, z, 0, -0.5, 0, color(e.skill, FIRE), 1.5F, 12);
 					s.roll = 0;
 					s.shrink = false;
-					mote(x, c.y + 4, z, 0, -0.5, 0, color(e.skill, FIRE), 12F, 10);
+					mote(x, top, z, 0, -0.5, 0, color(e.skill, FIRE), 12F, 10);
 				}
 			}
 			case "focus_flame", "ring_of_fire" -> {
