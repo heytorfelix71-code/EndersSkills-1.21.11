@@ -391,6 +391,8 @@ public final class EsConfigScreen {
 			}
 			case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
 					() -> c.secondRuneRingLevel, v -> c.secondRuneRingLevel = v));
+			case "shadow_jab" -> g.option(integer("jab_around_level", def.shadowJabAroundLevel, 1, 1000,
+					() -> c.shadowJabAroundLevel, v -> c.shadowJabAroundLevel = v));
 			case "hasten" -> {
 				g.option(integer("hasten_refill_level", def.hastenRefillLevel, 0, 1000, () -> c.hastenRefillLevel, v -> c.hastenRefillLevel = v));
 				g.option(num("hasten_cooldown_factor", def.hastenCooldownFactor, 0.1, 2, () -> c.hastenCooldownFactor, v -> c.hastenCooldownFactor = v));

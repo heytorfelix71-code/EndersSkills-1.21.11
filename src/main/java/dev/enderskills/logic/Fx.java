@@ -54,7 +54,9 @@ public final class Fx {
 		if (AbilityManager.isActive(p, skill) && AbilityManager.TOGGLES.contains(skill)) {
 			ticks = Integer.MAX_VALUE;
 		}
-		send((ServerLevel) p.level(), skill, CAST, 0, p.getId(), origin, aim == null ? p.position() : aim, size, ticks);
+		// id 1 on a Shadow Jab cast: the fists fly in every direction (high level), not only in front
+		int id = skill.equals("shadow_jab") && AbilityManager.jabAround(p) ? 1 : 0;
+		send((ServerLevel) p.level(), skill, CAST, id, p.getId(), origin, aim == null ? p.position() : aim, size, ticks);
 	}
 
 	public static void end(ServerPlayer p, String skill) {

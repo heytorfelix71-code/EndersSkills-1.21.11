@@ -604,6 +604,8 @@
   "enderskills.config.blood_pool_size.desc": "Size of the Blood Pool (1 = original); the blood covers the ground and follows it.",
   "enderskills.config.second_rune_ring_level": "Second circle level",
   "enderskills.config.second_rune_ring_level.desc": "From this level on, two rune circles spin around you instead of one.",
+  "enderskills.config.jab_around_level": "All-around level",
+  "enderskills.config.jab_around_level.desc": "From this level on, Shadow Jab hits every enemy around you instead of only the ones in front.",
   "enderskills.config.earth_toggle_max": "Toggle mode: vanish after (s)",
   "enderskills.config.earth_toggle_max.desc": "In toggle mode the Wall / Dome stays until you use the ability again, but still goes away by itself after this many seconds, so it is never forgotten (0 = never).",
   "enderskills.config.portal_max_pairs": "Pairs of portals",

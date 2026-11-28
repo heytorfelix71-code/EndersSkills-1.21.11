@@ -449,8 +449,9 @@ public final class OffenseAbilities {
 				double range = v(p, skill, "RANGE");
 				int duration = (int) v(p, skill, "DURATION");
 				int hits = Math.max(1, duration / 3);
+				boolean around = AbilityManager.jabAround(p); // high level: all around you, not only in front
 				channel(p, duration, 3, () -> {
-					for (LivingEntity e : cone(p, range, 0.6)) {
+					for (LivingEntity e : around ? enemies(p, p.position().add(0, p.getBbHeight() * 0.5, 0), range) : cone(p, range, 0.6)) {
 						hit(p, e, v(p, skill, "DAMAGE") / hits, 0);
 						dot(p, e, v(p, skill, "DOT"), 0, v(p, skill, "DOT_DURATION"));
 						burst(level, e.position(), ParticleTypes.SQUID_INK, 4, 0.3);

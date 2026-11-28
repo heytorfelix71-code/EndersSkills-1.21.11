@@ -375,6 +375,12 @@ public final class AbilityManager {
 		}
 	}
 
+	/** Shadow Jab at its high level (45 by default): it hits every enemy around the player, not only the ones in front. */
+	public static boolean jabAround(ServerPlayer player) {
+		int from = Math.max(1, Math.min(EsSettings.get().shadowJabAroundLevel, SkillConfigs.maxLevel("shadow_jab")));
+		return Progression.data(player).level("shadow_jab") >= from;
+	}
+
 	/** One rune circle, two from the second-ring level on (40 by default). */
 	static int runeRings(ServerPlayer player, String skill) {
 		int from = Math.max(1, Math.min(EsSettings.get().secondRuneRingLevel, SkillConfigs.maxLevel(skill)));

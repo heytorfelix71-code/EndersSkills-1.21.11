@@ -286,6 +286,8 @@ public final class EsSettings {
 	public int gloomMaxShots = 5;
 	/** Level from which Fire Spirit / Black Blessing Flame show a second rune circle around the player. */
 	public int secondRuneRingLevel = 40;
+	/** Shadow Jab: from this level on the fists hit every enemy around you, not only the ones in front. */
+	public int shadowJabAroundLevel = 45;
 	/** Shadow: from this level, shadows of you walk around and fight hostile mobs near you (2 at first). */
 	public int shadowMinionLevel = 20;
 	/** Shadow: energy per second for each fighting shadow (they are gone when your energy runs out). */

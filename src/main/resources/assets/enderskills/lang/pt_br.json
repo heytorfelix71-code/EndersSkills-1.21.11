@@ -604,6 +604,8 @@
   "enderskills.config.blood_pool_size.desc": "Tamanho da Poça de Sangue (1 = original); o sangue cobre o chão e acompanha o terreno.",
   "enderskills.config.second_rune_ring_level": "Nível do segundo círculo",
   "enderskills.config.second_rune_ring_level.desc": "A partir deste nível, dois círculos de runas giram ao seu redor em vez de um.",
+  "enderskills.config.jab_around_level": "Nível dos socos ao redor",
+  "enderskills.config.jab_around_level.desc": "A partir deste nível, os socos das sombras atingem todos os inimigos ao seu redor, e não só os da frente.",
   "enderskills.config.earth_toggle_max": "Modo fixo: sumir após (s)",
   "enderskills.config.earth_toggle_max.desc": "No modo fixo a Parede / Domo fica até você usar a habilidade de novo, mas some sozinha depois desses segundos, para não ficar esquecida (0 = nunca).",
   "enderskills.config.portal_max_pairs": "Pares de portais",

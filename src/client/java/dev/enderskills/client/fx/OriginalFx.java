@@ -655,7 +655,7 @@ public final class OriginalFx {
 			case "shadow_jab" -> {
 				if (caster != null) {
 					for (int i = 0; i < Math.max(1, n(e.skill, 1)); i++) {
-						fist(caster, Math.max(2.0, Math.min(8.0, r)));
+						fist(caster, Math.max(2.0, Math.min(8.0, r)), e.id == 1);
 					}
 				}
 			}
@@ -780,11 +780,11 @@ public final class OriginalFx {
 		}
 	}
 
-	private static void fist(Entity caster, double range) {
+	private static void fist(Entity caster, double range, boolean around) {
 		Vec3 dir = caster.getViewVector(1F);
-		// random direction inside a 40 degree cone, like the original
-		double yaw = Math.toRadians((R.nextDouble() * 2 - 1) * 40);
-		double pitch = Math.toRadians((R.nextDouble() * 2 - 1) * 40);
+		// random direction inside a 40 degree cone, like the original; all around the player at the high level
+		double yaw = Math.toRadians(around ? R.nextDouble() * 360 : (R.nextDouble() * 2 - 1) * 40);
+		double pitch = Math.toRadians((R.nextDouble() * 2 - 1) * (around ? 70 : 40));
 		dir = dir.yRot((float) yaw).xRot((float) pitch * 0.5F).normalize();
 		Vec3 eye = caster.getEyePosition();
 		Fist f = new Fist();
