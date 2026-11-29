@@ -7,14 +7,16 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A black hole that looks like the real thing: a perfectly black event horizon, a bright photon ring, a tilted accretion
- * disk that glows from white-hot to deep red and swirls (one side brighter), the gravitational lens that bends its far side
- * over the top and under the bottom of the hole, blue-white jets and a hot halo. Everything is drawn with colored quads
- * (additive for the light, opaque black for the horizon), positions relative to the camera.
+ * A celestial, frightening black hole that is a real 3D object: a perfectly black event horizon, a thin white-gold photon ring, a wide
+ * accretion disk that lives in the WORLD (tilted, slowly turning: walk around it and you see it from above, from the side, from below)
+ * glowing from white-gold through sky blue and violet to deep indigo with spiral arms and sparkling motes, the gravitational lens that
+ * bends the far side of the disk over the top and under the bottom of the hole, long cyan-white jets along the spin axis, crackling violet
+ * lightning around the horizon and a huge faint aura. Everything is colored quads (additive for the light, opaque black for the horizon),
+ * with positions relative to the camera.
  */
 public final class BlackHoleFx {
-	/** Disk colors from the inner edge to the outer one: white-hot, yellow, orange, red, deep red. */
-	private static final int[] STOPS = {0xFFFFF2, 0xFFF0A0, 0xFFC040, 0xFF8418, 0xC8421A, 0x5A1E14};
+	/** Disk colors from the inner edge to the outer one: white, gold, sky blue, blue-violet, violet, deep indigo. */
+	private static final int[] STOPS = {0xFFFFFF, 0xFFE8B0, 0x9AD8FF, 0x7A78FF, 0xB24CFF, 0x3A1A8C};
 
 	private BlackHoleFx() {
 	}
@@ -104,6 +106,18 @@ public final class BlackHoleFx {
 		vert(vc, m, p1.subtract(side.scale(w1)), c1);
 	}
 
+	/** A small square facing the camera (a spark). */
+	private static void spark(VertexConsumer vc, Matrix4f m, Vec3 p, Vec3 right, Vec3 up, double s, int argb) {
+		vert(vc, m, p.subtract(right.scale(s)).subtract(up.scale(s)), argb);
+		vert(vc, m, p.add(right.scale(s)).subtract(up.scale(s)), argb);
+		vert(vc, m, p.add(right.scale(s)).add(up.scale(s)), argb);
+		vert(vc, m, p.subtract(right.scale(s)).add(up.scale(s)), argb);
+	}
+
+	private static double frac(double x) {
+		return x - Math.floor(x);
+	}
+
 	/**
 	 * @param glow   additive colored quads (RenderTypes.lightning)
 	 * @param dark   opaque black quads, replayed before the glow (RenderTypes.debugQuads)
@@ -126,70 +140,129 @@ public final class BlackHoleFx {
 		right = right.normalize();
 		Vec3 up = right.cross(axis).normalize();
 
-		// 1. the event horizon: perfectly black, with only a faint warm halo around everything
-		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.2, FxDraw.argb(0xFF5A10, 0.012F * a), 14);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.8, FxDraw.argb(0xFF8A24, 0.022F * a), 16);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.8, FxDraw.argb(0xFFC060, 0.030F * a), 16);
-
-		// 2. the accretion disk: a wide, thin band almost edge-on (like the reference pictures), white-hot at the inside fading to orange and
-		// brown outside, streaked with fine concentric filaments, much brighter on the side that comes towards you, hidden behind the horizon
-		double incl = Math.toRadians(74); // almost edge-on, a little open
-		double roll = Math.toRadians(24); // the band leans across the screen
-		Vec3 n = up.scale(Math.sin(incl) * Math.cos(roll)).add(right.scale(Math.sin(incl) * Math.sin(roll))).add(axis.scale(Math.cos(incl))).normalize();
-		Vec3 u = n.cross(axis).normalize();
+		// the disk lives in the world: tilted about 20 degrees, its axis slowly turning (so it really looks 3D from every side)
+		double az = time * 0.004;
+		double tilt = Math.toRadians(20);
+		Vec3 n = new Vec3(Math.sin(tilt) * Math.cos(az), Math.cos(tilt), Math.sin(tilt) * Math.sin(az)).normalize();
+		Vec3 u = n.cross(new Vec3(0, 0, 1));
+		if (u.lengthSqr() < 1.0E-6) {
+			u = new Vec3(1, 0, 0);
+		}
+		u = u.normalize();
 		Vec3 v = n.cross(u).normalize();
-		double inner = core * 1.15;
-		double outer = core * 7.0;
-		annulus(glow, m, c, u, v, inner, outer, 44, 170, axis, core * 1.02, (t, ang) -> {
-			double spin = time * 0.04 / (0.2 + t); // the inside turns faster than the outside
-			double filaments = 0.5 + 0.5 * Math.sin(t * 150 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.15);
-			double swirl = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + Math.sqrt(t) * 12);
-			double doppler = 0.40 + 0.60 * (0.5 + 0.5 * Math.cos(ang - 0.7)); // one side brighter
-			double light = (0.30 + 0.35 * filaments + 0.25 * swirl) * doppler * Math.pow(1 - t, 0.8) + 0.55 * Math.pow(1 - t, 7);
-			return FxDraw.argb(grad(Math.pow(t, 0.7)), (float) Math.min(1.0, light * 1.25) * a);
-		});
 
-		// 3. the gravitational lens (the picture always faces you): a thin, very bright photon ring right at the edge of the horizon, the far side
-		// of the disk bent OVER the top of the hole (large and bright) and UNDER the bottom (smaller and fainter)
+		// 1. the event horizon: perfectly black, inside a huge faint aura of sky blue, violet and gold that swells like breathing
+		double breath = 1.0 + 0.06 * Math.sin(time * 0.11);
+		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 7.0 * breath, FxDraw.argb(0x5A3CFF, 0.008F * a), 14);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.4 * breath, FxDraw.argb(0x7FA8FF, 0.014F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.7, FxDraw.argb(0xB48CFF, 0.022F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.7, FxDraw.argb(0xFFE6A8, 0.03F * a), 16);
+
+		// 2. the accretion disk: a thick, wide band of light that spins faster at the inside, with spiral arms and fine filaments, much
+		// brighter on the side that comes towards you, hidden behind the horizon when the hole is in front of it. Three thin layers give it body.
+		double inner = core * 1.22;
+		double outer = core * 8.6;
+		Shade diskShade = (t, ang) -> {
+			double spin = time * 0.05 / (0.15 + t); // the inside turns faster than the outside
+			double filaments = 0.5 + 0.5 * Math.sin(t * 160 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.16);
+			double arms = 0.5 + 0.5 * Math.sin((ang + spin) * 2 + Math.pow(t, 0.5) * 16); // two spiral arms
+			double doppler = 0.38 + 0.62 * (0.5 + 0.5 * Math.cos(ang - 0.7));
+			double light = (0.25 + 0.30 * filaments + 0.45 * arms * arms) * doppler * Math.pow(1 - t, 0.75) + 0.6 * Math.pow(1 - t, 8);
+			return FxDraw.argb(grad(Math.pow(t, 0.75)), (float) Math.min(1.0, light * 1.3) * a);
+		};
+		annulus(glow, m, c, u, v, inner, outer, 34, 140, axis, core * 1.02, diskShade);
+		for (int side = -1; side <= 1; side += 2) {
+			Vec3 lift = n.scale(side * core * 0.07);
+			annulus(glow, m, c.add(lift), u, v, inner * 1.05, outer * 0.8, 14, 90, axis, core * 1.02, (t, ang) -> {
+				double spin = time * 0.05 / (0.15 + t);
+				double w = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + t * 20 - time * 0.12);
+				return FxDraw.argb(grad(0.1 + Math.pow(t, 0.8) * 0.8), (float) (0.32 * w * Math.pow(1 - t, 0.9)) * a);
+			});
+		}
+
+		// 3. the gravitational lens (it always faces you): the white-gold photon ring right at the edge of the horizon with a blue glow around
+		// it, the far side of the disk bent OVER the top of the hole (large and bright) and UNDER the bottom (smaller and fainter). The
+		// "top" is where the far half of the world disk really is on the screen.
+		Vec3 far = axis.subtract(n.scale(axis.dot(n)));
+		Vec3 minor = far.subtract(axis.scale(far.dot(axis)));
+		minor = minor.lengthSqr() < 1.0E-6 ? up : minor.normalize();
+		Vec3 major = axis.cross(minor).normalize();
+		double edge = 0.35 + 0.65 * Math.sqrt(Math.max(0.0, 1.0 - axis.dot(n) * axis.dot(n))); // seen from above or below, the lens is weaker
 		annulus(glow, m, c, right, up, core * 1.0, core * 1.045, 2, 128, null, 0,
-				(t, ang) -> FxDraw.argb(0xFFFFFF, (float) (0.9 + 0.1 * Math.cos(ang - 0.7)) * a));
+				(t, ang) -> FxDraw.argb(0xFFF8E0, (float) (0.9 + 0.1 * Math.cos(ang - 0.7)) * a));
+		annulus(glow, m, c, right, up, core * 1.045, core * 1.3, 3, 96, null, 0,
+				(t, ang) -> FxDraw.argb(0x8FC0FF, (float) (0.32 * Math.pow(1 - t, 1.5)) * a));
 		Shade bent = (t, ang) -> {
 			double doppler = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 0.7));
 			double filaments = 0.6 + 0.4 * Math.sin(t * 60 + ang * 4 - time * 0.2);
-			return FxDraw.argb(grad(0.04 + 0.6 * t), (float) (Math.pow(1 - t, 1.25) * 1.0 * doppler * filaments) * a);
+			return FxDraw.argb(grad(0.03 + 0.6 * t), (float) (Math.pow(1 - t, 1.25) * doppler * filaments * edge) * a);
 		};
-		// over the top: from the left end of the disk to the right end, swelling in the middle
-		arc(glow, m, c, right, up, 0.0, Math.PI, 14, 120, ang -> core * 1.05,
-				ang -> core * (1.7 + 1.1 * Math.sin(ang)), bent);
-		// under the bottom: the same, smaller
-		arc(glow, m, c, right, up, Math.PI, Math.PI * 2, 10, 100, ang -> core * 1.05,
-				ang -> core * (1.6 + 0.7 * Math.sin(ang - Math.PI)), (t, ang) -> {
+		arc(glow, m, c, major, minor, 0.0, Math.PI, 14, 120, ang -> core * 1.05, ang -> core * (1.8 + 1.2 * Math.sin(ang)), bent);
+		arc(glow, m, c, major, minor, Math.PI, Math.PI * 2, 10, 100, ang -> core * 1.05, ang -> core * (1.6 + 0.7 * Math.sin(ang - Math.PI)),
+				(t, ang) -> {
 					double doppler = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(ang - 0.7));
-					return FxDraw.argb(grad(0.08 + 0.6 * t), (float) (Math.pow(1 - t, 1.3) * 0.8 * doppler) * a);
+					return FxDraw.argb(grad(0.06 + 0.6 * t), (float) (Math.pow(1 - t, 1.3) * 0.8 * doppler * edge) * a);
 				});
 
-		// 4. the jets along the spin axis (the white line under the hole, and the one above it): they give the black hole its presence
+		// 4. the jets along the spin axis: long, white-cyan fading to violet, with bright knots running outwards
 		Vec3 side1 = n.cross(axis);
 		if (side1.lengthSqr() < 1.0E-6) {
 			side1 = right;
 		}
 		side1 = side1.normalize();
 		Vec3 side2 = n.cross(side1).normalize();
-		int steps = 14;
+		int steps = 18;
 		for (int sign = -1; sign <= 1; sign += 2) {
 			for (int k = 0; k < steps; k++) {
 				double t0 = k / (double) steps;
 				double t1 = (k + 1) / (double) steps;
-				Vec3 p0 = c.add(n.scale(sign * (core + core * 6.5 * t0)));
-				Vec3 p1 = c.add(n.scale(sign * (core + core * 6.5 * t1)));
-				double w0 = core * (0.07 + 0.22 * t0);
-				double w1 = core * (0.07 + 0.22 * t1);
-				float a0 = (float) (Math.pow(1 - t0, 1.4) * 0.65) * a;
-				float a1 = (float) (Math.pow(1 - t1, 1.4) * 0.65) * a;
-				ribbon(glow, m, p0, p1, side1, w0, w1, FxDraw.argb(0xEAF2FF, a0), FxDraw.argb(0xEAF2FF, a1));
-				ribbon(glow, m, p0, p1, side2, w0, w1, FxDraw.argb(0xEAF2FF, a0), FxDraw.argb(0xEAF2FF, a1));
+				Vec3 p0 = c.add(n.scale(sign * (core + core * 9.0 * t0)));
+				Vec3 p1 = c.add(n.scale(sign * (core + core * 9.0 * t1)));
+				double w0 = core * (0.06 + 0.26 * t0);
+				double w1 = core * (0.06 + 0.26 * t1);
+				double knot0 = 0.65 + 0.35 * Math.sin(t0 * 16 - time * 0.3 * sign);
+				double knot1 = 0.65 + 0.35 * Math.sin(t1 * 16 - time * 0.3 * sign);
+				float a0 = (float) (Math.pow(1 - t0, 1.3) * 0.7 * knot0) * a;
+				float a1 = (float) (Math.pow(1 - t1, 1.3) * 0.7 * knot1) * a;
+				int col0 = grad(0.18 + 0.6 * t0);
+				int col1 = grad(0.18 + 0.6 * t1);
+				ribbon(glow, m, p0, p1, side1, w0, w1, FxDraw.argb(col0, a0), FxDraw.argb(col1, a1));
+				ribbon(glow, m, p0, p1, side2, w0, w1, FxDraw.argb(col0, a0), FxDraw.argb(col1, a1));
 			}
+		}
+
+		// 5. the fright: crackling violet-white lightning leaping out of the horizon (it jumps to new places a few times a second)
+		java.util.Random rnd = new java.util.Random(((long) (time * 0.3)) * 7919L + 13L);
+		for (int k = 0; k < 7; k++) {
+			Vec3 dir = new Vec3(rnd.nextGaussian(), rnd.nextGaussian() * 0.6, rnd.nextGaussian()).normalize();
+			Vec3 perp = dir.cross(axis);
+			perp = perp.lengthSqr() < 1.0E-6 ? right : perp.normalize();
+			double length = 1.2 + rnd.nextDouble() * 2.2;
+			int pieces = 7;
+			Vec3 last = c.add(dir.scale(core * 1.02));
+			for (int i = 1; i <= pieces; i++) {
+				double t = i / (double) pieces;
+				Vec3 jitter = perp.scale((rnd.nextDouble() - 0.5) * core * 0.45 * t).add(dir.cross(perp).scale((rnd.nextDouble() - 0.5) * core * 0.45 * t));
+				Vec3 next = c.add(dir.scale(core * (1.02 + length * t))).add(jitter);
+				double w = core * 0.03 * (1.0 - 0.6 * t);
+				Vec3 sideV = next.subtract(last).cross(axis);
+				sideV = sideV.lengthSqr() < 1.0E-9 ? right : sideV.normalize();
+				float al = (float) (0.85 * (1.0 - t)) * a;
+				ribbon(glow, m, last, next, sideV, w, w * 0.8, FxDraw.argb(0xF0E4FF, al), FxDraw.argb(0xA070FF, al * 0.7F));
+				last = next;
+			}
+		}
+
+		// 6. sparkling motes falling into the hole along the disk: the dust of a dying star
+		for (int i = 0; i < 70; i++) {
+			double base = frac(i * 0.6180339);
+			double rad = core * (1.5 + 7.0 * base);
+			double ang = i * 2.399963 + time * 0.03 / (0.25 + base);
+			double off = Math.sin(i * 12.9 + time * 0.07) * core * 0.18;
+			Vec3 p = c.add(u.scale(Math.cos(ang) * rad)).add(v.scale(Math.sin(ang) * rad)).add(n.scale(off));
+			double twinkle = 0.55 + 0.45 * Math.sin(time * 0.35 + i * 3.1);
+			spark(glow, m, p, right, up, core * (0.02 + 0.045 * frac(i * 0.37)), FxDraw.argb(grad(0.05 + 0.5 * base), (float) (0.9 * twinkle) * a));
 		}
 	}
 }
