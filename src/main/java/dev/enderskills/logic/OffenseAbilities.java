@@ -126,6 +126,12 @@ public final class OffenseAbilities {
 		if (truePercent > 0 || Vfx.skill.startsWith("black_")) {
 			Environment.place((ServerLevel) p.level(), t.blockPosition(), dev.enderskills.registry.ModContent.BLACK_FIRE);
 		}
+		if (Vfx.skill.startsWith("black_")) {
+			// black fire: it keeps burning (30 s by default, refreshed by every hit) and nothing puts it out; the damage per second is the skill's own
+			double total = dot * AbilityManager.power(p) + Math.min(0.25, truePercent) * t.getMaxHealth();
+			DefenseAbilities.blackBurn(p, t, total * 20.0 / Math.max(20.0, ticks));
+			return;
+		}
 		if (truePercent > 0) {
 			AbilityManager.status(t, dev.enderskills.registry.ModEffects.BLACK_FLAME, null, (int) Math.max(20, ticks), 0);
 		}

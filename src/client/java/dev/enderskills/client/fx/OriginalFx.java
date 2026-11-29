@@ -294,8 +294,8 @@ public final class OriginalFx {
 		// Minecraft's own fire texture (the one of your resource pack, an improved-fire pack included), on a fire-block shape; the Black Flame
 		// class uses the same fire tinted dark violet (a custom color of the skill replaces the tint)
 		// the Black Flame class uses the mod's own gray fire texture darkened to black (no violet): the same fire block shape
-		String texture = (black ? "enderskills" : "minecraft") + ":textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
-		int tint = custom != null ? custom : black ? 0x50505A : 0xFFFFFF;
+		String texture = black ? "enderskills:textures/fx/black_flame_" + (R.nextBoolean() ? 1 : 0) + ".png" : "minecraft:textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
+		int tint = custom != null ? custom : 0xFFFFFF; // the black flame texture already is black with white details
 		Sprite s = sprite("id:" + texture, false, x, y, z, vx, vy + 0.012, vz, tint, scale * 0.11F, life);
 		s.roll = 0F;
 		s.block = true;
@@ -607,6 +607,14 @@ public final class OriginalFx {
 			return;
 		}
 		clock++;
+		if (clock % 2 == 0) {
+			for (Entity burning : level.entitiesForRendering()) { // creatures burning with black fire: black flames with white details all over them
+				if (burning instanceof net.minecraft.world.entity.LivingEntity living && living.isAlive() && living.distanceToSqr(mc.gameRenderer.getMainCamera().position()) < 48.0 * 48.0
+						&& living.hasEffect(dev.enderskills.registry.ModEffects.BLACK_FLAME)) {
+					blackBurning(living);
+				}
+			}
+		}
 		for (Iterator<Fx> it = EFFECTS.iterator(); it.hasNext();) {
 			Fx e = it.next();
 			e.age++;
@@ -779,6 +787,19 @@ public final class OriginalFx {
 			return custom;
 		}
 		return new int[] {0xFFF2B8, 0xBDEBFF, 0xFFC8F2, 0xC8FFC0}[Math.floorMod(number - 1, 4)];
+	}
+
+	/** Flames of the black fire on a burning creature: spread over its body, rising, about the size of the creature. */
+	private static void blackBurning(net.minecraft.world.entity.LivingEntity e) {
+		net.minecraft.world.phys.AABB box = e.getBoundingBox();
+		double xs = box.getXsize();
+		double ys = box.getYsize();
+		float scale = (float) (1.0 + 0.9 * Math.max(xs, ys));
+		int count = Math.max(1, Math.min(3, (int) Math.round(xs * ys * 0.8)));
+		for (int i = 0; i < n("black_flame_ball", count); i++) {
+			flame("black_flame_ball", true, box.minX + R.nextDouble() * xs, box.minY + R.nextDouble() * ys * 0.9, box.minZ + R.nextDouble() * box.getZsize(),
+					0, 0.015, 0, scale, 9 + R.nextInt(6));
+		}
 	}
 
 	private static void bolt(Vec3 a, Vec3 b, int col, int life) {

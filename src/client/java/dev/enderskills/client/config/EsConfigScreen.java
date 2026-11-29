@@ -406,7 +406,11 @@ public final class EsConfigScreen {
 				g.option(num("shadow_cast_seconds", def.shadowCastSeconds, 1, 120, () -> c.shadowCastSeconds, v -> c.shadowCastSeconds = v));
 				g.option(num("shadow_cast_power", def.shadowCastPower, 0, 10, () -> c.shadowCastPower, v -> c.shadowCastPower = v));
 			}
-			case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
+			case "black_flame_ball" -> {
+			g.option(num("black_fire_seconds", def.blackFireSeconds, 1, 300, () -> c.blackFireSeconds, v -> c.blackFireSeconds = v));
+			g.option(num("black_fire_damage", def.blackFireDamage, 0, 10, () -> c.blackFireDamage, v -> c.blackFireDamage = v));
+		}
+		case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
 					() -> c.secondRuneRingLevel, v -> c.secondRuneRingLevel = v));
 			case "grasp" -> {
 				g.option(num("grasp_up", def.graspUp, 1, 128, () -> c.graspUp, v -> c.graspUp = v));

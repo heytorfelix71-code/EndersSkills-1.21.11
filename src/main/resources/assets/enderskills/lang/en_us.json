@@ -936,5 +936,9 @@
   "enderskills.config.golem_max_seconds": "Golems: most seconds they last",
   "enderskills.config.golem_max_seconds.desc": "The golems crumble after at most this many seconds (0 = the skill's own duration, 20 to 40 seconds by level).",
   "enderskills.config.sentinel_max_seconds": "Sentinels: most seconds they last",
-  "enderskills.config.sentinel_max_seconds.desc": "The sentinels vanish after at most this many seconds (0 = the skill's own duration, 30 to 120 seconds by level)."
+  "enderskills.config.sentinel_max_seconds.desc": "The sentinels vanish after at most this many seconds (0 = the skill's own duration, 30 to 120 seconds by level).",
+  "enderskills.config.black_fire_seconds": "Black fire: seconds it burns",
+  "enderskills.config.black_fire_seconds.desc": "How long black fire keeps burning a creature (refreshed by every hit). Water, snow, rain and lava do not put it out; only immunity to fire or a Black Flame skill does.",
+  "enderskills.config.black_fire_damage": "Black fire: damage multiplier",
+  "enderskills.config.black_fire_damage.desc": "Damage per second of the black fire, as a multiplier of the skill's own damage over time (1 = the skill's value)."
 }

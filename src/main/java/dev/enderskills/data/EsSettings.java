@@ -274,6 +274,10 @@ public final class EsSettings {
 	// ---- Earth: Animated Stone Golem and Shockwave
 	/** Golems summoned at the top level of the Animated Stone Golem (below the top level: one). */
 	public int golemMaxCount = 4;
+	/** Black Flame: how long the black fire burns a creature (seconds, refreshed by every hit); water, snow, rain and lava do not put it out. */
+	public double blackFireSeconds = 30.0;
+	/** Black Flame: damage of the black fire per second, as a multiplier of the skill's own damage over time. */
+	public double blackFireDamage = 1.0;
 	/** The golems crumble after at most this many seconds (0 = the skill's own duration, 20 to 40 s by level). */
 	public double golemMaxSeconds = 0.0;
 	/** At the top level you choose how many golems to summon (Shift + the skill key); up to this many. */

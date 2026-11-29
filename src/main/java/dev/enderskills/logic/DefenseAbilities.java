@@ -53,6 +53,13 @@ public final class DefenseAbilities {
 	}
 
 	private static final Map<LivingEntity, List<Dot>> DOTS = new WeakHashMap<>();
+	private record Burn(ServerPlayer owner, float perSecond, int until) {
+	}
+
+	/** Creatures burning with black fire: nothing puts it out (water, snow, rain, lava): only immunity, or the time running out. */
+	private static final Map<LivingEntity, Burn> BLACK_BURN = new WeakHashMap<>();
+	private static final String[] BLACK_SKILLS = {"black_flame_ball", "black_scouring_flame", "black_blessing_flame", "black_raging_flame_ball",
+			"black_volley_flame", "black_flare_flame"};
 	private static final Map<Mob, Timed> CHARMED = new WeakHashMap<>();
 	private static final Map<Mob, Timed> DRAINED = new WeakHashMap<>();
 	private static final Map<Mob, Timed> TAUNTED = new WeakHashMap<>();
@@ -265,6 +272,38 @@ public final class DefenseAbilities {
 		}
 		target.igniteForSeconds(Math.max(1, ticks / 20F));
 		dot(owner, target, totalDamage * AbilityManager.power(owner), ticks);
+	}
+
+	/** Immune to black fire: a player with a Black Flame skill, anything under fire immunity (Fire Resistance, the fire skills) or born immune to fire. */
+	public static boolean blackFireImmune(LivingEntity e) {
+		if (e.hasEffect(MobEffects.FIRE_RESISTANCE) || e.fireImmune()) {
+			return true;
+		}
+		Timed immune = FIRE_IMMUNE.get(e);
+		if (immune != null && immune.until() > now) {
+			return true;
+		}
+		if (e instanceof ServerPlayer sp) {
+			for (String skill : BLACK_SKILLS) {
+				if (Progression.data(sp).owns(skill)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Sets the creature on black fire: it burns for the set time (30 s), refreshed by every hit, taking damage every second. */
+	public static void blackBurn(ServerPlayer owner, LivingEntity target, double perSecond) {
+		EsSettings c = EsSettings.get();
+		if (perSecond <= 0 || blackFireImmune(target)) {
+			return;
+		}
+		int ticks = (int) Math.max(20, Math.round(c.blackFireSeconds * 20.0));
+		target.addEffect(new MobEffectInstance(dev.enderskills.registry.ModEffects.BLACK_FLAME, ticks, 0, false, true, true));
+		Burn old = BLACK_BURN.get(target);
+		float dps = (float) (perSecond * Math.max(0.0, c.blackFireDamage));
+		BLACK_BURN.put(target, new Burn(owner, old == null ? dps : Math.max(old.perSecond(), dps), now + ticks));
 	}
 
 	public static void dot(ServerPlayer owner, LivingEntity target, double totalDamage, int ticks) {
@@ -875,6 +914,21 @@ public final class DefenseAbilities {
 		now = tick;
 		// damage over time, once a second
 		if (now % 20 == 0) {
+			for (Iterator<Map.Entry<LivingEntity, Burn>> it = BLACK_BURN.entrySet().iterator(); it.hasNext();) {
+				Map.Entry<LivingEntity, Burn> e = it.next();
+				LivingEntity victim = e.getKey();
+				if (!victim.isAlive() || e.getValue().until() <= now) {
+					it.remove();
+				} else if (blackFireImmune(victim)) {
+					victim.removeEffect(dev.enderskills.registry.ModEffects.BLACK_FLAME);
+					it.remove();
+				} else {
+					AbilityManager.damage(e.getValue().owner(), victim, e.getValue().perSecond());
+					if (!victim.hasEffect(dev.enderskills.registry.ModEffects.BLACK_FLAME)) { // the effect is the look: it stays as long as the fire
+						victim.addEffect(new MobEffectInstance(dev.enderskills.registry.ModEffects.BLACK_FLAME, Math.max(20, e.getValue().until() - now), 0, false, true, true));
+					}
+				}
+			}
 			for (Iterator<Map.Entry<LivingEntity, List<Dot>>> it = DOTS.entrySet().iterator(); it.hasNext();) {
 				Map.Entry<LivingEntity, List<Dot>> e = it.next();
 				e.getValue().removeIf(d -> d.until() < now);
