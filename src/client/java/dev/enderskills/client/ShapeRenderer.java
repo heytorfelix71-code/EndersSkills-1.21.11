@@ -159,7 +159,7 @@ final class ShapeRenderer {
 			float pulse = 0.5F + 0.2F * (float) Math.sin(now * 0.4);
 			cylinder(beam, pose.last().pose(), bx, by - 0.2, bz, bx, by + 2.2, bz, 0.04F, 0.04F, argb(0xC9A0FF, pulse), argb(0xC9A0FF, 0.1F));
 			disc(beam, pose.last().pose(), bx, by + 0.05, bz, 0.2F, 0.7F, (float) (now * 0.15), argb(0x9A4DFF, 0.45F));
-			real(ctx, mc.player, List.of(new double[] {warp.x, warp.y, warp.z, mc.player.yBodyRot}), 0x180830, 0.6F, 0F, cam, partial);
+			real(ctx, mc.player, List.of(new double[] {warp.x, warp.y, warp.z, mc.player.yBodyRot}), cfg.skillColors.getOrDefault("warp", 0x180830), 0.6F, 0F, cam, partial);
 		}
 		for (Entity ent : mc.level.entitiesForRendering()) {
 			if (ent instanceof dev.enderskills.entity.ShadowEntity shadow && mc.level.getEntity(shadow.ownerEntityId()) instanceof AbstractClientPlayer owner) {
@@ -402,8 +402,8 @@ final class ShapeRenderer {
 			spots.add(new double[] {h[0], h[1], h[2], p.yBodyRot});
 			last = h;
 		}
-		// black, fading from the head down to the feet; each copy moves and looks like the player right now
-		real(ctx, p, spots, 0x000000, 0.6F, 0.1F, cam, partial);
+		// black unless the skill has a custom color; fading from the head down to the feet; each copy moves and looks like the player right now
+		real(ctx, p, spots, color < 0 ? 0x000000 : color, 0.6F, 0.1F, cam, partial);
 	}
 
 	/**
@@ -447,7 +447,7 @@ final class ShapeRenderer {
 			double fx2 = -Math.sin(yaw);
 			double fz2 = Math.cos(yaw);
 			List<double[]> spot = List.of(new double[] {at.x + rx * 1.1 - fx2 * 0.3, at.y, at.z + rz * 1.1 - fz2 * 0.3, p.yBodyRot});
-			real(ctx, p, spot, 0x000000, 0.9F, 0F, cam, partial);
+			real(ctx, p, spot, dev.enderskills.data.EsSettings.get().skillColors.getOrDefault("shadow", 0x000000), 0.9F, 0F, cam, partial);
 		}
 		long[] red = fx.get(Shapes.RED);
 		if (red != null && !firstPerson) {

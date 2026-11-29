@@ -190,8 +190,12 @@ public final class EsSettings {
 	public boolean unstablePreload = false;
 	/** Portals show what is on the other side (a small picture traced by the server from the exit, only while someone looks). */
 	public boolean portalWindows = true;
-	/** Dash and Warp need two quick taps of their key (off = one press). */
+	/** Not used any more (see dashTaps); kept so old config files still load. */
 	public boolean dashDoubleTap = true;
+	/** Dash (left Alt) and Warp (right Alt) fire after this many quick presses of their key: 1 to 3. */
+	public int dashTaps = 2;
+	/** How quickly the presses must follow each other, in ticks (20 = one second). */
+	public int dashTapTicks = 8;
 	public double attackSpeedPower = 2.0;
 	/** Damage multiplier of a critical hit (Critical Chance passive). */
 	public double critMultiplier = 2.0;
@@ -600,6 +604,15 @@ public final class EsSettings {
 							read.blackHoleBlocksPerTick = fresh.blackHoleBlocksPerTick;
 							read.balanceVersion = 15;
 						}
+						if (read.balanceVersion < 16) {
+							// 1.32.3: the number of presses of Dash/Warp is a setting (1 to 3); an old "double tap off" means one press
+							if (!read.dashDoubleTap) {
+								read.dashTaps = 1;
+							}
+							read.balanceVersion = 16;
+						}
+						read.dashTaps = Math.max(1, Math.min(3, read.dashTaps));
+						read.dashTapTicks = Math.max(3, Math.min(30, read.dashTapTicks));
 						instance = read;
 					}
 				}

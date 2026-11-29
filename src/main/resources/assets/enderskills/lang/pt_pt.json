@@ -529,7 +529,7 @@
   "enderskills.config.skill_particles": "Partículas",
   "enderskills.config.skill_particles.desc": "Quantidade de partículas desta habilidade (1 = normal, 0 = nenhuma, 2 = o dobro).",
   "enderskills.config.skill_custom_color": "Cor personalizada",
-  "enderskills.config.skill_custom_color.desc": "Ligado: os brilhos, as formas 3D e os rastros desta habilidade usam a cor abaixo.",
+  "enderskills.config.skill_custom_color.desc": "Ligado: os brilhos, as formas 3D e os rastros desta habilidade usam a cor abaixo. Escolher uma cor abaixo já liga isto sozinho. Desligue para voltar às cores originais (por exemplo, as cópias pretas da Investida).",
   "enderskills.config.skill_color": "Cor",
   "enderskills.config.skill_color.desc": "Cor usada quando \"Cor personalizada\" está ligada.",
   "enderskills.config.max_particles": "Máximo de partículas por efeito",
@@ -856,5 +856,9 @@
   "enderskills.party.offline_now": "%s ficou offline.",
   "enderskills.party.you_are_in": "Você está no grupo \"%s\".",
   "enderskills.config.hud_group_label_seconds": "Nome do grupo: segundos na tela",
-  "enderskills.config.hud_group_label_seconds.desc": "Por quantos segundos o nome do grupo (como \"Ataque: Vento\") fica na tela depois que você troca de grupo, antes de sumir. 0 = sempre visível."
+  "enderskills.config.hud_group_label_seconds.desc": "Por quantos segundos o nome do grupo (como \"Ataque: Vento\") fica na tela depois que você troca de grupo, antes de sumir. 0 = sempre visível.",
+  "enderskills.config.dash_taps": "Investida e Distorção: cliques (1 a 3)",
+  "enderskills.config.dash_taps.desc": "Quantos cliques rápidos na tecla disparam a Investida (Alt esquerdo) e a Distorção (Alt direito): 1, 2 (padrão) ou 3.",
+  "enderskills.config.dash_tap_ticks": "Investida e Distorção: tempo entre cliques",
+  "enderskills.config.dash_tap_ticks.desc": "Quão rápido os cliques precisam seguir um ao outro, em ticks (8 = um pouco menos de meio segundo, 20 = um segundo)."
 }

@@ -52,7 +52,7 @@ public final class Shapes {
 
 	/** Trail of see-through copies behind a moving player (Dash, Warp, Teleport, Speed Boost). */
 	public static void afterimage(ServerPlayer p, String skill, int ticks) {
-		send((ServerLevel) p.level(), AFTERIMAGE, p.position(), 0, 0, null, color(skill, 0x9A6BFF), ticks, p.getId());
+		send((ServerLevel) p.level(), AFTERIMAGE, p.position(), 0, 0, null, color(skill, -1), ticks, p.getId()); // -1: no custom color, the client draws the usual black copies
 	}
 
 	/** Effects that stay on a player (ticks 0 = remove): CLONE, RUNES, RED. */

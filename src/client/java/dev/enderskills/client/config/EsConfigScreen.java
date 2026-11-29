@@ -327,10 +327,9 @@ public final class EsConfigScreen {
 					}).controller(TickBoxControllerBuilder::create).build());
 			g.option(Option.<Color>createBuilder().name(t("skill_color")).description(d("skill_color"))
 					.binding(new Color(tab.color), () -> new Color(c.skillColors.getOrDefault(id, tab.color)), v -> {
-						if (c.skillColors.containsKey(id)) {
+							// picking a color is enough: it switches the custom color on by itself (no need to tick the box first)
 							c.skillColors.put(id, v.getRGB() & 0xFFFFFF);
-						}
-					}).controller(ColorControllerBuilder::create).build());
+						}).controller(ColorControllerBuilder::create).build());
 			for (String prop : dev.enderskills.dsl.SkillConfigs.get(id).map.keySet()) {
 				g.option(propOption(c, id, prop, 0));
 				g.option(propOption(c, id, prop, 1));
@@ -350,7 +349,8 @@ public final class EsConfigScreen {
 			case "dash" -> {
 				g.option(num("dash_min", def.dashMinBlocks, 1, 1000, () -> c.dashMinBlocks, v -> c.dashMinBlocks = v));
 				g.option(num("dash_max", def.dashMaxBlocks, 1, 1000, () -> c.dashMaxBlocks, v -> c.dashMaxBlocks = v));
-				g.option(bool("dash_double_tap", def.dashDoubleTap, () -> c.dashDoubleTap, v -> c.dashDoubleTap = v));
+				g.option(integer("dash_taps", def.dashTaps, 1, 3, () -> c.dashTaps, v -> c.dashTaps = v));
+				g.option(integer("dash_tap_ticks", def.dashTapTicks, 3, 30, () -> c.dashTapTicks, v -> c.dashTapTicks = v));
 				g.option(num("dash_step", def.dashStepHeight, 0, 4, () -> c.dashStepHeight, v -> c.dashStepHeight = v));
 			}
 			case "warp" -> {

@@ -215,22 +215,25 @@ public final class ClientAbilities {
 		return i == 0 ? Long.toString(Math.round(v)) : String.format(java.util.Locale.ROOT, "%.1f%s", v, suffix[i]);
 	}
 
-	/** Fires on a double tap of its key (or on every press when double tap is off). */
+	/** Fires after the set number of quick presses of its key (1 = every press), each within "window" ticks of the one before. */
 	private static final class Tap {
 		boolean wasDown;
 		int timer;
+		int count;
 
-		boolean fired(boolean down, boolean doubleTap) {
+		boolean fired(boolean down, int taps, int window) {
 			if (timer > 0) {
 				timer--;
 			}
 			boolean fire = false;
 			if (down && !wasDown) {
-				if (!doubleTap || timer > 0) {
+				count = timer > 0 ? count + 1 : 1; // too slow: the count starts over
+				if (count >= taps) {
+					count = 0;
 					timer = 0;
 					fire = true;
 				} else {
-					timer = 7;
+					timer = window;
 				}
 			}
 			wasDown = down;
@@ -382,8 +385,9 @@ public final class ClientAbilities {
 		}
 
 		// Dash / Warp: double tap the key, with W/A/S/D for the direction
-		boolean doubleTap = dev.enderskills.data.EsSettings.get().dashDoubleTap;
-		if (DASH_TAP.fired(free && dashKey.isDown(), doubleTap) && ready(data, "dash")) {
+		int taps = Math.max(1, Math.min(3, dev.enderskills.data.EsSettings.get().dashTaps));
+		int window = Math.max(3, Math.min(30, dev.enderskills.data.EsSettings.get().dashTapTicks));
+		if (DASH_TAP.fired(free && dashKey.isDown(), taps, window) && ready(data, "dash")) {
 			// Dash (left Alt): a fast run in the direction you are moving, to get out of danger
 			Vec3 dir = moveDirection(client, player);
 			dashTicks = 5;
@@ -391,8 +395,8 @@ public final class ClientAbilities {
 			COOLDOWNS.put("dash", (int) value(data, "dash", "COOLDOWN"));
 			send("dash", dir.x, dir.z);
 		}
-		// Warp (right Alt, double tap): a few blocks straight ahead onto the ground, through walls (the server does it)
-		if (WARP_TAP.fired(free && warpKey.isDown(), doubleTap) && ready(data, "warp")) {
+		// Warp (right Alt, quick taps): a few blocks straight ahead onto the ground, through walls (the server does it)
+		if (WARP_TAP.fired(free && warpKey.isDown(), taps, window) && ready(data, "warp")) {
 			COOLDOWNS.put("warp", 5);
 			send("warp", 0, 0);
 		}

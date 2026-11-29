@@ -529,7 +529,7 @@
   "enderskills.config.skill_particles": "Particles",
   "enderskills.config.skill_particles.desc": "Amount of particles of this skill (1 = normal, 0 = none, 2 = double).",
   "enderskills.config.skill_custom_color": "Custom color",
-  "enderskills.config.skill_custom_color.desc": "On: the glows, 3D shapes and trails of this skill use the color below.",
+  "enderskills.config.skill_custom_color.desc": "Ticked: the glows, 3D shapes and trails of this skill use the color below. Picking a color below also switches this on by itself. Untick it to go back to the original colors (for example the black copies of Dash).",
   "enderskills.config.skill_color": "Color",
   "enderskills.config.skill_color.desc": "Color used when \"Custom color\" is on.",
   "enderskills.config.max_particles": "Max particles per effect",
@@ -856,5 +856,9 @@
   "enderskills.party.offline_now": "%s went offline.",
   "enderskills.party.you_are_in": "You are in the party \"%s\".",
   "enderskills.config.hud_group_label_seconds": "Group name: seconds shown",
-  "enderskills.config.hud_group_label_seconds.desc": "How long the group name (like \"Offense: Wind\") stays on screen after you switch group, before it fades out. 0 = always shown."
+  "enderskills.config.hud_group_label_seconds.desc": "How long the group name (like \"Offense: Wind\") stays on screen after you switch group, before it fades out. 0 = always shown.",
+  "enderskills.config.dash_taps": "Dash and Warp: presses (1 to 3)",
+  "enderskills.config.dash_taps.desc": "How many quick presses of the key fire Dash (left Alt) and Warp (right Alt): 1, 2 (default) or 3.",
+  "enderskills.config.dash_tap_ticks": "Dash and Warp: time between presses",
+  "enderskills.config.dash_tap_ticks.desc": "How quickly the presses must follow each other, in ticks (8 = a little under half a second, 20 = one second)."
 }
