@@ -860,5 +860,9 @@
   "enderskills.config.dash_taps": "Investida e Distorção: cliques (1 a 3)",
   "enderskills.config.dash_taps.desc": "Quantos cliques rápidos na tecla disparam a Investida (Alt esquerdo) e a Distorção (Alt direito): 1, 2 (padrão) ou 3.",
   "enderskills.config.dash_tap_ticks": "Investida e Distorção: tempo entre cliques",
-  "enderskills.config.dash_tap_ticks.desc": "Quão rápido os cliques precisam seguir um ao outro, em ticks (8 = um pouco menos de meio segundo, 20 = um segundo)."
+  "enderskills.config.dash_tap_ticks.desc": "Quão rápido os cliques precisam seguir um ao outro, em ticks (8 = um pouco menos de meio segundo, 20 = um segundo).",
+  "enderskills.config.final_flash_size": "Clarão Final: largura do raio (x)",
+  "enderskills.config.final_flash_size.desc": "Quão largo é o raio do Clarão Final, como multiplicador do tamanho antigo (1 = tamanho antigo, 1,4 = padrão).",
+  "enderskills.config.final_flash_power": "Clarão Final: dano (x)",
+  "enderskills.config.final_flash_power.desc": "Multiplicador do dano do Clarão Final (1 = dano antigo, 2,5 = padrão)."
 }

@@ -458,6 +458,10 @@ public final class EsConfigScreen {
 				g.option(num("fog_see_distance", def.fogSeeDistance, 0.5, 32, () -> c.fogSeeDistance, v -> c.fogSeeDistance = v));
 				g.option(num("fog_view_distance", def.fogViewDistance, 2, 64, () -> c.fogViewDistance, v -> c.fogViewDistance = v));
 			}
+			case "final_flash" -> {
+				g.option(num("final_flash_size", def.finalFlashSize, 0.3, 5, () -> c.finalFlashSize, v -> c.finalFlashSize = v));
+				g.option(num("final_flash_power", def.finalFlashPower, 0.1, 20, () -> c.finalFlashPower, v -> c.finalFlashPower = v));
+			}
 			case "heal_other" -> g.option(num("heal_all_radius", def.healAllRadius, 1, 64, () -> c.healAllRadius, v -> c.healAllRadius = v));
 			case "teleport" -> {
 				g.option(num("teleport_range_start", def.teleportRangeStart, 1, 30_000_000, () -> c.teleportRangeStart, v -> c.teleportRangeStart = v));

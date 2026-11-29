@@ -463,6 +463,10 @@ public final class EsSettings {
 	public boolean hudShowSpecial = false;
 	/** Name of the current ability group above the hearts, food and XP bar. */
 	public boolean hudGroupLabel = true;
+	/** Final Flash: how wide the beam is, as a multiplier of the skill's SIZE (1 = the old size). */
+	public double finalFlashSize = 1.4;
+	/** Final Flash: damage multiplier (1 = the old damage). */
+	public double finalFlashPower = 2.5;
 	/** The group name ("Offense: Wind") shows for this many seconds after you switch group, then fades out (0 = always shown). */
 	public int hudGroupLabelSeconds = 4;
 

@@ -929,21 +929,25 @@ public final class OffenseAbilities {
 					level.sendParticles(ParticleTypes.END_ROD, eye.x, eye.y, eye.z, 4, 0.3, 0.3, 0.3, 0.02);
 				});
 				sound(level, p.position(), SoundEvents.BEACON_POWER_SELECT, 1.0F, 0.6F);
+				dev.enderskills.data.EsSettings flashCfg = dev.enderskills.data.EsSettings.get();
+				double flashSize = Math.max(0.3, flashCfg.finalFlashSize);
+				double flashPower = Math.max(0.1, flashCfg.finalFlashPower);
 				later(delay, () -> {
 					sound(level, p.position(), SoundEvents.BEACON_ACTIVATE, 1.5F, 1.8F);
 					// the beam is constant: the clients draw it every frame from the caster's aim (no particle shots any more); the damage
 					// is every 5 ticks. The simple 3D look (not the original one) is refreshed every 2 ticks so it never blinks.
 					channel(p, (int) v(p, skill, "DURATION"), 1, () -> {
 						if ((now & 1) == 0) {
-							Shapes.send(level, Shapes.BEAM_LINE, p.getEyePosition().add(0, -0.2, 0), v(p, skill, "SIZE") / 3, v(p, skill, "RANGE"),
-									Aim.look(p), Shapes.color(skill, 0xFFF6C8), 5, -1);
+							// the caster's id: the clients draw this beam from the caster's aim every frame (it follows where you look)
+							Shapes.send(level, Shapes.BEAM_LINE, p.getEyePosition().add(0, -0.2, 0), v(p, skill, "SIZE") / 3 * flashSize, v(p, skill, "RANGE"),
+									Aim.look(p), Shapes.color(skill, 0xFFF6C8), 5, p.getId());
 						}
 						if (now % 5 != 0) {
 							return;
 						}
 						for (LivingEntity e : beam(p, p.getEyePosition(), Aim.look(p), v(p, skill, "RANGE"),
-								v(p, skill, "SIZE") / 2, 99, ParticleTypes.END_ROD, false)) {
-							hit(p, e, v(p, skill, "DOT") / 4, 0);
+								v(p, skill, "SIZE") / 2 * flashSize, 99, ParticleTypes.END_ROD, false)) {
+							hit(p, e, v(p, skill, "DOT") / 4 * flashPower, 0);
 							glow(p, e);
 						}
 					});

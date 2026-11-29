@@ -951,7 +951,7 @@ public final class OriginalFx {
 					// Final Flash is on from the moment it is used: a thin, growing beam while it charges (the server sends the charge
 					// ticks in id), then the full beam; it follows your aim every frame and never blinks
 					double charge = flash && e.id > 0 ? Math.min(1.0, (e.age + partial) / e.id) : 1.0;
-					double w = (flash ? 0.9 : 0.45) * (0.12 + 0.88 * charge * charge);
+					double w = (flash ? 0.9 * Math.max(0.3, EsSettings.get().finalFlashSize) : 0.45) * (0.12 + 0.88 * charge * charge);
 					Vec3[] p = new Vec3[8];
 					double[] rad = new double[8];
 					for (int i = 0; i < 8; i++) {
@@ -960,6 +960,13 @@ public final class OriginalFx {
 						rad[i] = w * (i == 0 ? 0.4 : 1.0) * (1 + 0.08 * Math.sin(time * 0.8 + i));
 					}
 					FxDraw.tube(buffers.getBuffer(FxDraw.universeWhite()), m, p, rad, FxDraw.argb(0xFFFFFF, f), 14);
+					if (flash) { // a wide soft glow around the beam: it looks stronger
+						double[] halo = new double[8];
+						for (int i = 0; i < 8; i++) {
+							halo[i] = rad[i] * 1.7;
+						}
+						FxDraw.tube(buffers.getBuffer(FxDraw.additive("glowing")), m, p, halo, FxDraw.argb(color(e.skill, 0xFFF6C8), 0.3F * f), 14);
+					}
 					if (flash) {
 						VertexConsumer glow = buffers.getBuffer(FxDraw.additive("fire_spirit_"));
 						Vec3 hand = eye.add(look.scale(0.8)).subtract(cam);

@@ -37,7 +37,7 @@ import dev.enderskills.network.EsNetwork;
 
 /** Draws the 3D ability effects (glowing additive shapes) and the player trails / vibration copies. */
 final class ShapeRenderer {
-	private record Shape(int kind, Vec3 pos, float r, float h, Vec3 dir, int color, long start, int ticks) {
+	private record Shape(int kind, Vec3 pos, float r, float h, Vec3 dir, int color, long start, int ticks, int entity) {
 	}
 
 	private static final List<Shape> SHAPES = new ArrayList<>();
@@ -84,7 +84,7 @@ final class ShapeRenderer {
 		}
 		if (SHAPES.size() < 64) {
 			SHAPES.add(new Shape(p.kind(), new Vec3(p.x(), p.y(), p.z()), p.radius(), p.height(),
-					new Vec3(p.dx(), p.dy(), p.dz()), p.color(), now, Math.max(1, p.ticks())));
+					new Vec3(p.dx(), p.dy(), p.dz()), p.color(), now, Math.max(1, p.ticks()), p.entity()));
 		}
 	}
 
@@ -135,6 +135,7 @@ final class ShapeRenderer {
 		}
 		EsSettings cfg = EsSettings.get();
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+		livePartial = partial;
 		double now = mc.level.getGameTime() + partial;
 		Vec3 cam = mc.gameRenderer.getMainCamera().position();
 		PoseStack pose = new PoseStack();
@@ -191,6 +192,9 @@ final class ShapeRenderer {
 		return ((int) (Math.max(0, Math.min(1, alpha)) * 255) << 24) | (rgb & 0xFFFFFF);
 	}
 
+	/** Partial tick of the frame being drawn (for the shapes that follow a player's aim). */
+	private static float livePartial;
+
 	private static void drawShape(VertexConsumer glow, MultiBufferSource buffers, Matrix4f m, Shape s, Vec3 cam, double now, float life, float fade) {
 		double x = s.pos().x - cam.x;
 		double y = s.pos().y - cam.y;
@@ -205,12 +209,25 @@ final class ShapeRenderer {
 			}
 			case Shapes.BEAM_LINE -> {
 				Vec3 d = s.dir().normalize();
-				double ex = x + d.x * s.h();
-				double ey = y + d.y * s.h();
-				double ez = z + d.z * s.h();
+				double bx = x;
+				double by = y;
+				double bz = z;
+				Minecraft mcLive = Minecraft.getInstance();
+				if (s.entity() >= 0 && mcLive.level != null && mcLive.level.getEntity(s.entity()) instanceof net.minecraft.world.entity.player.Player owner) {
+					// Final Flash: the beam starts at the caster's eyes and follows the caster's aim in every frame, not only when the server refreshes it
+					Vec3 eye = owner.getEyePosition(livePartial).add(0, -0.2, 0).subtract(cam);
+					bx = eye.x;
+					by = eye.y;
+					bz = eye.z;
+					d = CrosshairAim.look(owner, livePartial).normalize();
+				}
+				double ex = bx + d.x * s.h();
+				double ey = by + d.y * s.h();
+				double ez = bz + d.z * s.h();
 				float w = s.r() * (1F + 0.15F * (float) Math.sin(now * 1.3));
-				cylinder(glow, m, x, y, z, ex, ey, ez, w, w, argb(c, 0.5F * fade), argb(c, 0.25F * fade));
-				cylinder(glow, m, x, y, z, ex, ey, ez, w * 0.35F, w * 0.35F, argb(0xFFFFFF, 0.85F * fade), argb(0xFFFFFF, 0.5F * fade));
+				cylinder(glow, m, bx, by, bz, ex, ey, ez, w * 1.5F, w * 1.5F, argb(c, 0.22F * fade), argb(c, 0.1F * fade));
+				cylinder(glow, m, bx, by, bz, ex, ey, ez, w, w, argb(c, 0.5F * fade), argb(c, 0.25F * fade));
+				cylinder(glow, m, bx, by, bz, ex, ey, ez, w * 0.35F, w * 0.35F, argb(0xFFFFFF, 0.85F * fade), argb(0xFFFFFF, 0.5F * fade));
 			}
 			case Shapes.SPHERE -> {
 				float r = s.r() * (0.4F + life * 0.8F);

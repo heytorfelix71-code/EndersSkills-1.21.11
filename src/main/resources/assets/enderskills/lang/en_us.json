@@ -860,5 +860,9 @@
   "enderskills.config.dash_taps": "Dash and Warp: presses (1 to 3)",
   "enderskills.config.dash_taps.desc": "How many quick presses of the key fire Dash (left Alt) and Warp (right Alt): 1, 2 (default) or 3.",
   "enderskills.config.dash_tap_ticks": "Dash and Warp: time between presses",
-  "enderskills.config.dash_tap_ticks.desc": "How quickly the presses must follow each other, in ticks (8 = a little under half a second, 20 = one second)."
+  "enderskills.config.dash_tap_ticks.desc": "How quickly the presses must follow each other, in ticks (8 = a little under half a second, 20 = one second).",
+  "enderskills.config.final_flash_size": "Final Flash: beam width (x)",
+  "enderskills.config.final_flash_size.desc": "How wide the Final Flash beam is, as a multiplier of the old size (1 = old size, 1.4 = default).",
+  "enderskills.config.final_flash_power": "Final Flash: damage (x)",
+  "enderskills.config.final_flash_power.desc": "Damage multiplier of the Final Flash (1 = old damage, 2.5 = default)."
 }
