@@ -702,6 +702,23 @@ public final class OffenseAbilities {
 					any = true;
 				}
 				burst(level, at, ParticleTypes.GUST, 6, v(p, skill, "SIZE") / 2);
+				// a column of air that rises for about a second and a half: streaks of cloud and ash going up, thicker at the base
+				double ur = Math.max(0.8, v(p, skill, "SIZE") / 2);
+				double uh = Math.max(5.0, v(p, skill, "FORCE") * 0.5 + 4.0);
+				channel(p, 30, 1, () -> {
+					for (int i = 0; i < 7; i++) {
+						double a = level.getRandom().nextDouble() * Math.PI * 2;
+						double d = Math.sqrt(level.getRandom().nextDouble()) * ur;
+						double y = level.getRandom().nextDouble() * uh * 0.35;
+						level.sendParticles(ParticleTypes.CLOUD, at.x + Math.cos(a) * d, at.y + 0.1 + y, at.z + Math.sin(a) * d, 0,
+								0.0, 0.35 + level.getRandom().nextDouble() * 0.35, 0.0, 1.0);
+					}
+					for (int i = 0; i < 3; i++) {
+						double a = level.getRandom().nextDouble() * Math.PI * 2;
+						level.sendParticles(ParticleTypes.WHITE_ASH, at.x + Math.cos(a) * ur, at.y + 0.2, at.z + Math.sin(a) * ur, 0, 0.0, 0.5, 0.0, 1.0);
+					}
+					level.sendParticles(ParticleTypes.GUST, at.x, at.y + 0.5 + level.getRandom().nextDouble() * 2.0, at.z, 1, ur * 0.4, 0.2, ur * 0.4, 0.0);
+				});
 				sound(level, at, SoundEvents.BREEZE_JUMP, 1.0F, 0.8F);
 				return any || true;
 			}

@@ -6,7 +6,8 @@
     "LivingEntityMixin",
     "PlayerMixin",
     "ServerLevelMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "MobMixin"
   ],
   "injectors": {
     "defaultRequire": 1

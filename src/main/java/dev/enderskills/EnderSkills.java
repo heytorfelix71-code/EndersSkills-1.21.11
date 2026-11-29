@@ -50,9 +50,13 @@ public final class EnderSkills implements ModInitializer {
 		EsNetwork.init();
 
 		ServerPlayerEvents.JOIN.register(AttributeEffects::apply);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.enderskills.logic.Parties.onJoin(handler.getPlayer()));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.enderskills.logic.Parties::start);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.enderskills.logic.Parties.stop());
 		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> AttributeEffects.apply(newPlayer));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			Progression.forget(handler.getPlayer());
+			dev.enderskills.logic.Parties.onLeave(handler.getPlayer());
 			dev.enderskills.logic.AbilityManager.forget(handler.getPlayer());
 		});
 		// Black Hole blocks that flew in the hole while their chunk got unloaded (you went far away) come back from the save floating
@@ -100,8 +104,10 @@ public final class EnderSkills implements ModInitializer {
 		BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.UNDERGROUND_ORES,
 				ResourceKey.create(Registries.PLACED_FEATURE, id("ender_ore")));
 
-		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-				dev.enderskills.command.EsCommands.register(dispatcher));
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+			dev.enderskills.command.EsCommands.register(dispatcher);
+			dev.enderskills.command.PartyCommands.register(dispatcher);
+		});
 		LOGGER.info("Ender Skills loaded");
 	}
 }

@@ -58,7 +58,6 @@ public final class AbilityManager {
 	}
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
-	private static final Map<Mob, Integer> FOGGED = new WeakHashMap<>();
 	/** Players that were already told what their passives do (tick when to tell them). */
 	private static final Map<UUID, Integer> REPORT_AT = new HashMap<>();
 	private static int now;
@@ -222,16 +221,6 @@ public final class AbilityManager {
 		DefenseAbilities.tick(now);
 		EarthStructures.tick(now);
 		OffenseAbilities.tick(now);
-		if (now % 5 == 0) {
-			for (Iterator<Map.Entry<Mob, Integer>> it = FOGGED.entrySet().iterator(); it.hasNext();) {
-				Map.Entry<Mob, Integer> e = it.next();
-				if (e.getValue() <= now || !e.getKey().isAlive()) {
-					it.remove();
-				} else {
-					e.getKey().setTarget(null);
-				}
-			}
-		}
 		for (ServerPlayer player : srv.getPlayerList().getPlayers()) {
 			State s = state(player);
 			if (active(s, "invisibility") && EsSettings.get().invisibilityMobsForget) {
@@ -252,6 +241,9 @@ public final class AbilityManager {
 			}
 			if (now % 5 == 0 && active(s, "fog")) {
 				fogPulse(player, now % 10 == 0);
+			}
+			if (now % 2 == 0 && active(s, "fog")) {
+				fogHide(player);
 			}
 			if (now % 100 == 0) {
 				AttributeEffects.apply(player); // after joining, reloads and config changes too
@@ -409,7 +401,12 @@ public final class AbilityManager {
 		// short-lived smoke only, every 10 ticks, and never more than 30 spots.
 		if (visuals) {
 			Vfx.loud(() -> {
-				int spots = Math.max(3, Math.min(30, Vfx.n((int) (r * r * 0.35))));
+				// a thick mist right around you (eye level), so the view is really short in the fog
+				for (int i = 0; i < 10; i++) {
+					level.sendParticles(ParticleTypes.CLOUD, c.x + (level.getRandom().nextDouble() - 0.5) * 5.0, c.y + 0.6 + level.getRandom().nextDouble() * 1.8,
+							c.z + (level.getRandom().nextDouble() - 0.5) * 5.0, 2, 0.5, 0.3, 0.5, 0.0);
+				}
+				int spots = Math.max(3, Math.min(45, Vfx.n((int) (r * r * 0.5))));
 				for (int i = 0; i < spots; i++) {
 					double a = level.getRandom().nextDouble() * Math.PI * 2;
 					double d = Math.sqrt(level.getRandom().nextDouble()) * r;
@@ -426,9 +423,30 @@ public final class AbilityManager {
 		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(r),
 				x -> x != player && x.isAlive() && !x.isSpectator() && x.distanceToSqr(player) <= r * r && !DefenseAbilities.isAlly(player, x))) {
 			status(e, null, MobEffects.BLINDNESS, 60, 0);
-			if (e instanceof Mob mob) {
-				mob.setTarget(null);
-				FOGGED.put(mob, now + 40);
+		}
+	}
+
+	/** Fog: a mob sees the caster only within the "see distance" (3 blocks) and only when it is facing the caster. */
+	private static boolean fogSees(Mob mob, ServerPlayer player) {
+		double see = Math.max(0.5, EsSettings.get().fogSeeDistance);
+		Vec3 to = player.getEyePosition().subtract(mob.getEyePosition());
+		double d = to.length();
+		if (d > see) {
+			return false;
+		}
+		return d < 0.3 || mob.getViewVector(1.0F).dot(to.scale(1.0 / d)) > 0.0;
+	}
+
+	/** Mixin hook (Mob.setTarget): inside the Fog a mob that doesn't see the caster can't pick the caster as a target. */
+	public static boolean fogHides(Mob mob, LivingEntity target) {
+		return target instanceof ServerPlayer p && isActive(p, "fog") && !fogSees(mob, p);
+	}
+
+	/** Fog: every mob around that doesn't see the caster forgets them, even one that was just hit by them. */
+	private static void fogHide(ServerPlayer player) {
+		for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), Mob::isAlive)) {
+			if (!fogSees(mob, player)) {
+				forget(mob, player);
 			}
 		}
 	}
@@ -1100,24 +1118,30 @@ public final class AbilityManager {
 	private static void unseen(ServerPlayer player) {
 		ServerLevel level = (ServerLevel) player.level();
 		for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48), Mob::isAlive)) {
-			if (mob.getTarget() == player) {
-				mob.setTarget(null);
-			}
-			if (mob.getLastHurtByMob() == player) {
-				mob.setLastHurtByMob(null);
-			}
-			if (mob instanceof net.minecraft.world.entity.NeutralMob neutral && neutral.isAngryAt(player, level)) {
-				neutral.stopBeingAngry();
-			}
-			var brain = mob.getBrain();
-			if (brain.hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)
-					&& brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET).orElse(null) == player) {
-				brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
-			}
-			if (brain.hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT)
-					&& player.getUUID().equals(brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT).orElse(null))) {
-				brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT);
-			}
+			forget(mob, player);
+		}
+	}
+
+	/** One mob forgets the player: its target, its grudge and its anger (brain and goal based mobs alike). */
+	private static void forget(Mob mob, ServerPlayer player) {
+		ServerLevel level = (ServerLevel) player.level();
+		if (mob.getTarget() == player) {
+			mob.setTarget(null);
+		}
+		if (mob.getLastHurtByMob() == player) {
+			mob.setLastHurtByMob(null);
+		}
+		if (mob instanceof net.minecraft.world.entity.NeutralMob neutral && neutral.isAngryAt(player, level)) {
+			neutral.stopBeingAngry();
+		}
+		var brain = mob.getBrain();
+		if (brain.hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)
+				&& brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET).orElse(null) == player) {
+			brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+		}
+		if (brain.hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT)
+				&& player.getUUID().equals(brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT).orElse(null))) {
+			brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT);
 		}
 	}
 

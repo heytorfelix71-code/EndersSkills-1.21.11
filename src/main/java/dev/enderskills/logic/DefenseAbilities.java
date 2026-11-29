@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import dev.enderskills.data.EsSettings;
 import dev.enderskills.registry.ModContent;
 
 /** The Defense class: Light, Earth, Electric and Fire trees. */
@@ -52,6 +53,7 @@ public final class DefenseAbilities {
 
 	private static final Map<LivingEntity, List<Dot>> DOTS = new WeakHashMap<>();
 	private static final Map<Mob, Timed> CHARMED = new WeakHashMap<>();
+	private static final Map<Mob, Timed> DRAINED = new WeakHashMap<>();
 	private static final Map<Mob, Timed> TAUNTED = new WeakHashMap<>();
 	private static final Map<LivingEntity, Timed> INVINCIBLE = new WeakHashMap<>();
 	private static final Map<LivingEntity, Timed> FIRE_IMMUNE = new WeakHashMap<>();
@@ -71,8 +73,69 @@ public final class DefenseAbilities {
 
 	/** Players (and their tamed pets) are on the same side; everything else is an enemy. */
 	public static boolean isAlly(ServerPlayer caster, Entity e) {
-		return e == caster || e instanceof Player || (e instanceof OwnableEntity o && o.getOwner() == caster)
-				|| (e instanceof IronGolem g && GOLEMS.stream().anyMatch(x -> x.golem() == g));
+		if (e == caster) {
+			return true;
+		}
+		if (e instanceof Player) {
+			return !EsSettings.get().partyOnlyAllies || Parties.same(caster, e);
+		}
+		if (e instanceof OwnableEntity o) {
+			Entity owner = o.getOwner();
+			if (owner == caster || (owner instanceof Player && isAlly(caster, owner))) {
+				return true;
+			}
+		}
+		return e instanceof IronGolem g && GOLEMS.stream().anyMatch(x -> x.golem() == g);
+	}
+
+	/** True at the last level of an ability (the level where the area versions of the Light skills start). */
+	private static boolean top(ServerPlayer p, String skill) {
+		return Progression.data(p).level(skill) >= Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)));
+	}
+
+	/**
+	 * The creature the player aims at: the one under the crosshair or, when the aim is a little off, the one nearest to the line of sight
+	 * (within about 20 degrees). Only the ones the filter accepts.
+	 */
+	private static LivingEntity aimed(ServerPlayer p, double range, java.util.function.Predicate<LivingEntity> ok) {
+		LivingEntity direct = AbilityManager.lookTarget(p, range);
+		if (direct != null && ok.test(direct)) {
+			return direct;
+		}
+		Vec3 eye = p.getEyePosition();
+		Vec3 look = Aim.look(p);
+		LivingEntity best = null;
+		double bestDot = 0.93;
+		for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range),
+				x -> x != p && x.isAlive() && !x.isSpectator() && ok.test(x))) {
+			Vec3 to = e.getEyePosition().subtract(eye);
+			double d = to.length();
+			if (d < 0.5 || d > range) {
+				continue;
+			}
+			double dot = to.scale(1.0 / d).dot(look);
+			if (dot > bestDot && p.hasLineOfSight(e)) {
+				bestDot = dot;
+				best = e;
+			}
+		}
+		return best;
+	}
+
+	private static void say(ServerPlayer p, String key, Object... args) {
+		p.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.defense." + key, args), true);
+	}
+
+	/**
+	 * Mixin hook (Mob.setTarget): a charmed mob can't pick its charmer's side as a target, and a drained one can't pick anybody.
+	 */
+	public static boolean blocksTarget(Mob mob, LivingEntity target) {
+		Timed d = DRAINED.get(mob);
+		if (d != null && d.until() > now) {
+			return true;
+		}
+		Timed c = CHARMED.get(mob);
+		return c != null && c.until() > now && isAlly(c.owner(), target);
 	}
 
 	/**
@@ -155,13 +218,39 @@ public final class DefenseAbilities {
 		switch (skill) {
 			// ---------------- Light
 			case "charm" -> {
-				LivingEntity t = AbilityManager.lookTarget(p, v(p, skill, "RANGE"));
-				if (!(t instanceof Mob mob) || isAlly(p, t)) {
+				// one mob in sight: it stops fighting you and fights your enemies for you. At the top level every enemy around
+				// (the whole range) is confused: they ignore you and attack each other.
+				boolean all = top(p, skill);
+				int until = now + (int) v(p, skill, "DURATION");
+				List<Mob> picked = new ArrayList<>();
+				if (all) {
+					for (LivingEntity e : around(p, pos, v(p, skill, "RANGE"), false)) {
+						if (e instanceof Mob m) {
+							picked.add(m);
+						}
+					}
+				}
+				if (picked.isEmpty()) {
+					LivingEntity t = aimed(p, v(p, skill, "RANGE"), x -> x instanceof Mob && !isAlly(p, x));
+					if (t instanceof Mob m) {
+						picked.add(m);
+					}
+				}
+				if (picked.isEmpty()) {
+					say(p, "no_target");
 					return false;
 				}
-				CHARMED.put(mob, new Timed(p, now + (int) v(p, skill, "DURATION"), 0));
-				mob.setTarget(null);
-				fx(level, mob.position(), ParticleTypes.HEART, 8, 0.4, SoundEvents.ALLAY_AMBIENT_WITH_ITEM, 1.2F);
+				for (Mob mob : picked) {
+					CHARMED.put(mob, new Timed(p, until, all ? 1 : 0));
+					mob.setTarget(null);
+					if (mob.getLastHurtByMob() == p) {
+						mob.setLastHurtByMob(null);
+					}
+					fx(level, mob.position(), ParticleTypes.HEART, 8, 0.4, null, 1);
+				}
+				Vfx.ring(level, pos, all ? Math.min(6.0, v(p, skill, "RANGE")) : 1.6, ParticleTypes.HEART, all ? 40 : 20);
+				level.playSound(null, p.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITH_ITEM, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.9F, 1.2F);
+				say(p, all ? "confused" : "charmed", picked.size());
 			}
 			case "heal_aura" -> {
 				for (LivingEntity e : around(p, pos, v(p, skill, "RANGE"), true)) {
@@ -177,12 +266,35 @@ public final class DefenseAbilities {
 				fx(level, target.position(), ParticleTypes.ENCHANT, 30, 0.4, SoundEvents.BEACON_POWER_SELECT, 1.4F);
 			}
 			case "heal_other" -> {
-				LivingEntity t = AbilityManager.lookTarget(p, v(p, skill, "RANGE"));
-				if (t == null || t == p || !isAlly(p, t)) {
+				// one ally in sight (a little off the crosshair is fine); at the top level also every ally within the radius around you
+				boolean all = top(p, skill);
+				double radius = Math.max(1.0, EsSettings.get().healAllRadius);
+				java.util.Set<LivingEntity> healed = new java.util.LinkedHashSet<>();
+				LivingEntity t = aimed(p, v(p, skill, "RANGE"), x -> x != p && isAlly(p, x));
+				if (t != null) {
+					healed.add(t);
+				}
+				if (all) {
+					for (LivingEntity e : around(p, pos, radius, true)) {
+						if (e != p) {
+							healed.add(e);
+						}
+					}
+				}
+				if (healed.isEmpty() && !all) {
+					say(p, "no_ally");
 					return false;
 				}
-				heal(t, v(p, skill, "HEAL") * power);
-				fx(level, t.position(), ParticleTypes.HEART, 8, 0.4, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F);
+				for (LivingEntity e : healed) {
+					heal(e, v(p, skill, "HEAL") * power);
+					fx(level, e.position(), ParticleTypes.HEART, 8, 0.4, null, 1);
+				}
+				if (all) {
+					Vfx.ring(level, pos, Math.min(radius, 10.0), ParticleTypes.HAPPY_VILLAGER, 40);
+					Vfx.shockwave(level, pos, Math.min(radius, 10.0), ParticleTypes.HEART);
+				}
+				level.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.9F, 1.6F);
+				say(p, "healed", healed.size());
 			}
 			case "heal_self" -> {
 				heal(p, v(p, skill, "HEAL") * power);
@@ -271,18 +383,29 @@ public final class DefenseAbilities {
 				return any;
 			}
 			case "power_drain" -> {
+				// everything around is drained: it can't move, hits for almost nothing and picks no target while it lasts; you get energy.
+				// It is always "used" (the wave shows, the cooldown starts), even when nothing was in range.
 				int stun = (int) v(p, skill, "STUN");
+				double range = v(p, skill, "RANGE");
 				double gained = 0;
-				for (LivingEntity e : around(p, pos, v(p, skill, "RANGE"), false)) {
+				int n = 0;
+				for (LivingEntity e : around(p, pos, range, false)) {
 					AbilityManager.stun(e, stun);
+					if (e instanceof Mob mob) {
+						DRAINED.put(mob, new Timed(p, now + stun, 0));
+						mob.setTarget(null);
+					}
 					gained += v(p, skill, "POWER");
+					n++;
 					fx(level, e.position(), ParticleTypes.ELECTRIC_SPARK, 15, 0.3, null, 1);
+					line(level, e.getEyePosition(), p.getEyePosition().add(0, -0.3, 0), ParticleTypes.ELECTRIC_SPARK);
 				}
-				if (gained <= 0) {
-					return false;
+				Vfx.ring(level, pos, Math.min(range, 12.0), ParticleTypes.ELECTRIC_SPARK, 48);
+				fx(level, pos, ParticleTypes.ELECTRIC_SPARK, 30, Math.min(range, 12.0) / 2, SoundEvents.BEACON_POWER_SELECT, 0.6F);
+				if (gained > 0) {
+					AbilityManager.addEndurance(p, gained);
 				}
-				AbilityManager.addEndurance(p, gained);
-				level.playSound(null, p.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.8F, 0.6F);
+				say(p, "drained", n, (int) gained);
 			}
 			case "energize" -> {
 				LivingEntity t = AbilityManager.lookTarget(p, v(p, skill, "RANGE"));
@@ -342,6 +465,37 @@ public final class DefenseAbilities {
 	}
 
 	private static final Map<LivingEntity, Timed> HEALS = new WeakHashMap<>();
+
+	/**
+	 * A charmed mob fights for the caster: it keeps its target while that target is an enemy, otherwise it picks the nearest enemy monster
+	 * around (confused ones, from the top level, also go for each other) and, with nobody to fight, a single charmed mob stays close to you.
+	 */
+	private static void charmStep(Mob mob, Timed t) {
+		ServerPlayer owner = t.owner();
+		boolean confused = t.value() > 0;
+		LivingEntity cur = mob.getTarget();
+		if (cur == null || !cur.isAlive() || isAlly(owner, cur) || (!confused && CHARMED.containsKey(cur))) {
+			LivingEntity next = null;
+			double best = 16.0 * 16.0;
+			for (Mob o : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(16.0),
+					x -> x != mob && x.isAlive() && x instanceof net.minecraft.world.entity.monster.Enemy && !isAlly(owner, x)
+							&& (confused || !CHARMED.containsKey(x)))) {
+				double d = mob.distanceToSqr(o);
+				if (d < best) {
+					best = d;
+					next = o;
+				}
+			}
+			mob.setTarget(next);
+			mob.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ANGRY_AT);
+			if (next == null && !confused && mob.distanceToSqr(owner) > 25.0) {
+				mob.getNavigation().moveTo(owner, 1.1);
+			}
+		}
+		if (now % 10 == 0) {
+			((ServerLevel) mob.level()).sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY(1.0) + 0.3, mob.getZ(), 1, 0.2, 0.1, 0.2, 0);
+		}
+	}
 
 	private static void slow(LivingEntity e, int ticks) {
 		AbilityManager.status(e, dev.enderskills.registry.ModEffects.ELECTRIFIED, MobEffects.SLOWNESS, ticks, 2);
@@ -445,13 +599,22 @@ public final class DefenseAbilities {
 			}
 		}
 		CHARMED.entrySet().removeIf(e -> e.getValue().until() <= now || !e.getKey().isAlive());
-		CHARMED.forEach((mob, t) -> {
-			mob.setTarget(null);
-			if (now % 10 == 0) {
-				mob.getNavigation().moveTo(t.owner(), 1.0);
-				((ServerLevel) mob.level()).sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY(1.0) + 0.3, mob.getZ(), 1, 0.2, 0.1, 0.2, 0);
+		DRAINED.entrySet().removeIf(e -> e.getValue().until() <= now || !e.getKey().isAlive());
+		if (now % 5 == 0) {
+			for (Map.Entry<Mob, Timed> e : CHARMED.entrySet()) {
+				charmStep(e.getKey(), e.getValue());
 			}
-		});
+			for (Map.Entry<Mob, Timed> e : DRAINED.entrySet()) {
+				Mob mob = e.getKey();
+				mob.setTarget(null);
+				mob.setLastHurtByMob(null);
+				mob.getNavigation().stop();
+				mob.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+				if (now % 10 == 0) {
+					((ServerLevel) mob.level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, mob.getX(), mob.getY(1.0) + 0.4, mob.getZ(), 4, 0.3, 0.3, 0.3, 0.05);
+				}
+			}
+		}
 		TAUNTED.entrySet().removeIf(e -> e.getValue().until() <= now || !e.getKey().isAlive() || !e.getValue().owner().isAlive());
 		TAUNTED.forEach((mob, t) -> {
 			if (mob.getTarget() != t.owner()) {
@@ -570,6 +733,9 @@ public final class DefenseAbilities {
 
 	/** False cancels the hit (Nearby Invincibility, Home Star fire immunity). */
 	public static boolean allowDamage(LivingEntity victim, DamageSource source) {
+		if (Parties.blocksDamage(victim, source)) {
+			return false;
+		}
 		Timed t = INVINCIBLE.get(victim);
 		if (t != null && t.until() > now && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			return false;

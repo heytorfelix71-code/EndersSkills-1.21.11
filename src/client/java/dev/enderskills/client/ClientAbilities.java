@@ -68,6 +68,11 @@ public final class ClientAbilities {
 	private static final Map<String, Integer> COOLDOWNS = new HashMap<>();
 	private static final Map<String, Integer> ACTIVE = new HashMap<>();
 
+	/** True while the Fog is on for the local player. */
+	public static boolean fogActive() {
+		return ACTIVE.containsKey("fog");
+	}
+
 	private static boolean dashWasDown;
 	private static int dashTapTimer;
 	private static int dashTicks;

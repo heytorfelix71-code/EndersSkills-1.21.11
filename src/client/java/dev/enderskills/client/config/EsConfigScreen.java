@@ -87,6 +87,11 @@ public final class EsConfigScreen {
 				.option(bool("invis_particles", def.invisibilityHidesParticles, () -> c.invisibilityHidesParticles, v -> c.invisibilityHidesParticles = v))
 				.option(integer("invis_unbreakable", def.invisibilityUnbreakableLevel, 0, 1000, () -> c.invisibilityUnbreakableLevel, v -> c.invisibilityUnbreakableLevel = v))
 				.option(bool("damage_passive", def.damagePassiveMobs, () -> c.damagePassiveMobs, v -> c.damagePassiveMobs = v))
+				.option(bool("party_enabled", def.partyEnabled, () -> c.partyEnabled, v -> c.partyEnabled = v))
+				.option(integer("party_max_size", def.partyMaxSize, 2, 100, () -> c.partyMaxSize, v -> c.partyMaxSize = v))
+				.option(bool("party_only_allies", def.partyOnlyAllies, () -> c.partyOnlyAllies, v -> c.partyOnlyAllies = v))
+				.option(bool("party_friendly_fire", def.partyFriendlyFire, () -> c.partyFriendlyFire, v -> c.partyFriendlyFire = v))
+				.option(integer("party_invite_seconds", def.partyInviteSeconds, 5, 600, () -> c.partyInviteSeconds, v -> c.partyInviteSeconds = v))
 				.option(bool("status_overlay", def.statusOverlay, () -> c.statusOverlay, v -> c.statusOverlay = v))
 				.option(bool("hud_visible", def.hudVisible, () -> c.hudVisible, v -> c.hudVisible = v))
 				.option(integer("hud_x", def.hudX, 0, 4000, () -> c.hudX, v -> c.hudX = v))
@@ -449,7 +454,10 @@ public final class EsConfigScreen {
 				g.option(num("fog_radius", def.fogRadius, 1, 64, () -> c.fogRadius, v -> c.fogRadius = v));
 				g.option(integer("fog_toggle_level", def.fogToggleLevel, 0, 1000, () -> c.fogToggleLevel, v -> c.fogToggleLevel = v));
 				g.option(integer("fog_max_seconds", def.fogMaxSeconds, 1, 3600, () -> c.fogMaxSeconds, v -> c.fogMaxSeconds = v));
+				g.option(num("fog_see_distance", def.fogSeeDistance, 0.5, 32, () -> c.fogSeeDistance, v -> c.fogSeeDistance = v));
+				g.option(num("fog_view_distance", def.fogViewDistance, 2, 64, () -> c.fogViewDistance, v -> c.fogViewDistance = v));
 			}
+			case "heal_other" -> g.option(num("heal_all_radius", def.healAllRadius, 1, 64, () -> c.healAllRadius, v -> c.healAllRadius = v));
 			case "teleport" -> {
 				g.option(num("teleport_range_start", def.teleportRangeStart, 1, 30_000_000, () -> c.teleportRangeStart, v -> c.teleportRangeStart = v));
 				g.option(num("teleport_range_max", def.teleportRangeMax, 1, 30_000_000, () -> c.teleportRangeMax, v -> c.teleportRangeMax = v));

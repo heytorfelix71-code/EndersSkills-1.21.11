@@ -9,7 +9,8 @@
     "AbstractClientPlayerMixin",
     "ParticleAccessor",
     "ParticleEngineMixin",
-    "KeyMappingMixin"
+    "KeyMappingMixin",
+    "FogRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

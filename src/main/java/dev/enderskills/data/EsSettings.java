@@ -282,6 +282,21 @@ public final class EsSettings {
 	// ---- Fog
 	/** Radius of the Fog cloud around you (blocks); enemies inside are blinded. */
 	public double fogRadius = 8.0;
+	/** Fog: mobs only notice you within this many blocks, and only when they face you (they forget you otherwise, even after a hit). */
+	public double fogSeeDistance = 3.0;
+	/** Fog: how far you can see yourself while the fog is on (blocks, client side). */
+	public double fogViewDistance = 6.0;
+	// ---- Heal Other
+	/** At the top level Heal Other also heals every ally within this many blocks. */
+	public double healAllRadius = 10.0;
+	// ---- Parties (groups)
+	public boolean partyEnabled = true;
+	public int partyMaxSize = 8;
+	/** Among players, only party members are allies for the abilities (heals, buffs...); off = every player is an ally, as always. */
+	public boolean partyOnlyAllies = false;
+	/** Friendly fire of new parties (the leader can change it with /party friendlyfire). */
+	public boolean partyFriendlyFire = false;
+	public int partyInviteSeconds = 60;
 	/** From this Fog level on, the fog stays until you use it again (or until the time below). */
 	public int fogToggleLevel = 50;
 	/** Longest time the fog stays at that level, in seconds. */
