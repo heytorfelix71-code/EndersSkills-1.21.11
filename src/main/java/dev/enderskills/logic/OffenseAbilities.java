@@ -347,6 +347,16 @@ public final class OffenseAbilities {
 		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
 		while (c.cursor < c.n && done < perTick && c.removed < c.budget) {
 			int i = c.cursor++;
+			// grass, flowers, ferns, bushes and the like above the ground go too (the ground under them is being torn out: they would hang in the air)
+			for (int y = c.top[i] + 1; y <= c.top[i] + 4; y++) {
+				pos.set(c.x[i], y, c.z[i]);
+				net.minecraft.world.level.block.state.BlockState plant = level.getBlockState(pos);
+				if (!plant.isAir() && plant.getFluidState().isEmpty() && !plant.hasBlockEntity() && plant.getDestroySpeed(level, pos) >= 0
+						&& (plant.canBeReplaced() || plant.getCollisionShape(level, pos).isEmpty())) {
+					level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+							net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+				}
+			}
 			for (int y = c.top[i]; y > c.top[i] - c.depth[i] && y >= level.getMinY(); y--) {
 				pos.set(c.x[i], y, c.z[i]);
 				net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);

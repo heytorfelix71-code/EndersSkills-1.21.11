@@ -202,7 +202,7 @@ public final class EsSettings {
 	/** Black Hole: extra radius at the top level, in blocks (0 to 1000); it grows with the level. */
 	public double blackHoleTopBonus = 65.0;
 	/** Black Hole: how far from its center it rips blocks out of the ground (with "destroy the environment"). */
-	public double blackHoleMaxBlockRadius = 96.0;
+	public double blackHoleMaxBlockRadius = 200.0;
 	/** Black Hole: continuous damage to the mobs inside, as a share of its damage per second. */
 	public double blackHoleDamagePerSecond = 0.4;
 	public int teleportCooldownStartLevel = 40;
@@ -336,13 +336,13 @@ public final class EsSettings {
 	/** Black Hole: its cooldown starts when the hole is gone (instead of when you cast it). */
 	public boolean blackHoleCooldownAfter = true;
 	/** Black Hole with "destroy the environment": most blocks it removes in one tick (it spreads the crater over its life). */
-	public int blackHoleBlocksPerTick = 250;
+	public int blackHoleBlocksPerTick = 1500;
 	/** Black Hole at the top level: how many blocks the crater takes in all (about 10-20% of a mountain). Grows with the level squared. */
-	public int blackHoleMaxBlocks = 40000;
+	public int blackHoleMaxBlocks = 600000;
 	/** Black Hole: how fast the blocks are sucked in (1 = slow, 2 = fast). */
 	public double blackHoleSuctionSpeed = 2.0;
 	/** Black Hole: how deep the crater goes at the top level, in blocks (it grows with the level from 3). */
-	public int blackHoleCraterDepth = 12;
+	public int blackHoleCraterDepth = 34;
 	/** What happens to Black Hole blocks left floating (you went far away and came back): they vanish or fall and drop. */
 	public enum HoleBlocks { VANISH, DROP }
 
@@ -565,6 +565,15 @@ public final class EsSettings {
 								read.sizeMultiplier = new EsSettings().sizeMultiplier;
 							}
 							read.balanceVersion = 13;
+						}
+						if (read.balanceVersion < 14) {
+							// 1.31.0: a ridiculously bigger Black Hole crater (much wider, deeper, many more blocks, still spread over the life of the hole)
+							EsSettings fresh = new EsSettings();
+							read.blackHoleMaxBlockRadius = fresh.blackHoleMaxBlockRadius;
+							read.blackHoleBlocksPerTick = fresh.blackHoleBlocksPerTick;
+							read.blackHoleMaxBlocks = fresh.blackHoleMaxBlocks;
+							read.blackHoleCraterDepth = fresh.blackHoleCraterDepth;
+							read.balanceVersion = 14;
 						}
 						instance = read;
 					}
