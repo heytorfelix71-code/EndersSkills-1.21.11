@@ -476,6 +476,11 @@ public final class EsConfigScreen {
 				g.option(integer("shockwave_ring_ticks", def.shockwaveRingTicks, 2, 20, () -> c.shockwaveRingTicks, v -> c.shockwaveRingTicks = v));
 			}
 			case "voltaic_sentinel" -> {
+				g.option(Option.<EsSettings.SentinelShape>createBuilder().name(t("sentinel_shape")).description(d("sentinel_shape"))
+						.binding(def.sentinelShape, () -> c.sentinelShape, v -> c.sentinelShape = v)
+						.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.SentinelShape.class)
+								.formatValue(v -> t("sentinel_shape." + v.name().toLowerCase())))
+						.build());
 				g.option(integer("sentinel_count", def.sentinelMaxCount, 1, 8, () -> c.sentinelMaxCount, v -> c.sentinelMaxCount = v));
 				g.option(num("sentinel_patrol", def.sentinelPatrolRadius, 2, 30, () -> c.sentinelPatrolRadius, v -> c.sentinelPatrolRadius = v));
 				g.option(num("sentinel_zap_seconds", def.sentinelZapSeconds, 0.25, 10, () -> c.sentinelZapSeconds, v -> c.sentinelZapSeconds = v));

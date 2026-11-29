@@ -282,7 +282,10 @@ public final class EsSettings {
 	/** Seconds between the zaps of each sentinel. */
 	public double sentinelZapSeconds = 1.0;
 	/** Size of the little hexagonal block (its radius, in blocks). */
-	public double sentinelSize = 0.28;
+	public double sentinelSize = 0.16;
+	/** Look of the Voltaic Sentinels: ROUND (a small glowing orb), HEXAGON (a little hexagonal block) or SQUARE (a little cube). */
+	public enum SentinelShape { ROUND, HEXAGON, SQUARE }
+	public SentinelShape sentinelShape = SentinelShape.ROUND;
 	/** Speed of the summoned golems compared with a normal iron golem (1 = the same). */
 	public double golemSpeedFactor = 1.25;
 	/** The golems also go after passive mobs (cows, sheep...); off = hostile mobs and whatever hunts you. */
@@ -668,6 +671,16 @@ public final class EsSettings {
 								read.hastenPhaseLevel = 40;
 							}
 							read.balanceVersion = 17;
+						}
+						if (read.balanceVersion < 18) {
+							// 1.43.0: the sentinels are smaller and round by default
+							if (read.sentinelSize == 0.28) {
+								read.sentinelSize = 0.16;
+							}
+							read.balanceVersion = 18;
+						}
+						if (read.sentinelShape == null) {
+							read.sentinelShape = SentinelShape.ROUND;
 						}
 						read.dashTaps = Math.max(1, Math.min(3, read.dashTaps));
 						read.dashTapTicks = Math.max(3, Math.min(30, read.dashTapTicks));

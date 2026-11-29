@@ -912,5 +912,10 @@
   "enderskills.config.sentinel_zap_seconds": "Sentinelas: segundos entre choques",
   "enderskills.config.sentinel_zap_seconds.desc": "De quanto em quanto tempo cada sentinela dá um choque no inimigo mais perto dela.",
   "enderskills.config.sentinel_size": "Sentinelas: tamanho",
-  "enderskills.config.sentinel_size.desc": "Tamanho do mini bloco hexagonal (o raio dele, em blocos)."
+  "enderskills.config.sentinel_size.desc": "Tamanho da sentinela (o raio dela, em blocos; 0,16 por padrão).",
+  "enderskills.config.sentinel_shape": "Sentinelas: formato",
+  "enderskills.config.sentinel_shape.desc": "Como as Sentinelas Voltaicas aparecem: um pequeno orbe brilhante (redondo, o padrão), um mini bloco hexagonal ou um mini cubo.",
+  "enderskills.config.sentinel_shape.round": "Redondo (orbe)",
+  "enderskills.config.sentinel_shape.hexagon": "Hexagonal",
+  "enderskills.config.sentinel_shape.square": "Quadrado (cubo)"
 }

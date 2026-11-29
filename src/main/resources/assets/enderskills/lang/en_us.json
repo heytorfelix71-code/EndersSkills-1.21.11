@@ -912,5 +912,10 @@
   "enderskills.config.sentinel_zap_seconds": "Sentinels: seconds between zaps",
   "enderskills.config.sentinel_zap_seconds.desc": "How often each sentinel zaps the nearest enemy near it.",
   "enderskills.config.sentinel_size": "Sentinels: size",
-  "enderskills.config.sentinel_size.desc": "Size of the little hexagonal block (its radius, in blocks)."
+  "enderskills.config.sentinel_size.desc": "Size of the little sentinel (its radius, in blocks; 0.16 by default).",
+  "enderskills.config.sentinel_shape": "Sentinels: shape",
+  "enderskills.config.sentinel_shape.desc": "How the Voltaic Sentinels look: a small glowing orb (round, the default), a little hexagonal block or a little cube.",
+  "enderskills.config.sentinel_shape.round": "Round (orb)",
+  "enderskills.config.sentinel_shape.hexagon": "Hexagon",
+  "enderskills.config.sentinel_shape.square": "Square (cube)"
 }

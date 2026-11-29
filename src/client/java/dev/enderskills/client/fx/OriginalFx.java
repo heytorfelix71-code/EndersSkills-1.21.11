@@ -672,8 +672,19 @@ public final class OriginalFx {
 		int sideB = custom == -1 ? 0xFFE98C : custom;
 		for (int i = 0; i < n; i++) {
 			Vec3 p = dev.enderskills.logic.DefenseAbilities.sentinelPos(base, owner.getId(), i, n, time, cfg).subtract(cam);
-			FxDraw.hexPrism(solid, m, p, size, size * 0.8, time * 0.09 + i * 1.3, 0.35, FxDraw.argb(top, 1F), FxDraw.argb(sideA, 1F), FxDraw.argb(sideB, 1F));
 			double flicker = 0.75 + 0.25 * Math.sin(time * 0.7 + i * 2.0);
+			switch (cfg.sentinelShape) {
+				case HEXAGON -> FxDraw.hexPrism(solid, m, p, size, size * 0.8, time * 0.09 + i * 1.3, 0.35, FxDraw.argb(top, 1F), FxDraw.argb(sideA, 1F), FxDraw.argb(sideB, 1F));
+				case SQUARE -> {
+					double a = time * 0.08 + i * 1.7;
+					FxDraw.box(solid, m, p, new Vec3(Math.cos(a), 0.6, Math.sin(a)), size * 1.5, size * 1.5, FxDraw.argb(sideA, 1F));
+				}
+				default -> { // a small glowing orb: a bright white-yellow core with a soft halo
+					VertexConsumer orb = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
+					FxDraw.sphere(orb, m, p.x, p.y, p.z, size * 0.75, FxDraw.argb(top, 1F), 12);
+					FxDraw.sphere(orb, m, p.x, p.y, p.z, size * 1.15, FxDraw.argb(custom == -1 ? 0xFFEE9A : custom, (float) (0.35 * flicker) * fade), 10);
+				}
+			}
 			FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), p.x, p.y, p.z, size * 3.0, 0F,
 					FxDraw.argb(custom == -1 ? 0xFFF0A8 : custom, (float) (0.45 * flicker) * fade));
 		}
