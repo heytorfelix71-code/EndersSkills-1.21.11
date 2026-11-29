@@ -917,5 +917,9 @@
   "enderskills.config.sentinel_shape.desc": "How the Voltaic Sentinels look: a small glowing orb (round, the default), a little hexagonal block or a little cube.",
   "enderskills.config.sentinel_shape.round": "Round (orb)",
   "enderskills.config.sentinel_shape.hexagon": "Hexagon",
-  "enderskills.config.sentinel_shape.square": "Square (cube)"
+  "enderskills.config.sentinel_shape.square": "Square (cube)",
+  "enderskills.config.sentinel_storm_level": "Sentinels: combined strike from level",
+  "enderskills.config.sentinel_storm_level.desc": "From this level of the Voltaic Sentinel on, the sentinels also strike all together (lightning from the sky and shocks) at a strong enemy or a crowd.",
+  "enderskills.config.sentinel_storm_seconds": "Sentinels: seconds between combined strikes",
+  "enderskills.config.sentinel_storm_seconds.desc": "How often the sentinels strike together (when there is a strong enemy or three or more enemies)."
 }

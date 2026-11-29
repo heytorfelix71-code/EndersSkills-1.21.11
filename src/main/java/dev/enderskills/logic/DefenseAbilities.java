@@ -728,6 +728,32 @@ public final class DefenseAbilities {
 		return base.add(Math.cos(a) * r, y, Math.sin(a) * r);
 	}
 
+	/** Sentinel id (owner id * 16 + number) to the id of the creature it has locked on. */
+	private static final Map<Integer, Integer> SENTINEL_LOCKS = new HashMap<>();
+
+	/**
+	 * The enemy a sentinel goes for: the nearest one around it, but the ones that have not noticed the owner yet (no target, or hunting
+	 * someone else) come before the ones already attacking the owner, and the ones another sentinel took come last.
+	 */
+	private static LivingEntity sentinelTarget(ServerPlayer p, Vec3 orb, double range, java.util.Set<Integer> claimed) {
+		LivingEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (LivingEntity e : around(p, orb, range, false)) {
+			double score = Math.sqrt(e.distanceToSqr(orb));
+			if (e instanceof net.minecraft.world.entity.Mob m && m.getTarget() == p) {
+				score += 6.0; // it already knows about the owner
+			}
+			if (claimed.contains(e.getId())) {
+				score += 5.0;
+			}
+			if (score < bestScore) {
+				bestScore = score;
+				best = e;
+			}
+		}
+		return best;
+	}
+
 	private static void slow(LivingEntity e, int ticks) {
 		AbilityManager.status(e, dev.enderskills.registry.ModEffects.ELECTRIFIED, MobEffects.SLOWNESS, ticks, 2);
 	}
@@ -878,25 +904,70 @@ public final class DefenseAbilities {
 			EsSettings cfg = EsSettings.get();
 			int n = (int) t.value();
 			if (now % 10 == 0) {
-				Fx.send(level, "sentinel_view", Fx.ZONE, p.getId() + 1, p.getId(), p.position(), null, n, 20); // the clients draw the blocks (kept alive by this)
+				// the clients draw the blocks (kept alive by this); the position holds the server tick, so the blocks are drawn exactly where the zaps start
+				Fx.send(level, "sentinel_view", Fx.ZONE, p.getId() + 1, p.getId(), p.position(), new Vec3(now, 0, 0), n, 20);
 			}
 			int every = Math.max(5, (int) Math.round(20.0 * Math.max(0.25, cfg.sentinelZapSeconds)));
+			int stormEvery = Math.max(20, (int) Math.round(20.0 * Math.max(1.0, cfg.sentinelStormSeconds)));
+			double range = v(p, "voltaic_sentinel", "RANGE");
+			boolean stormLevel = Progression.data(p).level("voltaic_sentinel") >= cfg.sentinelStormLevel;
+			float damage = (float) (v(p, "voltaic_sentinel", "DAMAGE") * AbilityManager.power(p));
 			for (int i = 0; i < n; i++) {
-				if ((now + i * 4) % every != 0) {
-					continue;
-				}
 				Vec3 orb = sentinelPos(p.position(), p.getId(), i, n, now, cfg);
-				LivingEntity best = null;
-				for (LivingEntity e : around(p, orb, v(p, "voltaic_sentinel", "RANGE"), false)) {
-					if (best == null || e.distanceToSqr(orb) < best.distanceToSqr(orb)) {
-						best = e;
+				int key = p.getId() * 16 + i;
+				boolean fire = (now + i * 4) % every == 0;
+				// each sentinel keeps its own target (looked at again every few ticks): the enemies that have not noticed the owner yet come first
+				LivingEntity target = null;
+				if ((now + i * 3) % 4 == 0 || fire) {
+					java.util.Set<Integer> claimed = new java.util.HashSet<>();
+					for (int j = 0; j < n; j++) {
+						Integer other = j == i ? null : SENTINEL_LOCKS.get(p.getId() * 16 + j);
+						if (other != null) {
+							claimed.add(other);
+						}
+					}
+					target = sentinelTarget(p, orb, range, claimed);
+					if (target == null) {
+						SENTINEL_LOCKS.remove(key);
+					} else {
+						SENTINEL_LOCKS.put(key, target.getId());
+					}
+				} else if (SENTINEL_LOCKS.get(key) != null && level.getEntity(SENTINEL_LOCKS.get(key)) instanceof LivingEntity locked
+						&& locked.isAlive() && locked.distanceToSqr(orb) <= range * range * 1.5) {
+					target = locked;
+				}
+				// the sentinel's own crackle: tiny thin bolts and sparks around it, so it can be told apart
+				if ((now + i) % 5 == 0) {
+					Fx.send(level, "sentinel_spark", Fx.ZONE, 0, p.getId(), orb, null, i + 1, 6);
+				}
+				// level 40 and up: now and then they all strike together at a strong enemy (a lot of health) or at a crowd, with lightning from the sky
+				if (stormLevel && (now - i * 2) % stormEvery == 0) {
+					List<LivingEntity> foes = new ArrayList<>(around(p, p.position(), range + 4.0, false));
+					foes.sort((a, b) -> Float.compare(b.getMaxHealth(), a.getMaxHealth()));
+					boolean strong = !foes.isEmpty() && foes.get(0).getMaxHealth() >= 40.0F;
+					if (!foes.isEmpty() && (strong || foes.size() >= 3)) {
+						LivingEntity prey = strong && i % 2 == 0 ? foes.get(0) : foes.get(i % foes.size());
+						Fx.send(level, "sentinel_storm", Fx.ZONE, 0, p.getId(), orb, prey.getEyePosition(), i + 1, 8);
+						prey.invulnerableTime = 0;
+						AbilityManager.damage(p, prey, damage * 1.6F);
+						AbilityManager.stun(prey, 12);
+						slow(prey, 60);
+						level.playSound(null, prey.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.35F, 1.6F + 0.1F * i);
+						continue;
 					}
 				}
-				if (best != null) {
-					Fx.send(level, "sentinel_zap", Fx.ZONE, 0, p.getId(), orb, best.getEyePosition(), 1.0, 6);
-					AbilityManager.damage(p, best, (float) (v(p, "voltaic_sentinel", "DAMAGE") * AbilityManager.power(p)));
-					slow(best, 40);
-					level.playSound(null, best.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.3F, 2.0F);
+				if (target == null) {
+					continue;
+				}
+				if (now % 3 == 0) { // a thin tether from the sentinel to the one it has locked on
+					Fx.send(level, "sentinel_link", Fx.ZONE, 0, p.getId(), orb, target.getEyePosition(), i + 1, 4);
+				}
+				if (fire) {
+					Fx.send(level, "sentinel_zap", Fx.ZONE, 0, p.getId(), orb, target.getEyePosition(), i + 1, 6);
+					target.invulnerableTime = 0; // every sentinel's zap counts, even right after another one
+					AbilityManager.damage(p, target, damage);
+					slow(target, 40);
+					level.playSound(null, target.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.3F, 2.0F);
 				}
 			}
 		}

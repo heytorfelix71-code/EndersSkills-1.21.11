@@ -485,6 +485,8 @@ public final class EsConfigScreen {
 				g.option(num("sentinel_patrol", def.sentinelPatrolRadius, 2, 30, () -> c.sentinelPatrolRadius, v -> c.sentinelPatrolRadius = v));
 				g.option(num("sentinel_zap_seconds", def.sentinelZapSeconds, 0.25, 10, () -> c.sentinelZapSeconds, v -> c.sentinelZapSeconds = v));
 				g.option(num("sentinel_size", def.sentinelSize, 0.05, 1.5, () -> c.sentinelSize, v -> c.sentinelSize = v));
+				g.option(integer("sentinel_storm_level", def.sentinelStormLevel, 1, 50, () -> c.sentinelStormLevel, v -> c.sentinelStormLevel = v));
+				g.option(num("sentinel_storm_seconds", def.sentinelStormSeconds, 1, 30, () -> c.sentinelStormSeconds, v -> c.sentinelStormSeconds = v));
 			}
 			case "animated_stone_golem" -> {
 				g.option(integer("golem_count", def.golemMaxCount, 1, 8, () -> c.golemMaxCount, v -> c.golemMaxCount = v));

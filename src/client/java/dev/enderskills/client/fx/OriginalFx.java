@@ -188,6 +188,10 @@ public final class OriginalFx {
 			for (Fx old : EFFECTS) {
 				if (old.id == p.id() && old.skill.equals(p.skill())) {
 					old.pos = new Vec3(p.x(), p.y(), p.z());
+					if (old.skill.equals("sentinel_view")) {
+						old.to = new Vec3(p.tx(), p.ty(), p.tz()); // the server tick, to place the sentinels exactly where the server has them
+						old.lastSeen = clock;
+					}
 					old.radius = Math.max(0.3F, p.radius());
 					old.life = old.age + Math.max(10, p.ticks());
 					return;
@@ -219,6 +223,7 @@ public final class OriginalFx {
 		e.to = new Vec3(p.tx(), p.ty(), p.tz());
 		e.radius = Math.max(0.3F, p.radius());
 		e.seed = R.nextLong();
+		e.lastSeen = clock;
 		Minecraft mc = Minecraft.getInstance();
 		Entity caster = mc.level == null ? null : mc.level.getEntity(p.entity());
 		if (caster != null && p.phase() == CAST) {
@@ -358,12 +363,39 @@ public final class OriginalFx {
 		Vec3 d = e.dest;
 		switch (e.skill) {
 			case "sentinel_zap" -> {
-				// white-yellow lightning from the little block to the enemy it zaps
-				int zap = color("voltaic_sentinel", 0xFFF2B8);
+				// lightning from the little block to the enemy it zaps, in that sentinel's own tint, with a flash at the block
+				int zap = sentinelTint(Math.round(e.radius));
 				for (int i = 0; i < 2; i++) {
 					bolt(e.pos, e.to, zap, 5);
 				}
 				strike(e.to, 1.0, zap);
+				glow(e.pos.x, e.pos.y, e.pos.z, 0, 0, 0, zap, 5F, 6);
+			}
+			case "sentinel_link" -> {
+				// the thin tether: this sentinel is locked on that enemy
+				arc(e.pos, e.to, sentinelTint(Math.round(e.radius)), 3);
+			}
+			case "sentinel_spark" -> {
+				// the sentinel's own crackle: a few tiny thin bolts and a spark
+				int tint = sentinelTint(Math.round(e.radius));
+				for (int i = 0; i < 1 + R.nextInt(2); i++) {
+					arc(e.pos, e.pos.add(g() * 0.9, g() * 0.9, g() * 0.9), tint, 3);
+				}
+				mote(e.pos.x + rr() * 0.2, e.pos.y + rr() * 0.2, e.pos.z + rr() * 0.2, g() * 0.03, g() * 0.03, g() * 0.03, tint, 1.2F, 8);
+			}
+			case "sentinel_storm" -> {
+				// all the sentinels strike together: a thick bolt from each block, lightning from the sky on the target and a burst of sparks
+				int tint = sentinelTint(Math.round(e.radius));
+				for (int i = 0; i < 3; i++) {
+					bolt(e.pos, e.to, tint, 7);
+				}
+				for (int i = 0; i < 2; i++) {
+					strike(e.to, 0.6, 0xFFFFFF);
+				}
+				glow(e.pos.x, e.pos.y, e.pos.z, 0, 0, 0, tint, 7F, 8);
+				for (int i = 0; i < n("voltaic_sentinel", 8); i++) {
+					mote(e.to.x + rr() * 0.6, e.to.y + rr() * 0.6, e.to.z + rr() * 0.6, g() * 0.1, g() * 0.1, g() * 0.1, tint, 2F, 12);
+				}
 			}
 			case "teleport", "warp" -> {
 				for (Vec3 end : new Vec3[] {c, d}) {
@@ -483,7 +515,12 @@ public final class OriginalFx {
 					flame(e.skill, false, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 4F, 12);
 				}
 			}
-			case "black_flame_ball", "black_raging_flame_ball", "black_scouring_flame", "black_volley_flame", "black_flare_flame",
+			case "black_scouring_flame", "black_volley_flame" -> {
+				for (int i = 0; i < n(e.skill, 3); i++) {
+					mote(c.x + rr() * 0.4, c.y + h * 0.5 + rr() * 0.6, c.z + rr() * 0.4, g() * 0.03, 0.03, g() * 0.03, color(e.skill, 0x7A4CFF), 2.4F, 12);
+				}
+			}
+			case "black_flame_ball", "black_raging_flame_ball", "black_flare_flame",
 					"black_blessing_flame" -> {
 				for (int i = 0; i < n(e.skill, 6); i++) {
 					flame(e.skill, true, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 5F, 14);
@@ -505,6 +542,12 @@ public final class OriginalFx {
 				vanilla(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 0, 0, 0);
 				for (int i = 0; i < n(b.skill, 20); i++) {
 					flame(b.skill, false, at.x, at.y, at.z, g() * 0.2, g() * 0.2, g() * 0.2, 4F + R.nextFloat() * 4F, 18);
+				}
+			}
+			case "black_volley_flame", "black_scouring_flame" -> {
+				vanilla(level, ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
+				for (int i = 0; i < n(b.skill, 4); i++) {
+					mote(at.x + rr() * 0.2, at.y + rr() * 0.2, at.z + rr() * 0.2, g() * 0.05, g() * 0.05, g() * 0.05, color(b.skill, 0x7A4CFF), 2.2F, 12);
 				}
 			}
 			case "black_flame_ball", "black_raging_flame_ball" -> {
@@ -661,6 +704,7 @@ public final class OriginalFx {
 			return;
 		}
 		Vec3 base = owner.getPosition(partial);
+		time = e.to.x + (clock - e.lastSeen) + partial; // the server's tick: the same positions the zaps start from
 		int n = Math.max(1, Math.round(e.radius));
 		EsSettings cfg = EsSettings.get();
 		VertexConsumer solid = buffers.getBuffer(FxDraw.dark());
@@ -682,12 +726,21 @@ public final class OriginalFx {
 				default -> { // a small glowing orb: a bright white-yellow core with a soft halo
 					VertexConsumer orb = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
 					FxDraw.sphere(orb, m, p.x, p.y, p.z, size * 0.75, FxDraw.argb(top, 1F), 12);
-					FxDraw.sphere(orb, m, p.x, p.y, p.z, size * 1.15, FxDraw.argb(custom == -1 ? 0xFFEE9A : custom, (float) (0.35 * flicker) * fade), 10);
+					FxDraw.sphere(orb, m, p.x, p.y, p.z, size * 1.15, FxDraw.argb(sentinelTint(i + 1), (float) (0.35 * flicker) * fade), 10);
 				}
 			}
 			FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), p.x, p.y, p.z, size * 3.0, 0F,
-					FxDraw.argb(custom == -1 ? 0xFFF0A8 : custom, (float) (0.45 * flicker) * fade));
+				FxDraw.argb(sentinelTint(i + 1), (float) (0.45 * flicker) * fade));
 		}
+	}
+
+	/** One tint for each sentinel (so its bolts and its halo match): white-yellow, ice blue, pink-white, pale green; a custom color replaces them. */
+	private static int sentinelTint(int number) {
+		int custom = color("voltaic_sentinel", -1);
+		if (custom != -1) {
+			return custom;
+		}
+		return new int[] {0xFFF2B8, 0xBDEBFF, 0xFFC8F2, 0xC8FFC0}[Math.floorMod(number - 1, 4)];
 	}
 
 	private static void bolt(Vec3 a, Vec3 b, int col, int life) {
@@ -860,7 +913,16 @@ public final class OriginalFx {
 				}
 				vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
 			}
-			case "black_flame_ball", "black_raging_flame_ball", "black_scouring_flame", "black_volley_flame", "black_flare_flame" -> {
+			case "black_scouring_flame", "black_volley_flame" -> {
+				// each projectile is a small black fireball drawn in drawBolt(); here only a faint violet spark and a wisp of smoke fall off it
+				if (n(b.skill, 1) > 0) {
+					mote(p.x + rr() * 0.12, p.y + rr() * 0.12, p.z + rr() * 0.12, 0, 0.005, 0, color(b.skill, 0x7A4CFF), 1.6F, 8);
+					if (R.nextInt(3) == 0) {
+						vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
+					}
+				}
+			}
+			case "black_flame_ball", "black_raging_flame_ball", "black_flare_flame" -> {
 				for (int i = 0; i < n(b.skill, 3); i++) {
 					flame(b.skill, true, p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, 0, 0, 0, 6F + R.nextFloat() * 4F, 10);
 				}
@@ -1675,6 +1737,27 @@ public final class OriginalFx {
 					}
 					FxDraw.tube(buffers.getBuffer(FxDraw.universe()), m, p, rad, FxDraw.argb(color(b.skill, VOID), 0.9F), 8);
 				}
+			}
+			case "black_volley_flame", "black_scouring_flame" -> {
+				// a small black fireball: a pitch-black core, a violet halo and a tapering tail of dark embers behind it
+				Vec3 c = b.pos.subtract(cam);
+				VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
+				VertexConsumer core = buffers.getBuffer(FxDraw.dark());
+				int tint = color(b.skill, 0x6A3CD8);
+				int size = b.trail.size();
+				int k = 0;
+				for (Vec3 at : b.trail) {
+					double f = 1.0 - k / (double) Math.max(1, size);
+					Vec3 q = at.subtract(cam);
+					FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), q.x, q.y, q.z, 0.55 * f, 0F, FxDraw.argb(tint, (float) (0.35 * f)));
+					if (k % 2 == 1) {
+						FxDraw.sphere(core, m, q.x, q.y, q.z, 0.17 * f, 0xFF000000, 8);
+					}
+					k++;
+				}
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.95, 0F, FxDraw.argb(tint, 0.5F));
+				FxDraw.sphere(core, m, c.x, c.y, c.z, 0.24, 0xFF000000, 12);
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.38, 0F, FxDraw.argb(0xD9C4FF, 0.55F));
 			}
 			case "black_raging_flame_ball" -> {
 				Vec3 c = b.pos.subtract(cam);

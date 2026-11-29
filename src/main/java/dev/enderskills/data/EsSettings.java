@@ -283,6 +283,10 @@ public final class EsSettings {
 	public double sentinelZapSeconds = 1.0;
 	/** Size of the little hexagonal block (its radius, in blocks). */
 	public double sentinelSize = 0.16;
+	/** From this level of the Voltaic Sentinel the sentinels also strike together (lightning from the sky) at a strong enemy or a crowd. */
+	public int sentinelStormLevel = 40;
+	/** Seconds between those combined strikes. */
+	public double sentinelStormSeconds = 4.0;
 	/** Look of the Voltaic Sentinels: ROUND (a small glowing orb), HEXAGON (a little hexagonal block) or SQUARE (a little cube). */
 	public enum SentinelShape { ROUND, HEXAGON, SQUARE }
 	public SentinelShape sentinelShape = SentinelShape.ROUND;

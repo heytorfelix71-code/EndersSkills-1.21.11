@@ -917,5 +917,9 @@
   "enderskills.config.sentinel_shape.desc": "Como as Sentinelas Voltaicas aparecem: um pequeno orbe brilhante (redondo, o padrão), um mini bloco hexagonal ou um mini cubo.",
   "enderskills.config.sentinel_shape.round": "Redondo (orbe)",
   "enderskills.config.sentinel_shape.hexagon": "Hexagonal",
-  "enderskills.config.sentinel_shape.square": "Quadrado (cubo)"
+  "enderskills.config.sentinel_shape.square": "Quadrado (cubo)",
+  "enderskills.config.sentinel_storm_level": "Sentinelas: ataque em conjunto a partir do nível",
+  "enderskills.config.sentinel_storm_level.desc": "A partir deste nível da Sentinela Voltaica, as sentinelas também atacam todas juntas (raios do céu e choques) um inimigo forte ou uma multidão.",
+  "enderskills.config.sentinel_storm_seconds": "Sentinelas: segundos entre ataques em conjunto",
+  "enderskills.config.sentinel_storm_seconds.desc": "De quanto em quanto tempo as sentinelas atacam juntas (quando há um inimigo forte ou três ou mais inimigos)."
 }
