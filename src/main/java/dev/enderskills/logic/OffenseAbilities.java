@@ -554,7 +554,7 @@ public final class OffenseAbilities {
 		if (AbilityManager.isActive(p, "black_blessing_flame")) {
 			dot(p, target, v(p, "black_blessing_flame", "DOT"), v(p, "black_blessing_flame", "TRUE_DOT"),
 					v(p, "black_blessing_flame", "DOT_DURATION"));
-			burst((ServerLevel) p.level(), target.position(), ParticleTypes.SOUL_FIRE_FLAME, 8, 0.3);
+			burst((ServerLevel) p.level(), target.position(), ParticleTypes.LARGE_SMOKE, 8, 0.3);
 		}
 		if (AbilityManager.tryPassive(p, "shadow")) {
 			float mirror = (float) (damage * v(p, "shadow", "DAMAGE_MIRROR"));
@@ -1109,7 +1109,7 @@ public final class OffenseAbilities {
 			case "black_flame_ball", "black_raging_flame_ball" -> {
 				boolean raging = skill.equals("black_raging_flame_ball");
 				Bolt b = bolt(p, v(p, skill, "RANGE"));
-				b.particle = ParticleTypes.SOUL_FIRE_FLAME;
+				b.particle = ParticleTypes.LARGE_SMOKE;
 				b.radius = raging ? 1.0 : 0.6;
 				b.onHit = (e, at) -> b.left = 0;
 				b.onEnd = at -> {
@@ -1118,11 +1118,11 @@ public final class OffenseAbilities {
 						hit(p, e, v(p, skill, "DAMAGE"), v(p, skill, "TRUE_DAMAGE"));
 						dot(p, e, v(p, skill, "DOT"), v(p, skill, "TRUE_DOT"), v(p, skill, "DOT_DURATION"));
 					}
-					burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, raging ? 120 : 30, r / 2);
-					Shapes.send(level, Shapes.SPHERE, at, r, 0, null, Shapes.color(skill, 0x5A2AD0), raging ? 14 : 8, -1);
+					burst(level, at, ParticleTypes.LARGE_SMOKE, raging ? 120 : 30, r / 2);
+					Shapes.send(level, Shapes.SPHERE, at, r, 0, null, Shapes.color(skill, 0x1E1E24), raging ? 14 : 8, -1);
 					sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), raging ? 1.2F : 0.6F, 0.7F);
 					if (raging) {
-						zone(p, at, r, (int) v(p, skill, "DURATION"), 20, ParticleTypes.SOUL_FIRE_FLAME,
+						zone(p, at, r, (int) v(p, skill, "DURATION"), 20, ParticleTypes.LARGE_SMOKE,
 								e -> dot(p, e, v(p, skill, "DOT"), v(p, skill, "TRUE_DOT"), v(p, skill, "DOT_DURATION")));
 					}
 				};
@@ -1148,7 +1148,7 @@ public final class OffenseAbilities {
 				int blessing = (int) Math.max(60, v(p, skill, "DURATION") * 10);
 				AbilityManager.setActive(p, skill, blessing);
 				Shapes.onPlayer(p, Shapes.RUNES_BLACK, blessing, AbilityManager.runeRings(p, skill), true);
-				burst(level, p.position(), ParticleTypes.SOUL_FIRE_FLAME, 40, 0.5);
+				burst(level, p.position(), ParticleTypes.LARGE_SMOKE, 40, 0.5);
 				Environment.spread(level, p.position(), 2.0, dev.enderskills.registry.ModContent.BLACK_FIRE, 4,
 						20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 				sound(level, p.position(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 0.6F);
@@ -1157,15 +1157,15 @@ public final class OffenseAbilities {
 				Vec3 at = AbilityManager.aim(level, p, v(p, skill, "RANGE"));
 				double r = v(p, skill, "SIZE") / 4;
 				int delay = (int) v(p, skill, "DELAY");
-				channel(p, delay, 2, () -> level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y + 0.3, at.z, 10, r / 2, 0.1, r / 2, 0.02));
+				channel(p, delay, 2, () -> level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.3, at.z, 10, r / 2, 0.1, r / 2, 0.02));
 				later(delay, () -> {
 					for (LivingEntity e : enemies(p, at, r)) {
 						hit(p, e, v(p, skill, "DAMAGE"), v(p, skill, "TRUE_DAMAGE"));
 						dot(p, e, v(p, skill, "DOT"), v(p, skill, "TRUE_DOT"), v(p, skill, "DOT_DURATION"));
 					}
 					burst(level, at, ParticleTypes.EXPLOSION_EMITTER, 1, 0);
-					Shapes.send(level, Shapes.SPHERE, at, r, 0, null, Shapes.color(skill, 0x4A1AB0), 16, -1);
-					burst(level, at, ParticleTypes.SOUL_FIRE_FLAME, 200, r / 2);
+					Shapes.send(level, Shapes.SPHERE, at, r, 0, null, Shapes.color(skill, 0x1E1E24), 16, -1);
+					burst(level, at, ParticleTypes.LARGE_SMOKE, 200, r / 2);
 					Environment.spread(level, at, Math.min(r, 12.0), dev.enderskills.registry.ModContent.BLACK_FIRE, 14,
 							20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));
 					sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.5F);
@@ -1180,7 +1180,7 @@ public final class OffenseAbilities {
 
 	private static void blackBolt(ServerPlayer p, String skill, Vec3 dir) {
 		Bolt b = bolt(p, dir, v(p, skill, "RANGE"));
-		b.particle = ParticleTypes.SOUL_FIRE_FLAME;
+		b.particle = ParticleTypes.LARGE_SMOKE;
 		b.speed = 1.8;
 		b.onHit = (e, at) -> {
 			hit(p, e, v(p, skill, "DAMAGE"), v(p, skill, "TRUE_DAMAGE"));

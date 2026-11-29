@@ -921,5 +921,16 @@
   "enderskills.config.sentinel_storm_level": "Sentinelas: ataque em conjunto a partir do nível",
   "enderskills.config.sentinel_storm_level.desc": "A partir deste nível da Sentinela Voltaica, as sentinelas também atacam todas juntas (raios do céu e choques) um inimigo forte ou uma multidão.",
   "enderskills.config.sentinel_storm_seconds": "Sentinelas: segundos entre ataques em conjunto",
-  "enderskills.config.sentinel_storm_seconds.desc": "De quanto em quanto tempo as sentinelas atacam juntas (quando há um inimigo forte ou três ou mais inimigos)."
+  "enderskills.config.sentinel_storm_seconds.desc": "De quanto em quanto tempo as sentinelas atacam juntas (quando há um inimigo forte ou três ou mais inimigos).",
+  "enderskills.summon.title.animated_stone_golem": "Golems de pedra",
+  "enderskills.summon.title.voltaic_sentinel": "Sentinelas voltaicas",
+  "enderskills.summon.slider.animated_stone_golem": "Golems: %s",
+  "enderskills.summon.slider.voltaic_sentinel": "Sentinelas: %s",
+  "enderskills.summon.animated_stone_golem": "Golems para invocar: %s",
+  "enderskills.summon.voltaic_sentinel": "Sentinelas para invocar: %s",
+  "enderskills.summon.locked": "Você escolhe a quantidade só no nível máximo desta habilidade.",
+  "enderskills.config.golem_choice_max": "Golems: máximo que você pode escolher",
+  "enderskills.config.golem_choice_max.desc": "No nível máximo você escolhe quantos golems invocar (Shift + a tecla da habilidade), até este número.",
+  "enderskills.config.sentinel_choice_max": "Sentinelas: máximo que você pode escolher",
+  "enderskills.config.sentinel_choice_max.desc": "No nível máximo você escolhe quantas sentinelas invocar (Shift + a tecla da habilidade), até este número."
 }

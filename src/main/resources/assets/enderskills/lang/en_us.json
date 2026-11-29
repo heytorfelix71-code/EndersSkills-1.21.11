@@ -921,5 +921,16 @@
   "enderskills.config.sentinel_storm_level": "Sentinels: combined strike from level",
   "enderskills.config.sentinel_storm_level.desc": "From this level of the Voltaic Sentinel on, the sentinels also strike all together (lightning from the sky and shocks) at a strong enemy or a crowd.",
   "enderskills.config.sentinel_storm_seconds": "Sentinels: seconds between combined strikes",
-  "enderskills.config.sentinel_storm_seconds.desc": "How often the sentinels strike together (when there is a strong enemy or three or more enemies)."
+  "enderskills.config.sentinel_storm_seconds.desc": "How often the sentinels strike together (when there is a strong enemy or three or more enemies).",
+  "enderskills.summon.title.animated_stone_golem": "Stone golems",
+  "enderskills.summon.title.voltaic_sentinel": "Voltaic sentinels",
+  "enderskills.summon.slider.animated_stone_golem": "Golems: %s",
+  "enderskills.summon.slider.voltaic_sentinel": "Sentinels: %s",
+  "enderskills.summon.animated_stone_golem": "Golems to summon: %s",
+  "enderskills.summon.voltaic_sentinel": "Sentinels to summon: %s",
+  "enderskills.summon.locked": "You choose how many only at the top level of this skill.",
+  "enderskills.config.golem_choice_max": "Golems: most you can choose",
+  "enderskills.config.golem_choice_max.desc": "At the top level you choose how many golems to summon (Shift + the skill key), up to this many.",
+  "enderskills.config.sentinel_choice_max": "Sentinels: most you can choose",
+  "enderskills.config.sentinel_choice_max.desc": "At the top level you choose how many sentinels to summon (Shift + the skill key), up to this many."
 }

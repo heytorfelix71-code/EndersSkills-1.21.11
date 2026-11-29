@@ -95,7 +95,7 @@ public final class ModEffects {
 			.addAttributeModifier(Attributes.JUMP_STRENGTH, EnderSkills.id("rooted"), -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 	public static final Holder<MobEffect> BLEEDING = effect("bleeding", new EsEffect(MobEffectCategory.HARMFUL, 0x8B0000, Look.DRIP, new net.minecraft.core.particles.DustParticleOptions(0x8B0000, 1.0F)));
 	public static final Holder<MobEffect> GASSED = effect("gassed", new EsEffect(MobEffectCategory.HARMFUL, 0x6B8E23, Look.CLOUD, new net.minecraft.core.particles.DustParticleOptions(0x6B8E23, 1.5F)));
-	public static final Holder<MobEffect> BLACK_FLAME = effect("black_flame", new EsEffect(MobEffectCategory.HARMFUL, 0x5020A0, Look.FLAMES, net.minecraft.core.particles.ParticleTypes.SOUL_FIRE_FLAME));
+	public static final Holder<MobEffect> BLACK_FLAME = effect("black_flame", new EsEffect(MobEffectCategory.HARMFUL, 0x26262C, Look.FLAMES, net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE));
 
 	// ---- potion effects
 	/** +25% ability power per level. */

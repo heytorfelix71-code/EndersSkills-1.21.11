@@ -61,6 +61,8 @@ public final class DefenseAbilities {
 	private static final Map<LivingEntity, Timed> BOOSTED = new WeakHashMap<>();
 	private static final Map<Mob, Timed> PULLED = new WeakHashMap<>();
 	private static final Map<UUID, Timed> SENTINELS = new HashMap<>();
+	/** What the player chose to summon at the top level (Shift + the skill key): player and skill to the count. */
+	private static final Map<UUID, Map<String, Integer>> SUMMON_CHOICE = new HashMap<>();
 	private static final List<Ring> RINGS = new ArrayList<>();
 	private static final List<Golem> GOLEMS = new ArrayList<>();
 	private static final Map<UUID, Integer> FLARE_NEXT = new HashMap<>();
@@ -90,6 +92,36 @@ public final class DefenseAbilities {
 	}
 
 	/** True at the last level of an ability (the level where the area versions of the Light skills start). */
+	/** Most that can be chosen for a summon skill (golems, sentinels). */
+	public static int choiceMax(String skill) {
+		EsSettings c = EsSettings.get();
+		return Math.max(1, Math.min(skill.equals("animated_stone_golem") ? 20 : 40, skill.equals("animated_stone_golem") ? c.golemChoiceMax : c.sentinelChoiceMax));
+	}
+
+	/** How many to summon: below the top level one; at the top level what the player chose (the set count until they choose). */
+	private static int summonCount(ServerPlayer p, String skill, int standard) {
+		if (!top(p, skill)) {
+			return 1;
+		}
+		Map<String, Integer> mine = SUMMON_CHOICE.get(p.getUUID());
+		int chosen = mine != null && mine.containsKey(skill) ? mine.get(skill) : standard;
+		return Math.max(1, Math.min(choiceMax(skill), chosen));
+	}
+
+	/** The player picked how many golems or sentinels to summon (the screen of Shift + the skill key); only at the top level. */
+	public static void chooseSummon(ServerPlayer p, String skill, int count) {
+		if (!skill.equals("animated_stone_golem") && !skill.equals("voltaic_sentinel")) {
+			return;
+		}
+		if (!top(p, skill)) {
+			p.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.summon.locked"), true);
+			return;
+		}
+		int n = Math.max(1, Math.min(choiceMax(skill), count));
+		SUMMON_CHOICE.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).put(skill, n);
+		p.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.summon." + skill, n), true);
+	}
+
 	private static boolean top(ServerPlayer p, String skill) {
 		return Progression.data(p).level(skill) >= Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)));
 	}
@@ -381,7 +413,7 @@ public final class DefenseAbilities {
 			case "animated_stone_golem" -> {
 				// at the top level four golems (the set count), otherwise one; the earlier ones of this caster crumble, so never more than that
 				EsSettings cfgG = EsSettings.get();
-				int count = top(p, skill) ? Math.max(1, Math.min(8, cfgG.golemMaxCount)) : 1;
+				int count = summonCount(p, skill, cfgG.golemMaxCount);
 				for (Iterator<Golem> it = GOLEMS.iterator(); it.hasNext();) {
 					Golem old = it.next();
 					if (old.owner() == p) {
@@ -484,7 +516,7 @@ public final class DefenseAbilities {
 			case "voltaic_sentinel" -> {
 				// one sentinel, four at the top level (the set count): little hexagonal blocks that float around you and zap the enemies
 				SENTINELS.put(p.getUUID(), new Timed(p, now + (int) v(p, skill, "DURATION"),
-						top(p, skill) ? Math.max(1, Math.min(8, EsSettings.get().sentinelMaxCount)) : 1));
+						summonCount(p, skill, EsSettings.get().sentinelMaxCount)));
 				AbilityManager.setActive(p, skill, (int) v(p, skill, "DURATION"));
 				fx(level, pos, ParticleTypes.ELECTRIC_SPARK, 40, 0.5, SoundEvents.BEACON_ACTIVATE, 1.8F);
 			}

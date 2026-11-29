@@ -292,8 +292,9 @@ public final class OriginalFx {
 		}
 		// Minecraft's own fire texture (the one of your resource pack, an improved-fire pack included), on a fire-block shape; the Black Flame
 		// class uses the same fire tinted dark violet (a custom color of the skill replaces the tint)
-		String texture = "minecraft:textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
-		int tint = custom != null ? custom : black ? 0x4B2C9C : 0xFFFFFF;
+		// the Black Flame class uses the mod's own gray fire texture darkened to black (no violet): the same fire block shape
+		String texture = (black ? "enderskills" : "minecraft") + ":textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
+		int tint = custom != null ? custom : black ? 0x50505A : 0xFFFFFF;
 		Sprite s = sprite("id:" + texture, false, x, y, z, vx, vy + 0.012, vz, tint, scale * 0.11F, life);
 		s.roll = 0F;
 		s.block = true;
@@ -517,7 +518,7 @@ public final class OriginalFx {
 			}
 			case "black_scouring_flame", "black_volley_flame" -> {
 				for (int i = 0; i < n(e.skill, 3); i++) {
-					mote(c.x + rr() * 0.4, c.y + h * 0.5 + rr() * 0.6, c.z + rr() * 0.4, g() * 0.03, 0.03, g() * 0.03, color(e.skill, 0x7A4CFF), 2.4F, 12);
+					mote(c.x + rr() * 0.4, c.y + h * 0.5 + rr() * 0.6, c.z + rr() * 0.4, g() * 0.03, 0.03, g() * 0.03, color(e.skill, 0x4A4A54), 2.4F, 12);
 				}
 			}
 			case "black_flame_ball", "black_raging_flame_ball", "black_flare_flame",
@@ -547,7 +548,7 @@ public final class OriginalFx {
 			case "black_volley_flame", "black_scouring_flame" -> {
 				vanilla(level, ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
 				for (int i = 0; i < n(b.skill, 4); i++) {
-					mote(at.x + rr() * 0.2, at.y + rr() * 0.2, at.z + rr() * 0.2, g() * 0.05, g() * 0.05, g() * 0.05, color(b.skill, 0x7A4CFF), 2.2F, 12);
+					mote(at.x + rr() * 0.2, at.y + rr() * 0.2, at.z + rr() * 0.2, g() * 0.05, g() * 0.05, g() * 0.05, color(b.skill, 0x4A4A54), 2.2F, 12);
 				}
 			}
 			case "black_flame_ball", "black_raging_flame_ball" -> {
@@ -916,7 +917,7 @@ public final class OriginalFx {
 			case "black_scouring_flame", "black_volley_flame" -> {
 				// each projectile is a small black fireball drawn in drawBolt(); here only a faint violet spark and a wisp of smoke fall off it
 				if (n(b.skill, 1) > 0) {
-					mote(p.x + rr() * 0.12, p.y + rr() * 0.12, p.z + rr() * 0.12, 0, 0.005, 0, color(b.skill, 0x7A4CFF), 1.6F, 8);
+					mote(p.x + rr() * 0.12, p.y + rr() * 0.12, p.z + rr() * 0.12, 0, 0.005, 0, color(b.skill, 0x4A4A54), 1.6F, 8);
 					if (R.nextInt(3) == 0) {
 						vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
 					}
@@ -1743,7 +1744,7 @@ public final class OriginalFx {
 				Vec3 c = b.pos.subtract(cam);
 				VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
 				VertexConsumer core = buffers.getBuffer(FxDraw.dark());
-				int tint = color(b.skill, 0x6A3CD8);
+				int tint = color(b.skill, 0x8C8C99);
 				int size = b.trail.size();
 				int k = 0;
 				for (Vec3 at : b.trail) {
@@ -1757,7 +1758,7 @@ public final class OriginalFx {
 				}
 				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.95, 0F, FxDraw.argb(tint, 0.5F));
 				FxDraw.sphere(core, m, c.x, c.y, c.z, 0.24, 0xFF000000, 12);
-				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.38, 0F, FxDraw.argb(0xD9C4FF, 0.55F));
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.38, 0F, FxDraw.argb(0xE4E4EC, 0.55F));
 			}
 			case "black_raging_flame_ball" -> {
 				Vec3 c = b.pos.subtract(cam);

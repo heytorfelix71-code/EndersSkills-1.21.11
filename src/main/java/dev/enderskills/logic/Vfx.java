@@ -94,6 +94,9 @@ public final class Vfx {
 		if (core == ParticleTypes.FLAME || core == ParticleTypes.LAVA || core == ParticleTypes.FALLING_LAVA) {
 			return new DustParticleOptions(0xFF8A2A, 1.4F);
 		}
+		if (core == ParticleTypes.LARGE_SMOKE) { // the Black Flame class: black smoke with a dark gray haze, no color
+			return new DustParticleOptions(0x1A1A20, 1.6F);
+		}
 		if (core == ParticleTypes.SOUL_FIRE_FLAME) {
 			return new DustParticleOptions(0x6A3CFF, 1.5F);
 		}

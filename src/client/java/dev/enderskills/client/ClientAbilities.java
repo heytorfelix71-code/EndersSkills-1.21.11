@@ -384,6 +384,9 @@ public final class ClientAbilities {
 					boolean sneak = shiftAtPress || client.hasShiftDown() || client.options.keyShift.isDown();
 					if (sneak && skill.equals("shadow")) {
 						client.setScreen(new ShadowCountScreen()); // how many fighting shadows
+					} else if (sneak && (skill.equals("animated_stone_golem") || skill.equals("voltaic_sentinel"))
+							&& data.level(skill) >= Math.max(1, Math.min(50, SkillConfigs.maxLevel(skill)))) {
+						client.setScreen(new SummonCountScreen(skill)); // top level: how many to summon
 					} else if (sneak && skill.equals("portal")) {
 						PortalScreen.open(); // manage the portals: close, move, new portal at coordinates
 					} else if (sneak && dev.enderskills.data.EsSettings.get().coordinateTargeting
@@ -534,7 +537,7 @@ public final class ClientAbilities {
 		effects.put(dev.enderskills.registry.ModEffects.ELECTRIFIED, 0x7FD4FF);
 		effects.put(dev.enderskills.registry.ModEffects.ROOTED, 0x5A8C3A);
 		effects.put(dev.enderskills.registry.ModEffects.BLEEDING, 0xB00000);
-		effects.put(dev.enderskills.registry.ModEffects.BLACK_FLAME, 0x6030C0);
+		effects.put(dev.enderskills.registry.ModEffects.BLACK_FLAME, 0x2A2A32);
 		effects.put(dev.enderskills.registry.ModEffects.GASSED, 0x6B8E23);
 		for (var e : effects.entrySet()) {
 			if (player.hasEffect(e.getKey())) {

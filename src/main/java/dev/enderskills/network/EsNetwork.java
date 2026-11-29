@@ -171,6 +171,18 @@ public final class EsNetwork {
 	}
 
 	/** Client → server: how many fighting shadows the player wants (sneak + Shadow key). */
+	/** At the top level: how many golems or sentinels to summon. */
+	public record SummonCount(String skill, int count) implements CustomPacketPayload {
+		public static final Type<SummonCount> TYPE = new Type<>(EnderSkills.id("summon_count"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, SummonCount> CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, SummonCount::skill, ByteBufCodecs.VAR_INT, SummonCount::count, SummonCount::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record ShadowCount(int count) implements CustomPacketPayload {
 		public static final Type<ShadowCount> TYPE = new Type<>(EnderSkills.id("shadow_count"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, ShadowCount> CODEC = StreamCodec.composite(
@@ -263,6 +275,9 @@ public final class EsNetwork {
 		PayloadTypeRegistry.playC2S().register(UseAbilityAt.TYPE, UseAbilityAt.CODEC);
 		PayloadTypeRegistry.playC2S().register(PortalAction.TYPE, PortalAction.CODEC);
 		PayloadTypeRegistry.playC2S().register(ShadowCount.TYPE, ShadowCount.CODEC);
+		PayloadTypeRegistry.playC2S().register(SummonCount.TYPE, SummonCount.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(SummonCount.TYPE, (payload, context) ->
+				dev.enderskills.logic.DefenseAbilities.chooseSummon(context.player(), payload.skill(), payload.count()));
 		ServerPlayNetworking.registerGlobalReceiver(ShadowCount.TYPE, (payload, context) ->
 				dev.enderskills.logic.ShadowMinions.choose(context.player(), payload.count()));
 		PayloadTypeRegistry.playS2C().register(PortalList.TYPE, PortalList.CODEC);
