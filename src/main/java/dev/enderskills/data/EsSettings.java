@@ -336,13 +336,13 @@ public final class EsSettings {
 	/** Black Hole: its cooldown starts when the hole is gone (instead of when you cast it). */
 	public boolean blackHoleCooldownAfter = true;
 	/** Black Hole with "destroy the environment": most blocks it removes in one tick (it spreads the crater over its life). */
-	public int blackHoleBlocksPerTick = 1500;
+	public int blackHoleBlocksPerTick = 2000;
 	/** Black Hole at the top level: how many blocks the crater takes in all (about 10-20% of a mountain). Grows with the level squared. */
-	public int blackHoleMaxBlocks = 600000;
+	public int blackHoleMaxBlocks = 1000000;
 	/** Black Hole: how fast the blocks are sucked in (1 = slow, 2 = fast). */
 	public double blackHoleSuctionSpeed = 2.0;
 	/** Black Hole: how deep the crater goes at the top level, in blocks (it grows with the level from 3). */
-	public int blackHoleCraterDepth = 34;
+	public int blackHoleCraterDepth = 60;
 	/** What happens to Black Hole blocks left floating (you went far away and came back): they vanish or fall and drop. */
 	public enum HoleBlocks { VANISH, DROP }
 
@@ -574,6 +574,14 @@ public final class EsSettings {
 							read.blackHoleMaxBlocks = fresh.blackHoleMaxBlocks;
 							read.blackHoleCraterDepth = fresh.blackHoleCraterDepth;
 							read.balanceVersion = 14;
+						}
+						if (read.balanceVersion < 15) {
+							// 1.31.1: the top-level Black Hole crater deeper and a little wider (lower levels stay more balanced)
+							EsSettings fresh = new EsSettings();
+							read.blackHoleCraterDepth = fresh.blackHoleCraterDepth;
+							read.blackHoleMaxBlocks = fresh.blackHoleMaxBlocks;
+							read.blackHoleBlocksPerTick = fresh.blackHoleBlocksPerTick;
+							read.balanceVersion = 15;
 						}
 						instance = read;
 					}
