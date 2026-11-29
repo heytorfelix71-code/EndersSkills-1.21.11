@@ -175,8 +175,8 @@ public final class ClientAbilities {
 	}
 
 	/**
-	 * Hasten at its top level: through walls (and, holding Shift, down through blocks; Jump goes back up). The player
-	 * has "no physics" only while holding Shift or at / inside a block, so you still stand on the ground otherwise.
+	 * Hasten at its phase level (40 by default): you walk and run through walls without losing speed, standing on what is below you (no
+	 * flying), and holding Shift sinks down through blocks. The player has "no physics" only while holding Shift or at / inside a block.
 	 */
 	private static void phase(Minecraft client, LocalPlayer player, SkillData data, boolean free) {
 		PhaseHooks.clientPlayerId = player.getId();
@@ -190,15 +190,40 @@ public final class ClientAbilities {
 		boolean down = client.options.keyShift.isDown();
 		boolean up = client.options.keyJump.isDown();
 		net.minecraft.world.phys.AABB box = player.getBoundingBox();
+		Vec3 v = player.getDeltaMovement();
 		boolean inside = !player.level().noCollision(player, box);
-		boolean near = !player.level().noCollision(player, box.inflate(0.3, 0, 0.3).move(0, 0.1, 0));
+		// "near" looks ahead along the speed: at a high speed (Speed Boost) the wall used to be reached BEFORE the phasing turned on, and
+		// hitting it stopped you dead (it looked like Hasten cancelled the Speed Boost)
+		net.minecraft.world.phys.AABB ahead = box.expandTowards(v.x * 2.5, 0, v.z * 2.5).inflate(0.4, 0, 0.4).move(0, 0.1, 0);
+		boolean near = !player.level().noCollision(player, ahead);
 		boolean noclip = down || inside || near;
 		PhaseHooks.clientPhasing = noclip;
 		player.resetFallDistance();
-		if (noclip) {
-			Vec3 v = player.getDeltaMovement();
-			player.setDeltaMovement(v.x, down ? -0.35 : (up ? 0.35 : 0.0), v.z);
+		if (!noclip) {
+			return;
 		}
+		// Not flying: you walk and run through walls on the block below (inside a mountain too) and fall when there is nothing under you.
+		// Only Shift goes down through blocks. The ground under the feet is checked by hand because no collision is applied while phasing.
+		net.minecraft.world.phys.AABB feet = new net.minecraft.world.phys.AABB(box.minX + 0.05, box.minY - 0.1, box.minZ + 0.05, box.maxX - 0.05,
+				box.minY + 0.001, box.maxZ - 0.05);
+		boolean supported = !player.level().noCollision(player, feet);
+		double vy;
+		if (down) {
+			vy = -0.35;
+		} else if (supported) {
+			vy = up && v.y <= 0.1 ? 0.42 : Math.max(0.0, v.y); // stands on it (a jump goes up as usual)
+		} else {
+			vy = v.y; // the usual gravity pulls you down
+		}
+		double hx = v.x;
+		double hz = v.z;
+		net.minecraft.client.Options o = client.options;
+		boolean keys = o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown();
+		if (supported && !down && !keys) {
+			hx *= 0.55; // standing in a wall: stops like on the ground instead of sliding on
+			hz *= 0.55;
+		}
+		player.setDeltaMovement(hx, vy, hz);
 	}
 
 	/** 1.2K, 3.4M, 5.6B, 7.8T, 9.1Qa: energy can be as large as you like. */

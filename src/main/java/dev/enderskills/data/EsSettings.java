@@ -262,7 +262,7 @@ public final class EsSettings {
 	/** Hasten: its own cooldown is multiplied by this (1 = unchanged). */
 	public double hastenCooldownFactor = 0.8;
 	/** Hasten: from this level on, you walk through walls and, holding Shift, sink through blocks without damage (0 = never). */
-	public int hastenPhaseLevel = 50;
+	public int hastenPhaseLevel = 40;
 
 	/** Teleport only when you aim at a block (never into the sky). */
 	public boolean teleportNoSky = true;
@@ -631,6 +631,13 @@ public final class EsSettings {
 								read.dashTaps = 1;
 							}
 							read.balanceVersion = 16;
+						}
+						if (read.balanceVersion < 17) {
+							// 1.37.0: walking through walls with Hasten starts at level 40 (it was 50)
+							if (read.hastenPhaseLevel == 50) {
+								read.hastenPhaseLevel = 40;
+							}
+							read.balanceVersion = 17;
 						}
 						read.dashTaps = Math.max(1, Math.min(3, read.dashTaps));
 						read.dashTapTicks = Math.max(3, Math.min(30, read.dashTapTicks));
