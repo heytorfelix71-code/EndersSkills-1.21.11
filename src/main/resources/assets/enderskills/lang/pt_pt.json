@@ -854,5 +854,7 @@
   "enderskills.party.list_header": "Grupo \"%s\" (%s/%s, %s):",
   "enderskills.party.online": "%s ficou online.",
   "enderskills.party.offline_now": "%s ficou offline.",
-  "enderskills.party.you_are_in": "Você está no grupo \"%s\"."
+  "enderskills.party.you_are_in": "Você está no grupo \"%s\".",
+  "enderskills.config.hud_group_label_seconds": "Nome do grupo: segundos na tela",
+  "enderskills.config.hud_group_label_seconds.desc": "Por quantos segundos o nome do grupo (como \"Ataque: Vento\") fica na tela depois que você troca de grupo, antes de sumir. 0 = sempre visível."
 }

@@ -854,5 +854,7 @@
   "enderskills.party.list_header": "Party \"%s\" (%s/%s, %s):",
   "enderskills.party.online": "%s is online.",
   "enderskills.party.offline_now": "%s went offline.",
-  "enderskills.party.you_are_in": "You are in the party \"%s\"."
+  "enderskills.party.you_are_in": "You are in the party \"%s\".",
+  "enderskills.config.hud_group_label_seconds": "Group name: seconds shown",
+  "enderskills.config.hud_group_label_seconds.desc": "How long the group name (like \"Offense: Wind\") stays on screen after you switch group, before it fades out. 0 = always shown."
 }

@@ -75,6 +75,7 @@ public final class EsConfigScreen {
 				.option(slider("hud_scale", def.hudScale, 0.25, 4, () -> c.hudScale, v -> c.hudScale = v))
 				.option(slider("hud_panel", def.hudPanelOpacity, 0, 1, () -> c.hudPanelOpacity, v -> c.hudPanelOpacity = v))
 				.option(bool("hud_group_label", def.hudGroupLabel, () -> c.hudGroupLabel, v -> c.hudGroupLabel = v))
+				.option(integer("hud_group_label_seconds", def.hudGroupLabelSeconds, 0, 60, () -> c.hudGroupLabelSeconds, v -> c.hudGroupLabelSeconds = v))
 				.option(bool("hud_special", def.hudShowSpecial, () -> c.hudShowSpecial, v -> c.hudShowSpecial = v))
 				.option(Option.<EsSettings.ScreenBackground>createBuilder().name(t("altar_background")).description(d("altar_background"))
 						.binding(def.altarBackground, () -> c.altarBackground, v -> c.altarBackground = v)

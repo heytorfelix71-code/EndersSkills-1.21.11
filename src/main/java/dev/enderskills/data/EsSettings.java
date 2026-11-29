@@ -459,6 +459,8 @@ public final class EsSettings {
 	public boolean hudShowSpecial = false;
 	/** Name of the current ability group above the hearts, food and XP bar. */
 	public boolean hudGroupLabel = true;
+	/** The group name ("Offense: Wind") shows for this many seconds after you switch group, then fades out (0 = always shown). */
+	public int hudGroupLabelSeconds = 4;
 
 	// ---- HUD (colors are RGB)
 	/** Colored frame on the screen while you have an Ender Skills status effect. */

@@ -334,13 +334,13 @@ public final class ClientAbilities {
 		while (prevGroup.consumeClick()) {
 			if (free) {
 				group--;
-				groupShown = 60;
+				groupShown = labelTicks();
 			}
 		}
 		while (nextGroup.consumeClick()) {
 			if (free) {
 				group++;
-				groupShown = 60;
+				groupShown = labelTicks();
 			}
 		}
 		if (groupShown > 0) {
@@ -655,7 +655,13 @@ public final class ClientAbilities {
 	/** Ticks the group name stays bright after switching. */
 	private static int groupShown;
 
-	/** "◀ Mobility: Void ▶" above the hearts, food and XP bar. */
+	/** How long the group name stays after switching: the set seconds plus a short fade (0 = it never goes away). */
+	private static int labelTicks() {
+		int seconds = dev.enderskills.data.EsSettings.get().hudGroupLabelSeconds;
+		return seconds <= 0 ? 0 : seconds * 20 + 15;
+	}
+
+	/** "◀ Mobility: Void ▶" above the hearts, food and XP bar; it shows when you switch group and fades out after a few seconds. */
 	static void groupLabel(GuiGraphics g, DeltaTracker delta) {
 		Minecraft client = Minecraft.getInstance();
 		LocalPlayer player = client.player;
@@ -672,11 +678,18 @@ public final class ClientAbilities {
 		Component name = Component.translatable("enderskills.hud.group", Component.translatable("enderskills.tab." + page.tab().id),
 				Component.translatable("enderskills.page." + page.element()));
 		Font font = client.font;
+		boolean timed = cfg.hudGroupLabelSeconds > 0;
+		if (timed && groupShown <= 0) {
+			return; // it only shows right after switching group
+		}
 		int y = g.guiHeight() - (player.getAbilities().instabuild ? 46 : 62);
 		int cx = g.guiWidth() / 2;
 		int w = font.width(name);
-		int alpha = groupShown > 0 ? 0xFF : 0xC0;
-		Cosmos.chip(g, cx - w / 2 - 22, y - 3, w + 44, 14, 0x90000000, (alpha << 24) | page.tab().color);
+		int alpha = timed ? Math.min(0xFF, groupShown * 17) : groupShown > 0 ? 0xFF : 0xC0; // the last 15 ticks fade out
+		if (alpha < 8) {
+			return;
+		}
+		Cosmos.chip(g, cx - w / 2 - 22, y - 3, w + 44, 14, ((0x90 * alpha / 255) << 24), (alpha << 24) | page.tab().color);
 		g.drawString(font, name, cx - w / 2, y, (alpha << 24) | 0xFFFFFF, true);
 		if (count > 1) {
 			g.drawString(font, "◀", cx - w / 2 - 16, y, (alpha << 24) | page.tab().color, true);
