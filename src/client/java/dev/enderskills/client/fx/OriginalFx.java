@@ -553,12 +553,12 @@ public final class OriginalFx {
 					flame(e.skill, false, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 4F, 12);
 				}
 			}
-			case "black_scouring_flame", "black_volley_flame" -> {
+			case "black_scouring_flame", "black_volley_flame", "black_flame_ball" -> {
 				for (int i = 0; i < n(e.skill, 3); i++) {
 					mote(c.x + rr() * 0.4, c.y + h * 0.5 + rr() * 0.6, c.z + rr() * 0.4, g() * 0.03, 0.03, g() * 0.03, color(e.skill, 0x4A4A54), 2.4F, 12);
 				}
 			}
-			case "black_flame_ball", "black_raging_flame_ball", "black_flare_flame",
+			case "black_raging_flame_ball", "black_flare_flame",
 					"black_blessing_flame" -> {
 				for (int i = 0; i < n(e.skill, 6); i++) {
 					flame(e.skill, true, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 5F, 14);
@@ -582,13 +582,13 @@ public final class OriginalFx {
 					flame(b.skill, false, at.x, at.y, at.z, g() * 0.2, g() * 0.2, g() * 0.2, 4F + R.nextFloat() * 4F, 18);
 				}
 			}
-			case "black_volley_flame", "black_scouring_flame" -> {
+			case "black_volley_flame", "black_scouring_flame", "black_flame_ball" -> {
 				vanilla(level, ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
 				for (int i = 0; i < n(b.skill, 4); i++) {
 					mote(at.x + rr() * 0.2, at.y + rr() * 0.2, at.z + rr() * 0.2, g() * 0.05, g() * 0.05, g() * 0.05, color(b.skill, 0x4A4A54), 2.2F, 12);
 				}
 			}
-			case "black_flame_ball", "black_raging_flame_ball" -> {
+			case "black_raging_flame_ball" -> {
 				vanilla(level, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.05, 0);
 				for (int i = 0; i < n(b.skill, 20); i++) {
 					flame(b.skill, true, at.x, at.y, at.z, g() * 0.15, g() * 0.15, g() * 0.15, 6F + R.nextFloat() * 4F, 20);
@@ -954,7 +954,7 @@ public final class OriginalFx {
 				}
 				vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
 			}
-			case "black_scouring_flame", "black_volley_flame" -> {
+			case "black_scouring_flame", "black_volley_flame", "black_flame_ball" -> {
 				// each projectile is a small black fireball drawn in drawBolt(); here only a faint violet spark and a wisp of smoke fall off it
 				if (n(b.skill, 1) > 0) {
 					mote(p.x + rr() * 0.12, p.y + rr() * 0.12, p.z + rr() * 0.12, 0, 0.005, 0, color(b.skill, 0x4A4A54), 1.6F, 8);
@@ -963,7 +963,7 @@ public final class OriginalFx {
 					}
 				}
 			}
-			case "black_flame_ball", "black_raging_flame_ball", "black_flare_flame" -> {
+			case "black_raging_flame_ball", "black_flare_flame" -> {
 				for (int i = 0; i < n(b.skill, 3); i++) {
 					flame(b.skill, true, p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, 0, 0, 0, 6F + R.nextFloat() * 4F, 10);
 				}
@@ -1824,9 +1824,10 @@ public final class OriginalFx {
 					FxDraw.tube(buffers.getBuffer(FxDraw.universe()), m, p, rad, FxDraw.argb(color(b.skill, VOID), 0.9F), 8);
 				}
 			}
-			case "black_volley_flame", "black_scouring_flame" -> {
+			case "black_volley_flame", "black_scouring_flame", "black_flame_ball" -> {
 				// a small black fireball: a pitch-black core, a violet halo and a tapering tail of dark embers behind it
 				Vec3 c = b.pos.subtract(cam);
+				double ballScale = b.skill.equals("black_flame_ball") ? 1.7 : 1.0; // the lone shot of the first Black Flame skill is bigger than the volley's
 				VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
 				VertexConsumer core = buffers.getBuffer(FxDraw.dark());
 				int tint = color(b.skill, 0x8C8C99);
@@ -1835,15 +1836,15 @@ public final class OriginalFx {
 				for (Vec3 at : b.trail) {
 					double f = 1.0 - k / (double) Math.max(1, size);
 					Vec3 q = at.subtract(cam);
-					FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), q.x, q.y, q.z, 0.55 * f, 0F, FxDraw.argb(tint, (float) (0.35 * f)));
+					FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), q.x, q.y, q.z, 0.55 * ballScale * f, 0F, FxDraw.argb(tint, (float) (0.35 * f)));
 					if (k % 2 == 1) {
-						FxDraw.sphere(core, m, q.x, q.y, q.z, 0.17 * f, 0xFF000000, 8);
+						FxDraw.sphere(core, m, q.x, q.y, q.z, 0.17 * ballScale * f, 0xFF000000, 8);
 					}
 					k++;
 				}
-				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.95, 0F, FxDraw.argb(tint, 0.5F));
-				FxDraw.sphere(core, m, c.x, c.y, c.z, 0.24, 0xFF000000, 12);
-				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.38, 0F, FxDraw.argb(0xE4E4EC, 0.55F));
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.95 * ballScale, 0F, FxDraw.argb(tint, 0.5F));
+				FxDraw.sphere(core, m, c.x, c.y, c.z, 0.24 * ballScale, 0xFF000000, 12);
+				FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 0.38 * ballScale, 0F, FxDraw.argb(0xE4E4EC, 0.55F));
 			}
 			case "black_raging_flame_ball" -> {
 				Vec3 c = b.pos.subtract(cam);
