@@ -472,6 +472,7 @@ public final class EsConfigScreen {
 			}
 			case "shockwave" -> {
 				g.option(num("shockwave_radius", def.shockwaveMaxRadius, 2, 40, () -> c.shockwaveMaxRadius, v -> c.shockwaveMaxRadius = v));
+				g.option(num("shockwave_height", def.shockwaveHeight, 0.5, 8, () -> c.shockwaveHeight, v -> c.shockwaveHeight = v));
 				g.option(integer("shockwave_ring_ticks", def.shockwaveRingTicks, 2, 20, () -> c.shockwaveRingTicks, v -> c.shockwaveRingTicks = v));
 			}
 			case "animated_stone_golem" -> {

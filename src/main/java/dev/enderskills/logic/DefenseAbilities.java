@@ -623,6 +623,19 @@ public final class DefenseAbilities {
 
 	private static final List<Quake> QUAKES = new ArrayList<>();
 
+	/** A block of the ground that was thrown up by a Shockwave: where it belongs and what it is, so it can be put back whatever happens. */
+	private record Launched(net.minecraft.world.entity.item.FallingBlockEntity entity, BlockPos pos, BlockState state, int deadline) {
+	}
+
+	private static final List<Launched> LAUNCHED = new ArrayList<>();
+
+	/** A plain block (no chest or furnace, nothing unbreakable, no leaves) that can be thrown up and put back as it was. */
+	private static boolean launchable(ServerLevel level, BlockPos pos, BlockState state) {
+		return !state.isAir() && state.getFluidState().isEmpty() && !state.hasBlockEntity() && state.getDestroySpeed(level, pos) >= 0
+				&& state.isCollisionShapeFullBlock(level, pos) && state.getBlock() != ModContent.EARTH && !state.is(net.minecraft.tags.BlockTags.LEAVES)
+				&& !(state.getBlock() instanceof dev.enderskills.block.AltarBlock) && state.getBlock().getExplosionResistance() < 600.0F;
+	}
+
 	/** The blocks of one ring (the ground there, a block high, for a moment) and the enemies it reaches. */
 	private static void quakeRing(Quake q) {
 		ServerLevel level = q.level;
@@ -657,21 +670,30 @@ public final class DefenseAbilities {
 				if (floor == Integer.MIN_VALUE) {
 					continue;
 				}
-				BlockPos up = new BlockPos(x, floor + 1, z);
-				BlockState ground = level.getBlockState(up.below());
+				BlockPos groundPos = new BlockPos(x, floor, z);
+				BlockState ground = level.getBlockState(groundPos);
 				boolean taken = false;
-				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(up).inflate(0.1, 0.2, 0.1), x2 -> x2.isAlive() && !x2.isSpectator())) {
-					taken = true; // somebody stands there: no block (it would trap them); an enemy is thrown up instead
+				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(x, floor + 1, z, x + 1, floor + 3, z + 1), x2 -> x2.isAlive() && !x2.isSpectator())) {
+					taken = true; // somebody stands there: the block stays (it would come back down inside them); an enemy is thrown up instead
 					if (!isAlly(q.owner, e)) {
 						e.setDeltaMovement(e.getDeltaMovement().x, 0.6, e.getDeltaMovement().z);
 						e.hurtMarked = true;
 					}
 				}
-				if (!taken) {
-					level.setBlockAndUpdate(up, ModContent.EARTH.defaultBlockState());
-					level.scheduleTick(up, ModContent.EARTH, q.step + 1);
+				if (!taken && LAUNCHED.size() < 280 && launchable(level, groundPos, ground)) {
+					// the block of the ground itself is thrown up (it leaves its place and comes back down to it), plants over it just go
+					BlockPos up = groundPos.above();
+					BlockState over = level.getBlockState(up);
+					if (!over.isAir() && over.canBeReplaced()) {
+						level.setBlock(up, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					}
+					net.minecraft.world.entity.item.FallingBlockEntity fb = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, groundPos, ground);
+					fb.disableDrop(); // if it can not land it is put back by hand (see below), never dropped as an item
+					fb.setDeltaMovement(0.0, Math.sqrt(2.0 * 0.04 * Math.max(0.5, Math.min(8.0, EsSettings.get().shockwaveHeight))) * 1.03, 0.0);
+					fb.hurtMarked = true;
+					LAUNCHED.add(new Launched(fb, groundPos, ground, now + 70));
 				}
-				level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), x + 0.5, floor + 1.1, z + 0.5, 6, 0.3, 0.1, 0.3, 0.08);
+				level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), x + 0.5, floor + 1.1, z + 0.5, 5, 0.3, 0.1, 0.3, 0.08);
 				if (sounds < 2 && level.getRandom().nextInt(6) == 0) {
 					sounds++;
 					level.playSound(null, x + 0.5, floor + 1, z + 0.5, SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.9F, 0.6F);
@@ -893,6 +915,26 @@ public final class DefenseAbilities {
 				if (q.ring > q.radius) {
 					it.remove();
 				}
+			}
+		}
+
+		// blocks thrown by a Shockwave: when one has landed (or took too long, or was lost) its place is checked and the block put back if it is empty
+		for (Iterator<Launched> it = LAUNCHED.iterator(); it.hasNext();) {
+			Launched l = it.next();
+			net.minecraft.world.entity.item.FallingBlockEntity fb = l.entity();
+			boolean over = fb.isRemoved();
+			if (!over && now < l.deadline()) {
+				continue;
+			}
+			it.remove();
+			if (fb.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+				continue; // its chunk went away: it is saved with the block and lands when the chunk is back
+			}
+			if (!over) {
+				fb.discard();
+			}
+			if (fb.level() instanceof ServerLevel lv && lv.isLoaded(l.pos()) && lv.getBlockState(l.pos()).isAir()) {
+				lv.setBlockAndUpdate(l.pos(), l.state());
 			}
 		}
 

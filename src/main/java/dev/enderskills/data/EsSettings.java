@@ -282,6 +282,8 @@ public final class EsSettings {
 	public double shockwaveMaxRadius = 10.0;
 	/** Shockwave: ticks each ring of blocks stays up before the next ring rises (20 = one second). */
 	public int shockwaveRingTicks = 4;
+	/** Shockwave: how high the blocks of the ground are thrown, in blocks, before they come back down to their places. */
+	public double shockwaveHeight = 2.0;
 
 	/** Teleport only when you aim at a block (never into the sky). */
 	public boolean teleportNoSky = true;

@@ -902,5 +902,7 @@
   "enderskills.config.teleport_paralyze_radius": "Paralysis: radius",
   "enderskills.config.teleport_paralyze_radius.desc": "How near the arrival spot, in blocks.",
   "enderskills.config.teleport_paralyze_bosses": "Paralysis: also bosses",
-  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden and other bosses are paralyzed too (off by default)."
+  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden and other bosses are paralyzed too (off by default).",
+  "enderskills.config.shockwave_height": "Shockwave: throw height",
+  "enderskills.config.shockwave_height.desc": "How high the blocks of the ground are thrown, in blocks (2 by default), before they come back down to their places."
 }

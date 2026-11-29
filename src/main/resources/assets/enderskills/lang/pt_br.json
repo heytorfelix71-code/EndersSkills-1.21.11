@@ -902,5 +902,7 @@
   "enderskills.config.teleport_paralyze_radius": "Paralisia: raio",
   "enderskills.config.teleport_paralyze_radius.desc": "Quão perto do ponto de chegada, em blocos.",
   "enderskills.config.teleport_paralyze_bosses": "Paralisia: também chefes",
-  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden e outros chefes também ficam paralisados (desligado por padrão)."
+  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden e outros chefes também ficam paralisados (desligado por padrão).",
+  "enderskills.config.shockwave_height": "Onda de Choque: altura do arremesso",
+  "enderskills.config.shockwave_height.desc": "A que altura os blocos do chão são lançados, em blocos (2 por padrão), antes de voltarem para os seus lugares."
 }
