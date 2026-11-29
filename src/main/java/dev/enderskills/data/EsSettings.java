@@ -274,6 +274,15 @@ public final class EsSettings {
 	// ---- Earth: Animated Stone Golem and Shockwave
 	/** Golems summoned at the top level of the Animated Stone Golem (below the top level: one). */
 	public int golemMaxCount = 4;
+	// ---- Electric: Voltaic Sentinel
+	/** Sentinels at the top level of the Voltaic Sentinel (below the top level: one). */
+	public int sentinelMaxCount = 4;
+	/** The extra sentinels patrol around you up to this far, in blocks. */
+	public double sentinelPatrolRadius = 5.0;
+	/** Seconds between the zaps of each sentinel. */
+	public double sentinelZapSeconds = 1.0;
+	/** Size of the little hexagonal block (its radius, in blocks). */
+	public double sentinelSize = 0.28;
 	/** Speed of the summoned golems compared with a normal iron golem (1 = the same). */
 	public double golemSpeedFactor = 1.25;
 	/** The golems also go after passive mobs (cows, sheep...); off = hostile mobs and whatever hunts you. */

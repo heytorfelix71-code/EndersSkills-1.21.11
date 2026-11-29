@@ -323,6 +323,14 @@ public final class OriginalFx {
 		Vec3 t = e.to;
 		Vec3 d = e.dest;
 		switch (e.skill) {
+			case "sentinel_zap" -> {
+				// white-yellow lightning from the little block to the enemy it zaps
+				int zap = color("voltaic_sentinel", 0xFFF2B8);
+				for (int i = 0; i < 2; i++) {
+					bolt(e.pos, e.to, zap, 5);
+				}
+				strike(e.to, 1.0, zap);
+			}
 			case "teleport", "warp" -> {
 				for (Vec3 end : new Vec3[] {c, d}) {
 					for (int i = 0; i < n(e.skill, 14); i++) {
@@ -600,12 +608,7 @@ public final class OriginalFx {
 				}
 			}
 			case "voltaic_sentinel" -> {
-				if (e.age % 2 == 0) {
-					bolt(e.to.add(0, 1.2, 0), around(e.to, 3), col, 3);
-				}
-				if (e.age % 8 == 0) {
-					strike(e.to, 3, col);
-				}
+				// the sentinels themselves are drawn by the "sentinel_view" the server keeps refreshing, and their zaps are "sentinel_zap"
 			}
 			default -> {
 			}
@@ -613,6 +616,35 @@ public final class OriginalFx {
 	}
 
 	/** A bolt with a couple of forks. */
+	/**
+	 * The Voltaic Sentinels: little 3D hexagonal blocks, white with a bit of yellow, floating around the caster with a soft glow, now and then
+	 * crackling. Their places are worked out from the time exactly like on the server (the first close above, the others patrolling).
+	 */
+	private static void sentinels(MultiBufferSource buffers, Matrix4f m, net.minecraft.client.Camera camera, Vec3 cam, Fx e, float partial, float fade, double time) {
+		Minecraft mc = Minecraft.getInstance();
+		Entity owner = mc.level == null ? null : mc.level.getEntity(e.entity);
+		if (owner == null || !owner.isAlive()) {
+			return;
+		}
+		Vec3 base = owner.getPosition(partial);
+		int n = Math.max(1, Math.round(e.radius));
+		EsSettings cfg = EsSettings.get();
+		VertexConsumer solid = buffers.getBuffer(FxDraw.dark());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
+		double size = Math.max(0.05, cfg.sentinelSize);
+		int custom = color("voltaic_sentinel", -1);
+		int top = custom == -1 ? 0xFFFFF4 : custom;
+		int sideA = custom == -1 ? 0xFFF7C8 : custom;
+		int sideB = custom == -1 ? 0xFFE98C : custom;
+		for (int i = 0; i < n; i++) {
+			Vec3 p = dev.enderskills.logic.DefenseAbilities.sentinelPos(base, owner.getId(), i, n, time, cfg).subtract(cam);
+			FxDraw.hexPrism(solid, m, p, size, size * 0.8, time * 0.09 + i * 1.3, 0.35, FxDraw.argb(top, 1F), FxDraw.argb(sideA, 1F), FxDraw.argb(sideB, 1F));
+			double flicker = 0.75 + 0.25 * Math.sin(time * 0.7 + i * 2.0);
+			FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), p.x, p.y, p.z, size * 3.0, 0F,
+					FxDraw.argb(custom == -1 ? 0xFFF0A8 : custom, (float) (0.45 * flicker) * fade));
+		}
+	}
+
 	private static void bolt(Vec3 a, Vec3 b, int col, int life) {
 		arc(a, b, col, life);
 		for (int i = 0; i < 2; i++) {
@@ -920,6 +952,7 @@ public final class OriginalFx {
 			}
 			case "grasp_view" -> graspArms(buffers, m, cam, e, partial, f, time);
 			case "jab_view" -> jabFists(buffers, m, cam, e, partial, time);
+			case "sentinel_view" -> sentinels(buffers, m, camera, cam, e, partial, f, time);
 			case "unstable_portal" -> {
 				// the ring itself is drawn by the portal view the server keeps refreshing
 			}

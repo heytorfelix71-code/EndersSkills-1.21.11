@@ -904,5 +904,13 @@
   "enderskills.config.teleport_paralyze_bosses": "Paralysis: also bosses",
   "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden and other bosses are paralyzed too (off by default).",
   "enderskills.config.shockwave_height": "Shockwave: throw height",
-  "enderskills.config.shockwave_height.desc": "How high the blocks of the ground are thrown, in blocks (2 by default), before they come back down to their places."
+  "enderskills.config.shockwave_height.desc": "How high the blocks of the ground are thrown, in blocks (2 by default), before they come back down to their places.",
+  "enderskills.config.sentinel_count": "Sentinels at the top level",
+  "enderskills.config.sentinel_count.desc": "How many Voltaic Sentinels (little hexagonal blocks) you get at the top level; below it: one.",
+  "enderskills.config.sentinel_patrol": "Sentinels: patrol distance",
+  "enderskills.config.sentinel_patrol.desc": "The extra sentinels roam around you up to this many blocks (the first one stays close above you).",
+  "enderskills.config.sentinel_zap_seconds": "Sentinels: seconds between zaps",
+  "enderskills.config.sentinel_zap_seconds.desc": "How often each sentinel zaps the nearest enemy near it.",
+  "enderskills.config.sentinel_size": "Sentinels: size",
+  "enderskills.config.sentinel_size.desc": "Size of the little hexagonal block (its radius, in blocks)."
 }

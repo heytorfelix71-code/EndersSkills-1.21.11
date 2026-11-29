@@ -904,5 +904,13 @@
   "enderskills.config.teleport_paralyze_bosses": "Paralisia: também chefes",
   "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden e outros chefes também ficam paralisados (desligado por padrão).",
   "enderskills.config.shockwave_height": "Onda de Choque: altura do arremesso",
-  "enderskills.config.shockwave_height.desc": "A que altura os blocos do chão são lançados, em blocos (2 por padrão), antes de voltarem para os seus lugares."
+  "enderskills.config.shockwave_height.desc": "A que altura os blocos do chão são lançados, em blocos (2 por padrão), antes de voltarem para os seus lugares.",
+  "enderskills.config.sentinel_count": "Sentinelas no nível máximo",
+  "enderskills.config.sentinel_count.desc": "Quantas Sentinelas Voltaicas (mini blocos hexagonais) você tem no nível máximo; abaixo dele: uma.",
+  "enderskills.config.sentinel_patrol": "Sentinelas: distância de ronda",
+  "enderskills.config.sentinel_patrol.desc": "As sentinelas extras rondam ao seu redor até esta distância em blocos (a primeira fica perto, acima de você).",
+  "enderskills.config.sentinel_zap_seconds": "Sentinelas: segundos entre choques",
+  "enderskills.config.sentinel_zap_seconds.desc": "De quanto em quanto tempo cada sentinela dá um choque no inimigo mais perto dela.",
+  "enderskills.config.sentinel_size": "Sentinelas: tamanho",
+  "enderskills.config.sentinel_size.desc": "Tamanho do mini bloco hexagonal (o raio dele, em blocos)."
 }

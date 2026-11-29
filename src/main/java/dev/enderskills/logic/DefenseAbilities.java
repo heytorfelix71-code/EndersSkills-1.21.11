@@ -482,7 +482,9 @@ public final class DefenseAbilities {
 				fx(level, other.position(), ParticleTypes.ELECTRIC_SPARK, 30, 0.4, SoundEvents.BEACON_POWER_SELECT, 1.6F);
 			}
 			case "voltaic_sentinel" -> {
-				SENTINELS.put(p.getUUID(), new Timed(p, now + (int) v(p, skill, "DURATION"), 0));
+				// one sentinel, four at the top level (the set count): little hexagonal blocks that float around you and zap the enemies
+				SENTINELS.put(p.getUUID(), new Timed(p, now + (int) v(p, skill, "DURATION"),
+						top(p, skill) ? Math.max(1, Math.min(8, EsSettings.get().sentinelMaxCount)) : 1));
 				AbilityManager.setActive(p, skill, (int) v(p, skill, "DURATION"));
 				fx(level, pos, ParticleTypes.ELECTRIC_SPARK, 40, 0.5, SoundEvents.BEACON_ACTIVATE, 1.8F);
 			}
@@ -709,6 +711,23 @@ public final class DefenseAbilities {
 		}
 	}
 
+	/**
+	 * Where sentinel number i of n floats: the first one stays close above the caster, the others patrol around up to the set distance, at
+	 * different heights. Both the server (the zaps) and the clients (the look) work it out from the same time, so they agree.
+	 */
+	public static Vec3 sentinelPos(Vec3 base, int ownerId, int i, int n, double time, EsSettings c) {
+		double phase = ownerId * 0.7;
+		if (i == 0) {
+			double a = time * 0.06 + phase;
+			return base.add(Math.cos(a) * 1.7, 2.3 + 0.2 * Math.sin(time * 0.1), Math.sin(a) * 1.7);
+		}
+		double reach = Math.max(2.0, c.sentinelPatrolRadius);
+		double a = time * (0.025 + 0.007 * i) * (i % 2 == 0 ? 1 : -1) + phase + i * 2.1;
+		double r = reach * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 0.018 + i * 1.9)));
+		double y = 1.2 + 1.2 * (0.5 + 0.5 * Math.sin(time * 0.031 + i * 2.7));
+		return base.add(Math.cos(a) * r, y, Math.sin(a) * r);
+	}
+
 	private static void slow(LivingEntity e, int ticks) {
 		AbilityManager.status(e, dev.enderskills.registry.ModEffects.ELECTRIFIED, MobEffects.SLOWNESS, ticks, 2);
 	}
@@ -845,7 +864,8 @@ public final class DefenseAbilities {
 		FIRE_IMMUNE.entrySet().removeIf(e -> e.getValue().until() <= now);
 		BOOSTED.entrySet().removeIf(e -> e.getValue().until() <= now);
 
-		// voltaic sentinel: zaps the nearest enemy every second
+		// voltaic sentinels: little hexagonal blocks floating around the caster (the first one close, the others patrolling up to the set
+		// distance); each one zaps the nearest enemy near it every second with white-yellow lightning
 		Vfx.skill = "voltaic_sentinel";
 		for (Iterator<Timed> it = SENTINELS.values().iterator(); it.hasNext();) {
 			Timed t = it.next();
@@ -855,19 +875,25 @@ public final class DefenseAbilities {
 				continue;
 			}
 			ServerLevel level = (ServerLevel) p.level();
-			Vec3 orb = p.position().add(0, 2.6, 0);
-			if (now % 5 == 0) {
-				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, orb.x, orb.y, orb.z, 3, 0.15, 0.15, 0.15, 0.02);
+			EsSettings cfg = EsSettings.get();
+			int n = (int) t.value();
+			if (now % 10 == 0) {
+				Fx.send(level, "sentinel_view", Fx.ZONE, p.getId() + 1, p.getId(), p.position(), null, n, 20); // the clients draw the blocks (kept alive by this)
 			}
-			if (now % 20 == 0) {
+			int every = Math.max(5, (int) Math.round(20.0 * Math.max(0.25, cfg.sentinelZapSeconds)));
+			for (int i = 0; i < n; i++) {
+				if ((now + i * 4) % every != 0) {
+					continue;
+				}
+				Vec3 orb = sentinelPos(p.position(), p.getId(), i, n, now, cfg);
 				LivingEntity best = null;
-				for (LivingEntity e : around(p, p.position(), v(p, "voltaic_sentinel", "RANGE"), false)) {
-					if (best == null || e.distanceToSqr(p) < best.distanceToSqr(p)) {
+				for (LivingEntity e : around(p, orb, v(p, "voltaic_sentinel", "RANGE"), false)) {
+					if (best == null || e.distanceToSqr(orb) < best.distanceToSqr(orb)) {
 						best = e;
 					}
 				}
 				if (best != null) {
-					line(level, orb, best.getEyePosition(), ParticleTypes.ELECTRIC_SPARK);
+					Fx.send(level, "sentinel_zap", Fx.ZONE, 0, p.getId(), orb, best.getEyePosition(), 1.0, 6);
 					AbilityManager.damage(p, best, (float) (v(p, "voltaic_sentinel", "DAMAGE") * AbilityManager.power(p)));
 					slow(best, 40);
 					level.playSound(null, best.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.3F, 2.0F);

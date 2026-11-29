@@ -263,6 +263,36 @@ public final class FxDraw {
 		vt(vc, m, x + l.x + u.x, y + l.y + u.y, z + l.z + u.z, 0, 0, color);
 	}
 
+	/** A little hexagonal block (a prism with six sides): spins around its axis, tilted a little; top, bottom and two alternating side colors. */
+	public static void hexPrism(VertexConsumer vc, Matrix4f m, Vec3 c, double radius, double half, double spin, double tilt, int top, int sideA, int sideB) {
+		Vec3[] up = new Vec3[6];
+		Vec3[] down = new Vec3[6];
+		for (int k = 0; k < 6; k++) {
+			double a = Math.PI / 3.0 * k + spin;
+			up[k] = c.add(new Vec3(Math.cos(a) * radius, half, Math.sin(a) * radius).xRot((float) tilt).yRot((float) (spin * 0.5)));
+			down[k] = c.add(new Vec3(Math.cos(a) * radius, -half, Math.sin(a) * radius).xRot((float) tilt).yRot((float) (spin * 0.5)));
+		}
+		Vec3 topMid = c.add(new Vec3(0, half, 0).xRot((float) tilt).yRot((float) (spin * 0.5)));
+		Vec3 botMid = c.add(new Vec3(0, -half, 0).xRot((float) tilt).yRot((float) (spin * 0.5)));
+		for (int k = 0; k < 6; k++) {
+			int k1 = (k + 1) % 6;
+			int side = k % 2 == 0 ? sideA : sideB;
+			vt(vc, m, down[k].x, down[k].y, down[k].z, 0, 1, side);
+			vt(vc, m, down[k1].x, down[k1].y, down[k1].z, 1, 1, side);
+			vt(vc, m, up[k1].x, up[k1].y, up[k1].z, 1, 0, side);
+			vt(vc, m, up[k].x, up[k].y, up[k].z, 0, 0, side);
+			vt(vc, m, topMid.x, topMid.y, topMid.z, 0, 0, top);
+			vt(vc, m, up[k].x, up[k].y, up[k].z, 0, 1, top);
+			vt(vc, m, up[k1].x, up[k1].y, up[k1].z, 1, 1, top);
+			vt(vc, m, up[k1].x, up[k1].y, up[k1].z, 1, 1, top);
+			int bottom = (sideB & 0xFF000000) | (((sideB >> 16 & 0xFF) * 3 / 4) << 16) | (((sideB >> 8 & 0xFF) * 3 / 4) << 8) | ((sideB & 0xFF) * 3 / 4);
+			vt(vc, m, botMid.x, botMid.y, botMid.z, 0, 0, bottom);
+			vt(vc, m, down[k1].x, down[k1].y, down[k1].z, 1, 1, bottom);
+			vt(vc, m, down[k].x, down[k].y, down[k].z, 0, 1, bottom);
+			vt(vc, m, down[k].x, down[k].y, down[k].z, 0, 1, bottom);
+		}
+	}
+
 	/** Square facing the camera showing one frame of a vertical strip of frames (like Minecraft's animated fire textures). */
 	public static void spriteFrame(VertexConsumer vc, Matrix4f m, Vector3fc left, Vector3fc up, double x, double y, double z, double half,
 			float roll, int color, int frame, int frames) {

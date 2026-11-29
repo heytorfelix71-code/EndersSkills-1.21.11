@@ -475,6 +475,12 @@ public final class EsConfigScreen {
 				g.option(num("shockwave_height", def.shockwaveHeight, 0.5, 8, () -> c.shockwaveHeight, v -> c.shockwaveHeight = v));
 				g.option(integer("shockwave_ring_ticks", def.shockwaveRingTicks, 2, 20, () -> c.shockwaveRingTicks, v -> c.shockwaveRingTicks = v));
 			}
+			case "voltaic_sentinel" -> {
+				g.option(integer("sentinel_count", def.sentinelMaxCount, 1, 8, () -> c.sentinelMaxCount, v -> c.sentinelMaxCount = v));
+				g.option(num("sentinel_patrol", def.sentinelPatrolRadius, 2, 30, () -> c.sentinelPatrolRadius, v -> c.sentinelPatrolRadius = v));
+				g.option(num("sentinel_zap_seconds", def.sentinelZapSeconds, 0.25, 10, () -> c.sentinelZapSeconds, v -> c.sentinelZapSeconds = v));
+				g.option(num("sentinel_size", def.sentinelSize, 0.05, 1.5, () -> c.sentinelSize, v -> c.sentinelSize = v));
+			}
 			case "animated_stone_golem" -> {
 				g.option(integer("golem_count", def.golemMaxCount, 1, 8, () -> c.golemMaxCount, v -> c.golemMaxCount = v));
 				g.option(num("golem_speed", def.golemSpeedFactor, 0.5, 3, () -> c.golemSpeedFactor, v -> c.golemSpeedFactor = v));
