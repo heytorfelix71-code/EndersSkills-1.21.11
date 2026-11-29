@@ -65,9 +65,12 @@ public final class DefenseAbilities {
 	private static final Map<UUID, Map<String, Integer>> SUMMON_CHOICE = new HashMap<>();
 	private static final List<Ring> RINGS = new ArrayList<>();
 	private static final List<Golem> GOLEMS = new ArrayList<>();
+	/** Scoreboard tag of every golem summoned by the Animated Stone Golem. */
+	private static final String GOLEM_TAG = "enderskills_golem";
 	private static final Map<UUID, Integer> FLARE_NEXT = new HashMap<>();
 	private static final Map<UUID, Integer> STAR_NEXT = new HashMap<>();
 	private static int now;
+	static net.minecraft.server.MinecraftServer server;
 
 	private DefenseAbilities() {
 	}
@@ -441,6 +444,7 @@ public final class DefenseAbilities {
 					golem.setHealth((float) health);
 					golem.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(v(p, skill, "DAMAGE") * power);
 					golem.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25 * Math.max(0.5, cfgG.golemSpeedFactor)); // a little faster than a normal one
+					golem.addTag(GOLEM_TAG); // saved with the golem: if the game ends while it is out, it is removed when the world is loaded again
 					level.addFreshEntity(golem);
 					GOLEMS.add(new Golem(golem, p, now + (int) v(p, skill, "DURATION"), (int) v(p, skill, "STUN"), v(p, skill, "DAMAGE_MIRROR")));
 					fx(level, golem.position(), ParticleTypes.CLOUD, 20, 0.6, null, 1);
@@ -1064,6 +1068,19 @@ public final class DefenseAbilities {
 			}
 			if (fb.level() instanceof ServerLevel lv && lv.isLoaded(l.pos()) && lv.getBlockState(l.pos()).isAir()) {
 				lv.setBlockAndUpdate(l.pos(), l.state());
+			}
+		}
+
+		// golems of an earlier game (the list is gone, the saved golem is not): they crumble as soon as they are seen near a player
+		if (now % 40 == 7) {
+			for (ServerPlayer near : server == null ? List.<ServerPlayer>of() : server.getPlayerList().getPlayers()) {
+				ServerLevel lv = (ServerLevel) near.level();
+				for (IronGolem lost : lv.getEntitiesOfClass(IronGolem.class, near.getBoundingBox().inflate(128), e -> e.getTags().contains(GOLEM_TAG))) {
+					if (GOLEMS.stream().noneMatch(x -> x.golem() == lost)) {
+						lv.sendParticles(ParticleTypes.CLOUD, lost.getX(), lost.getY(1), lost.getZ(), 20, 0.5, 0.8, 0.5, 0.02);
+						lost.discard();
+					}
+				}
 			}
 		}
 

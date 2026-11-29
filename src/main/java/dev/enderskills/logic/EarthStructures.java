@@ -39,6 +39,12 @@ public final class EarthStructures {
 		final Map<BlockPos, BlockState> original = new LinkedHashMap<>();
 		final Map<BlockPos, BlockState> placed = new LinkedHashMap<>();
 		int until;
+		/** Dome only: where the shell is (so its gaps can be found and filled). */
+		BlockPos domeCenter;
+		int domeRadius;
+		int roofY;
+		int sealStage;
+		int sealAt = Integer.MAX_VALUE;
 
 		Structure(UUID owner, String skill, ServerLevel level, int until) {
 			this.owner = owner;
@@ -132,6 +138,14 @@ public final class EarthStructures {
 		}
 		if (s.placed.isEmpty()) {
 			return false;
+		}
+		if (skill.equals("dome")) {
+			BlockPos c0 = p.blockPosition();
+			s.domeCenter = c0;
+			s.domeRadius = size(cfg.domeRadius, AbilityManager.value(p, skill, "WIDTH"), cfg.domeSizeScale, cfg.domeMaxRadius);
+			s.roofY = c0.getY() + size(cfg.domeHeight, AbilityManager.value(p, skill, "HEIGHT"), cfg.domeSizeScale, cfg.domeMaxHeight);
+			seal(s); // gaps right away; again a moment later, when the blocks and the ground have settled
+			s.sealAt = now + 10;
 		}
 		STRUCTURES.add(s);
 		if (duration == Integer.MAX_VALUE) {
@@ -295,6 +309,11 @@ public final class EarthStructures {
 		if (tick % 5 == 0) {
 			for (Structure s : STRUCTURES) {
 				fill(s);
+				if (s.domeCenter != null && s.sealStage < 3 && now >= s.sealAt) {
+					seal(s);
+					s.sealStage++;
+					s.sealAt = now + 50;
+				}
 			}
 		}
 		for (Iterator<Structure> it = STRUCTURES.iterator(); it.hasNext();) {
@@ -302,6 +321,58 @@ public final class EarthStructures {
 			if (s.until <= now) {
 				dissolve(s);
 				it.remove();
+			}
+		}
+	}
+
+	/** A cell the dome may take the place of (air, replaceable blocks, small blocks if the setting allows it). */
+	private static boolean open(Level level, BlockPos pos) {
+		BlockState st = level.getBlockState(pos);
+		return st.isAir() || st.canBeReplaced() || (EsSettings.get().earthReplaceSmall && isSmall(level, pos, st));
+	}
+
+	/**
+	 * Fills the gaps of a dome: from the inside it floods through every open cell (the dome is not always whole: ground that dips below the wall,
+	 * a roof cell that was taken, a column that stopped short) and wherever the flood reaches the shell, that open shell cell is filled. Nothing
+	 * is built where the flood does not reach, so ground and obstacles are left alone.
+	 */
+	private static void seal(Structure s) {
+		if (s.domeCenter == null) {
+			return;
+		}
+		ServerLevel level = s.level;
+		BlockPos c = s.domeCenter;
+		int r = s.domeRadius;
+		int floorY = c.getY() - 12;
+		java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+		java.util.HashSet<Long> seen = new java.util.HashSet<>();
+		for (BlockPos seed : new BlockPos[] {c, c.above()}) {
+			if (open(level, seed) && seen.add(seed.asLong())) {
+				queue.add(seed);
+			}
+		}
+		int plugged = 0;
+		while (!queue.isEmpty() && seen.size() < 400_000 && plugged < 4000) {
+			BlockPos p = queue.poll();
+			for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+				BlockPos n = p.relative(dir);
+				if (seen.contains(n.asLong()) || !level.hasChunkAt(n) || !open(level, n)) {
+					continue;
+				}
+				int dx = n.getX() - c.getX();
+				int dz = n.getZ() - c.getZ();
+				double d = Math.sqrt(dx * dx + dz * dz);
+				if (d < r - 0.5 && n.getY() < s.roofY && n.getY() >= floorY) {
+					seen.add(n.asLong());
+					queue.add(n); // still inside
+				} else if (n.getY() >= floorY && n.getY() <= s.roofY && d < r + 0.5) {
+					seen.add(n.asLong());
+					int before = s.placed.size();
+					set(s, n, material(level, n)); // a gap of the shell: filled
+					if (s.placed.size() > before) {
+						plugged++;
+					}
+				}
 			}
 		}
 	}

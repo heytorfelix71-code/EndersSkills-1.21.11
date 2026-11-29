@@ -218,6 +218,7 @@ public final class AbilityManager {
 			}
 		}
 		ShadowMinions.tick(srv, now);
+		DefenseAbilities.server = srv;
 		DefenseAbilities.tick(now);
 		EarthStructures.tick(now);
 		OffenseAbilities.tick(now);
