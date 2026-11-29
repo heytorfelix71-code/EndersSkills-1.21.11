@@ -940,5 +940,15 @@
   "enderskills.config.black_fire_seconds": "Fogo negro: segundos queimando",
   "enderskills.config.black_fire_seconds.desc": "Por quanto tempo o fogo negro continua queimando uma criatura (renovado a cada golpe). Água, neve, chuva e lava não apagam; só a imunidade ao fogo ou uma habilidade de Chama Negra.",
   "enderskills.config.black_fire_damage": "Fogo negro: multiplicador de dano",
-  "enderskills.config.black_fire_damage.desc": "Dano por segundo do fogo negro, como multiplicador do dano ao longo do tempo da própria habilidade (1 = o valor da habilidade)."
+  "enderskills.config.black_fire_damage.desc": "Dano por segundo do fogo negro, como multiplicador do dano ao longo do tempo da própria habilidade (1 = o valor da habilidade).",
+  "enderskills.config.rain_balls": "Chuva Flamejante: bolas de fogo por segundo",
+  "enderskills.config.rain_balls.desc": "Bolinhas de fogo que caem do céu junto com a chuva (0 = nenhuma).",
+  "enderskills.config.rain_balls_fire": "Chuva Flamejante: as bolinhas põem fogo onde caem",
+  "enderskills.config.rain_balls_fire.desc": "Ligado: cada bolinha acende um fogo onde cai (e incendeia o que toca). Desligado: só enfeite.",
+  "enderskills.config.rain_ball_shape": "Chuva Flamejante: formato das bolinhas",
+  "enderskills.config.rain_ball_shape.desc": "Redondas ou cúbicas (3D).",
+  "enderskills.config.rain_ball_shape.round": "Redonda",
+  "enderskills.config.rain_ball_shape.cube": "Cúbica",
+  "enderskills.config.fireball_style.ball": "Bola de fogo 3D (redonda, com rastro de fogo)",
+  "enderskills.config.fireball_style.cube": "Bola de fogo 3D (cúbica, com rastro de fogo)"
 }

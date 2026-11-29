@@ -417,6 +417,13 @@ public final class EsConfigScreen {
 				g.option(num("grasp_down", def.graspDown, 1, 128, () -> c.graspDown, v -> c.graspDown = v));
 			}
 			case "flaming_rain" -> {
+				g.option(integer("rain_balls", def.flamingRainBalls, 0, 40, () -> c.flamingRainBalls, v -> c.flamingRainBalls = v));
+				g.option(bool("rain_balls_fire", def.flamingRainBallsFire, () -> c.flamingRainBallsFire, v -> c.flamingRainBallsFire = v));
+				g.option(Option.<EsSettings.RainBallShape>createBuilder().name(t("rain_ball_shape")).description(d("rain_ball_shape"))
+						.binding(def.flamingRainBallShape, () -> c.flamingRainBallShape, v -> c.flamingRainBallShape = v)
+						.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.RainBallShape.class)
+								.formatValue(v -> t("rain_ball_shape." + v.name().toLowerCase())))
+						.build());
 				g.option(num("flaming_rain_height_start", def.flamingRainHeightStart, 4, 256, () -> c.flamingRainHeightStart, v -> c.flamingRainHeightStart = v));
 				g.option(num("flaming_rain_height_max", def.flamingRainHeightMax, 4, 256, () -> c.flamingRainHeightMax, v -> c.flamingRainHeightMax = v));
 			}

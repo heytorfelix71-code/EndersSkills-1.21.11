@@ -322,11 +322,18 @@ public final class EsSettings {
 	/** How abilities look: the original mod's models and shaders, the current particles, or both. */
 	public enum VfxStyle { ORIGINAL, BOTH, CURRENT }
 	/** Look of the Fireball: a real fireball like the ghast's (with the fire effects of the mod), a round 3D ball, or a round flat one. */
-	public enum FireballStyle { GHAST, SPHERE, DISC }
+	public enum FireballStyle { GHAST, SPHERE, DISC, BALL, CUBE }
+	/** Look of the little balls that fall in Flaming Rain. */
+	public enum RainBallShape { ROUND, CUBE }
 	/** How the flames of the fire abilities look: ORIGINAL = Minecraft's own animated fire (black flames use the black version of it); LIGHT = soft glowing sprites (lighter on the game). */
 	public enum FlameStyle { ORIGINAL, LIGHT }
 	public FlameStyle flameStyle = FlameStyle.ORIGINAL;
-	public FireballStyle fireballStyle = FireballStyle.GHAST;
+	public FireballStyle fireballStyle = FireballStyle.BALL;
+	/** Flaming Rain: little balls of fire falling from the sky, per second (0 = none). */
+	public int flamingRainBalls = 8;
+	/** Flaming Rain: the little balls set fire where they land. */
+	public boolean flamingRainBallsFire = true;
+	public RainBallShape flamingRainBallShape = RainBallShape.ROUND;
 
 	public VfxStyle vfxStyle = VfxStyle.ORIGINAL;
 
@@ -697,6 +704,16 @@ public final class EsSettings {
 						}
 						if (read.sentinelShape == null) {
 							read.sentinelShape = SentinelShape.ROUND;
+						}
+						if (read.balanceVersion < 19) {
+							// 1.50.0: the Fireball is a real 3D fireball with a fire trail by default
+							if (read.fireballStyle == null || read.fireballStyle == FireballStyle.GHAST) {
+								read.fireballStyle = FireballStyle.BALL;
+							}
+							read.balanceVersion = 19;
+						}
+						if (read.flamingRainBallShape == null) {
+							read.flamingRainBallShape = RainBallShape.ROUND;
 						}
 						read.dashTaps = Math.max(1, Math.min(3, read.dashTaps));
 						read.dashTapTicks = Math.max(3, Math.min(30, read.dashTapTicks));

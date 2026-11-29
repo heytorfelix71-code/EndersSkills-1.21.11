@@ -938,7 +938,37 @@ public final class OffenseAbilities {
 						burn(p, e, skill);
 					}
 				}, rainH);
+				dev.enderskills.data.EsSettings cfgR = dev.enderskills.data.EsSettings.get();
 				channel(p, (int) v(p, skill, "DURATION"), 2, () -> {
+					// little balls of fire that fall from the sky and light a fire where they land (the setting can switch the fire off)
+					double expected = Math.max(0, cfgR.flamingRainBalls) / 10.0;
+					int balls = (int) expected + (level.getRandom().nextDouble() < expected - (int) expected ? 1 : 0);
+					for (int k = 0; k < balls; k++) {
+						double a = level.getRandom().nextDouble() * Math.PI * 2;
+						double d = Math.sqrt(level.getRandom().nextDouble()) * r;
+						double bx = at.x + Math.cos(a) * d;
+						double bz = at.z + Math.sin(a) * d;
+						BlockHitResult ground = level.clip(new ClipContext(new Vec3(bx, at.y + 8, bz), new Vec3(bx, at.y - 10, bz), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+						if (ground.getType() == HitResult.Type.MISS) {
+							continue;
+						}
+						Vec3 land = ground.getLocation();
+						Vec3 from = new Vec3(bx, land.y + Math.min(rainH, 24.0) + 4.0, bz);
+						int fall = (int) Math.max(4, Math.ceil((from.y - land.y) / 0.9));
+						Fx.send(level, "rain_ball", Fx.ZONE, 0, p.getId(), from, land, 1.0, fall);
+						later(fall, () -> {
+							if (cfgR.flamingRainBallsFire) {
+								int life = 20 * Math.max(1, cfgR.environmentSeconds);
+								Environment.place(level, net.minecraft.core.BlockPos.containing(land.x, land.y + 0.05, land.z), dev.enderskills.registry.ModContent.FLAME, life);
+								for (LivingEntity e : enemies(p, land, 1.6)) {
+									if (e.getRemainingFireTicks() <= 0) {
+										burn(p, e, skill);
+									}
+								}
+							}
+							level.sendParticles(ParticleTypes.FLAME, land.x, land.y + 0.1, land.z, 6, 0.2, 0.05, 0.2, 0.04);
+						});
+					}
 					level.sendParticles(ParticleTypes.FALLING_LAVA, at.x, at.y + Math.min(rainH, 24.0), at.z, 6, r / 2, 0.2, r / 2, 0);
 					if (now % 10 == 0) {
 						Environment.spread(level, at, r, dev.enderskills.registry.ModContent.FLAME, 3, 20 * Math.max(1, dev.enderskills.data.EsSettings.get().environmentSeconds));

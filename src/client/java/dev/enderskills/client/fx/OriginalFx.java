@@ -619,6 +619,9 @@ public final class OriginalFx {
 			Fx e = it.next();
 			e.age++;
 			if (e.age > e.life) {
+				if (e.skill.equals("rain_ball")) {
+					rainSplash(e.to);
+				}
 				it.remove();
 				continue;
 			}
@@ -802,6 +805,44 @@ public final class OriginalFx {
 		}
 	}
 
+	/** Where a falling ball of Flaming Rain is at this moment (it falls in a straight line, a little faster at the end). */
+	private static Vec3 rainBallAt(Fx e, double age) {
+		double t = Math.max(0.0, Math.min(1.0, age / Math.max(1, e.life)));
+		return e.pos.lerp(e.to, t * t * 0.3 + t * 0.7);
+	}
+
+	/** A little ball of fire (round or cube, in 3D) with a short fire trail, falling from the sky. */
+	private static void rainBall(MultiBufferSource buffers, Matrix4f m, net.minecraft.client.Camera camera, Vec3 cam, Fx e, float partial, double time) {
+		Vec3 p = rainBallAt(e, e.age + partial).subtract(cam);
+		boolean cube = EsSettings.get().flamingRainBallShape == EsSettings.RainBallShape.CUBE;
+		VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
+		Vec3 up = e.pos.subtract(e.to).normalize();
+		for (int k = 5; k >= 1; k--) { // the trail: fading, shrinking embers behind (above) the ball
+			Vec3 q = p.add(up.scale(0.42 * k));
+			double f = 1.0 - k / 6.0;
+			FxDraw.sphere(vc, m, q.x, q.y, q.z, 0.2 * f, FxDraw.argb(k < 3 ? 0xFF9A20 : 0xFF4A10, (float) (0.5 * f)), 8);
+		}
+		if (cube) {
+			FxDraw.cube(vc, m, p.x, p.y, p.z, 0.17, time * 0.16, time * 0.11, FxDraw.argb(0xFFE9A0, 1F));
+			FxDraw.cube(vc, m, p.x, p.y, p.z, 0.27, -time * 0.1, time * 0.14, FxDraw.argb(0xFF8A20, 0.55F));
+		} else {
+			FxDraw.sphere(vc, m, p.x, p.y, p.z, 0.17, FxDraw.argb(0xFFF0B0, 1F), 12);
+			FxDraw.sphere(vc, m, p.x, p.y, p.z, 0.27, FxDraw.argb(0xFF8A20, 0.55F), 12);
+		}
+		FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), p.x, p.y, p.z, 1.2, 0F, FxDraw.argb(0xFFA030, 0.45F));
+	}
+
+	/** Where the ball lands: a puff of flames, embers and smoke. */
+	private static void rainSplash(Vec3 at) {
+		for (int i = 0; i < n("flaming_rain", 4); i++) {
+			flame("flaming_rain", false, at.x + rr() * 0.3, at.y + 0.1, at.z + rr() * 0.3, rr() * 0.05, 0.07 + R.nextDouble() * 0.05, rr() * 0.05, 2.4F + R.nextFloat() * 1.6F, 10);
+		}
+		for (int i = 0; i < n("flaming_rain", 6); i++) {
+			mote(at.x, at.y + 0.1, at.z, rr() * 0.12, 0.1 + R.nextDouble() * 0.12, rr() * 0.12, R.nextBoolean() ? 0xFFC04A : 0xFF7A1A, 1.0F, 14);
+		}
+	}
+
 	private static void bolt(Vec3 a, Vec3 b, int col, int life) {
 		arc(a, b, col, life);
 		for (int i = 0; i < 2; i++) {
@@ -847,6 +888,10 @@ public final class OriginalFx {
 			electric(e, c);
 		}
 		switch (e.skill) {
+			case "rain_ball" -> {
+				Vec3 at = rainBallAt(e, e.age);
+				mote(at.x + rr() * 0.1, at.y + 0.3, at.z + rr() * 0.1, 0, 0.02, 0, R.nextBoolean() ? 0xFFB040 : 0xFF6A18, 0.9F, 10);
+			}
 			case "portal_view", "unstable_view" -> {
 				if (e.age % 10 == 0) {
 					double a = R.nextDouble() * Math.PI * 2;
@@ -890,7 +935,10 @@ public final class OriginalFx {
 					Sprite s = sprite("rain", true, x, top + R.nextDouble() * 1.4, z, 0, -0.5, 0, color(e.skill, FIRE), 1.5F, 12);
 					s.roll = 0;
 					s.shrink = false;
-					mote(x, top, z, 0, -0.5, 0, color(e.skill, FIRE), 12F, 10);
+					glow(x, top, z, 0, -0.45, 0, color(e.skill, 0xFFD070), 1.6F, 9); // small bright sparks instead of the big discs
+					if (R.nextInt(2) == 0) {
+						mote(x + rr() * 0.3, c.y + 0.1, z + rr() * 0.3, rr() * 0.03, 0.06 + R.nextDouble() * 0.06, rr() * 0.03, R.nextBoolean() ? 0xFFB040 : 0xFF6A18, 1.0F, 12); // embers jumping up from the ground
+					}
 				}
 			}
 			case "focus_flame", "ring_of_fire" -> {
@@ -903,11 +951,27 @@ public final class OriginalFx {
 			}
 			case "flaming_breath" -> {
 				if (caster != null) {
+					// a breath of fire: a white-yellow core, orange body and red edges that spread out like a cone, with embers and smoke at its end
 					Vec3 eye = caster.getEyePosition();
 					Vec3 look = dev.enderskills.client.CrosshairAim.look(caster, 1F);
-					for (int i = 0; i < n(e.skill, 4); i++) {
-						Vec3 v = look.add(g() * 0.15, g() * 0.15, g() * 0.15).normalize().scale(0.6 + R.nextDouble() * 0.4);
-						flame(e.skill, false, eye.x + look.x, eye.y - 0.2 + look.y, eye.z + look.z, v.x, v.y, v.z, 4F + R.nextFloat() * 4F, 10);
+					Vec3 mouth = eye.add(look.scale(0.6)).add(0, -0.25, 0);
+					for (int i = 0; i < n(e.skill, 7); i++) {
+						int pick = R.nextInt(10);
+						int col = pick < 3 ? 0xFFF3B8 : pick < 7 ? 0xFFA82A : 0xFF5A14;
+						double spread = 0.05 + (pick < 3 ? 0.03 : pick < 7 ? 0.08 : 0.15); // the core is narrow, the edges wide
+						Vec3 dir = look.add(g() * spread, g() * spread * 0.8 + 0.02, g() * spread).normalize();
+						double speed = 0.5 + R.nextDouble() * 0.55;
+						float size = pick < 3 ? 2.4F + R.nextFloat() * 1.4F : 3.6F + R.nextFloat() * 3.6F;
+						glow(mouth.x, mouth.y, mouth.z, dir.x * speed, dir.y * speed, dir.z * speed, col, size, 9 + R.nextInt(6));
+					}
+					if (R.nextInt(2) == 0) {
+						Vec3 d2 = look.add(g() * 0.3, g() * 0.3 + 0.1, g() * 0.3).normalize().scale(0.4 + R.nextDouble() * 0.5);
+						Sprite ember = mote(mouth.x + look.x * 2, mouth.y + look.y * 2, mouth.z + look.z * 2, d2.x, d2.y, d2.z, R.nextBoolean() ? 0xFFC04A : 0xFF7A1A, 0.8F + R.nextFloat() * 0.6F, 14 + R.nextInt(10));
+						ember.gravity = -0.002F;
+					}
+					if (e.age % 2 == 0) {
+						double far = 3.0 + R.nextDouble() * 4.0;
+						vanilla(level, ParticleTypes.SMOKE, mouth.x + look.x * far, mouth.y + look.y * far + 0.2, mouth.z + look.z * far, look.x * 0.03, 0.04, look.z * 0.03);
 					}
 				}
 			}
@@ -966,8 +1030,10 @@ public final class OriginalFx {
 				int col = color(b.skill, b.skill.equals("fireball") ? FIRE : 0xFFFBE0);
 				for (int i = 0; i < n(b.skill, 3); i++) {
 					if (b.skill.equals("fireball")) {
-						flame(b.skill, false, p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, v.x * 0.025, v.y * 0.025, v.z * 0.025,
-								5F + R.nextFloat() * 5F, 10);
+						// embers flying off the fireball (the fire trail is drawn with the ball itself)
+						Sprite ember = mote(p.x + rr() * 0.35, p.y + rr() * 0.35, p.z + rr() * 0.35, -v.x * 0.02 + rr() * 0.04, rr() * 0.04 + 0.01, -v.z * 0.02 + rr() * 0.04,
+								R.nextBoolean() ? 0xFFC04A : 0xFF6A18, 1.0F + R.nextFloat(), 12 + R.nextInt(8));
+						ember.gravity = -0.001F;
 					} else {
 						glow(p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, v.x * 0.025, v.y * 0.025, v.z * 0.025, col,
 								5F + R.nextFloat() * 5F, 10);
@@ -1122,6 +1188,7 @@ public final class OriginalFx {
 			case "grasp_view" -> graspArms(buffers, m, cam, e, partial, f, time);
 			case "jab_view" -> jabFists(buffers, m, cam, e, partial, time);
 			case "sentinel_view" -> sentinels(buffers, m, camera, cam, e, partial, f, time);
+			case "rain_ball" -> rainBall(buffers, m, camera, cam, e, partial, time);
 			case "unstable_portal" -> {
 				// the ring itself is drawn by the portal view the server keeps refreshing
 			}
@@ -1805,11 +1872,45 @@ public final class OriginalFx {
 	 * The Fireball in flight, in the look the settings ask for: GHAST = a real fireball like the ghast's (its fire charge face, a
 	 * hot glow around it and the flames of the mod trailing behind), SPHERE = a round 3D ball, DISC = a round flat one.
 	 */
+	/** A literal ball of fire: a bright core, an orange body and a red glow (round, or a spinning cube), 3D, with a trail of fire behind it. */
+	private static void fireBall(MultiBufferSource buffers, Matrix4f m, Camera camera, Vec3 cam, Fx b, double time, boolean cube) {
+		Vec3 c = b.pos.subtract(cam);
+		VertexConsumer vc = buffers.getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.lightning());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.additive("glow_particle"));
+		int col = color(b.skill, 0xFF8A20);
+		float pulse = 0.92F + 0.08F * (float) Math.sin(time * 0.6);
+		int size = b.trail.size();
+		int k = 0;
+		for (Vec3 at : b.trail) { // the trail: shrinking balls going from orange to deep red, with a soft glow
+			double f = 1.0 - k / (double) Math.max(1, size);
+			Vec3 q = at.subtract(cam);
+			int tint = k < size / 3 ? col : 0xE03808;
+			if (cube) {
+				FxDraw.cube(vc, m, q.x, q.y, q.z, 0.34 * f, time * 0.1 + k, time * 0.07, FxDraw.argb(tint, (float) (0.5 * f)));
+			} else {
+				FxDraw.sphere(vc, m, q.x, q.y, q.z, 0.4 * f, FxDraw.argb(tint, (float) (0.55 * f)), 10);
+			}
+			FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), q.x, q.y, q.z, 1.1 * f, 0F, FxDraw.argb(0xFF6A18, (float) (0.35 * f)));
+			k++;
+		}
+		if (cube) {
+			FxDraw.cube(vc, m, c.x, c.y, c.z, 0.52 * pulse, time * 0.12, time * 0.08, FxDraw.argb(0xE03808, 0.45F));
+			FxDraw.cube(vc, m, c.x, c.y, c.z, 0.42 * pulse, -time * 0.1, time * 0.13, FxDraw.argb(col, 0.9F));
+			FxDraw.cube(vc, m, c.x, c.y, c.z, 0.26, time * 0.2, time * 0.15, FxDraw.argb(0xFFF4C0, 1F));
+		} else {
+			FxDraw.sphere(vc, m, c.x, c.y, c.z, 0.66 * pulse, FxDraw.argb(0xE03808, 0.35F), 14);
+			FxDraw.sphere(vc, m, c.x, c.y, c.z, 0.5 * pulse, FxDraw.argb(col, 0.85F), 14);
+			FxDraw.sphere(vc, m, c.x, c.y, c.z, 0.3, FxDraw.argb(0xFFF4C0, 1F), 12);
+		}
+		FxDraw.sprite(glow, m, camera.leftVector(), camera.upVector(), c.x, c.y, c.z, 2.6 * pulse, 0F, FxDraw.argb(0xFF7A1A, 0.5F));
+	}
+
 	private static void fireball(MultiBufferSource buffers, Matrix4f m, Camera camera, Vec3 cam, Fx b, double time) {
 		Vec3 c = b.pos.subtract(cam);
 		int col = color(b.skill, FIRE);
 		float pulse = 0.85F + 0.15F * (float) Math.sin(time * 0.5);
 		switch (EsSettings.get().fireballStyle) {
+			case BALL, CUBE -> fireBall(buffers, m, camera, cam, b, time, EsSettings.get().fireballStyle == EsSettings.FireballStyle.CUBE);
 			case SPHERE -> {
 				FxDraw.texSphere(buffers.getBuffer(FxDraw.additive("explode")), m, c.x, c.y, c.z, 0.5, FxDraw.argb(col, 0.95F * pulse), 12, 4F, (float) (time * 0.03));
 				FxDraw.texSphere(buffers.getBuffer(FxDraw.additive("glowing")), m, c.x, c.y, c.z, 0.32, FxDraw.argb(0xFFF1B0, 0.9F), 10, 2F, 0F);
