@@ -80,6 +80,9 @@ public final class OriginalFx {
 		float gravity;
 		boolean shrink = true;
 		float roll;
+		/** > 0: the texture is a strip of this many animation frames (Minecraft's fire). */
+		int frames;
+		int frame0;
 	}
 
 	private static final class Fist {
@@ -264,6 +267,28 @@ public final class OriginalFx {
 		return sprite("glow_particle", true, x, y, z, vx, vy, vz, rgb, scale * 0.1F, life);
 	}
 
+	/**
+	 * One flame of a fire ability. ORIGINAL style: Minecraft's own animated fire (as it is for the normal Fire class, only tinted when the
+	 * skill has a custom color) and its black version for the Black Flame class. LIGHT style: the soft glow sprites of before.
+	 */
+	private static void flame(String skill, boolean black, double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
+		EsSettings cfg = EsSettings.get();
+		Integer custom = cfg.skillColors.get(skill);
+		if (cfg.flameStyle != EsSettings.FlameStyle.ORIGINAL) {
+			if (black) {
+				dark(x, y, z, vx, vy, vz, scale, life);
+			} else {
+				glow(x, y, z, vx, vy, vz, custom == null ? FIRE : custom, scale, life);
+			}
+			return;
+		}
+		String texture = (black ? "enderskills" : "minecraft") + ":textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
+		Sprite s = sprite("id:" + texture, false, x, y + 0.05, z, vx, vy + 0.015, vz, custom == null ? 0xFFFFFF : custom, scale * 0.11F, life);
+		s.roll = 0F;
+		s.frames = 32;
+		s.frame0 = R.nextInt(32);
+	}
+
 	private static Sprite dark(double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
 		return sprite("glow_particle_negative", false, x, y, z, vx, vy, vz, 0xFFFFFF, scale * 0.1F, life);
 	}
@@ -413,13 +438,13 @@ public final class OriginalFx {
 			}
 			case "fireball", "flaming_breath", "flaming_rain", "focus_flame", "fire_spirit" -> {
 				for (int i = 0; i < n(e.skill, 6); i++) {
-					glow(c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, color(e.skill, FIRE), 4F, 12);
+					flame(e.skill, false, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 4F, 12);
 				}
 			}
 			case "black_flame_ball", "black_raging_flame_ball", "black_scouring_flame", "black_volley_flame", "black_flare_flame",
 					"black_blessing_flame" -> {
 				for (int i = 0; i < n(e.skill, 6); i++) {
-					dark(c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 5F, 14);
+					flame(e.skill, true, c.x + rr() * 0.6, c.y + h * 0.5 + rr(), c.z + rr() * 0.6, 0, 0.04, 0, 5F, 14);
 				}
 			}
 			case "gloom", "grasp", "shadow_jab", "shadow" -> {
@@ -437,13 +462,13 @@ public final class OriginalFx {
 			case "fireball" -> {
 				vanilla(level, ParticleTypes.EXPLOSION, at.x, at.y, at.z, 0, 0, 0);
 				for (int i = 0; i < n(b.skill, 20); i++) {
-					glow(at.x, at.y, at.z, g() * 0.2, g() * 0.2, g() * 0.2, color(b.skill, FIRE), 4F + R.nextFloat() * 4F, 18);
+					flame(b.skill, false, at.x, at.y, at.z, g() * 0.2, g() * 0.2, g() * 0.2, 4F + R.nextFloat() * 4F, 18);
 				}
 			}
 			case "black_flame_ball", "black_raging_flame_ball" -> {
 				vanilla(level, ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.05, 0);
 				for (int i = 0; i < n(b.skill, 20); i++) {
-					dark(at.x, at.y, at.z, g() * 0.15, g() * 0.15, g() * 0.15, 6F + R.nextFloat() * 4F, 20);
+					flame(b.skill, true, at.x, at.y, at.z, g() * 0.15, g() * 0.15, g() * 0.15, 6F + R.nextFloat() * 4F, 20);
 				}
 			}
 			default -> {
@@ -683,7 +708,7 @@ public final class OriginalFx {
 				for (int i = 0; i < n(e.skill, 3); i++) {
 					double a = R.nextDouble() * Math.PI * 2;
 					double d = e.skill.equals("ring_of_fire") ? r : R.nextDouble() * r;
-					glow(c.x + Math.cos(a) * d, c.y + 0.2, c.z + Math.sin(a) * d, 0, 0.05 + R.nextDouble() * 0.05, 0, color(e.skill, FIRE),
+					flame(e.skill, false, c.x + Math.cos(a) * d, c.y + 0.2, c.z + Math.sin(a) * d, 0, 0.05 + R.nextDouble() * 0.05, 0,
 							3F + R.nextFloat() * 3F, 16);
 				}
 			}
@@ -693,7 +718,7 @@ public final class OriginalFx {
 					Vec3 look = dev.enderskills.client.CrosshairAim.look(caster, 1F);
 					for (int i = 0; i < n(e.skill, 4); i++) {
 						Vec3 v = look.add(g() * 0.15, g() * 0.15, g() * 0.15).normalize().scale(0.6 + R.nextDouble() * 0.4);
-						glow(eye.x + look.x, eye.y - 0.2 + look.y, eye.z + look.z, v.x, v.y, v.z, color(e.skill, FIRE), 4F + R.nextFloat() * 4F, 10);
+						flame(e.skill, false, eye.x + look.x, eye.y - 0.2 + look.y, eye.z + look.z, v.x, v.y, v.z, 4F + R.nextFloat() * 4F, 10);
 					}
 				}
 			}
@@ -748,14 +773,19 @@ public final class OriginalFx {
 			case "fireball", "barrage_wisps" -> {
 				int col = color(b.skill, b.skill.equals("fireball") ? FIRE : 0xFFFBE0);
 				for (int i = 0; i < n(b.skill, 3); i++) {
-					glow(p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, v.x * 0.025, v.y * 0.025, v.z * 0.025, col,
-							5F + R.nextFloat() * 5F, 10);
+					if (b.skill.equals("fireball")) {
+						flame(b.skill, false, p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, v.x * 0.025, v.y * 0.025, v.z * 0.025,
+								5F + R.nextFloat() * 5F, 10);
+					} else {
+						glow(p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, v.x * 0.025, v.y * 0.025, v.z * 0.025, col,
+								5F + R.nextFloat() * 5F, 10);
+					}
 				}
 				vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
 			}
 			case "black_flame_ball", "black_raging_flame_ball", "black_scouring_flame", "black_volley_flame", "black_flare_flame" -> {
 				for (int i = 0; i < n(b.skill, 3); i++) {
-					dark(p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, 0, 0, 0, 6F + R.nextFloat() * 4F, 10);
+					flame(b.skill, true, p.x + rr() * 0.3, p.y + rr() * 0.3, p.z + rr() * 0.3, 0, 0, 0, 6F + R.nextFloat() * 4F, 10);
 				}
 				vanilla(level, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0, 0);
 			}
@@ -1590,7 +1620,8 @@ public final class OriginalFx {
 		}
 		for (Map.Entry<String, List<Sprite>> g : groups.entrySet()) {
 			String tex = g.getKey().substring(1);
-			RenderType type = g.getKey().charAt(0) == '+' ? FxDraw.additive(tex) : FxDraw.alpha(tex);
+			RenderType type = tex.startsWith("id:") ? FxDraw.alphaTex(net.minecraft.resources.Identifier.tryParse(tex.substring(3)))
+					: g.getKey().charAt(0) == '+' ? FxDraw.additive(tex) : FxDraw.alpha(tex);
 			VertexConsumer vc = buffers.getBuffer(type);
 			for (Sprite s : g.getValue()) {
 				float age = (s.age + partial) / s.life;
@@ -1599,7 +1630,12 @@ public final class OriginalFx {
 				double x = s.px + (s.x - s.px) * partial - cam.x;
 				double y = s.py + (s.y - s.py) * partial - cam.y;
 				double z = s.pz + (s.z - s.pz) * partial - cam.z;
-				FxDraw.sprite(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha));
+				if (s.frames > 0) { // Minecraft's animated fire: one frame of the strip, advancing as it ages
+					int frame = (s.frame0 + (int) ((s.age + partial) * 0.7F)) % s.frames;
+					FxDraw.spriteFrame(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha), frame, s.frames);
+				} else {
+					FxDraw.sprite(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha));
+				}
 			}
 		}
 	}

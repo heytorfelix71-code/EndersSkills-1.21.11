@@ -878,5 +878,9 @@
   "enderskills.config.black_hole_water_radius": "Black Hole: water radius",
   "enderskills.config.black_hole_water_radius.desc": "How far from the hole its water is taken, in blocks (never farther than the hole's pull).",
   "enderskills.config.black_hole_water_per_tick": "Black Hole: water blocks per tick",
-  "enderskills.config.black_hole_water_per_tick.desc": "The most water blocks taken per tick. Lower it if the game stutters over a big ocean."
+  "enderskills.config.black_hole_water_per_tick.desc": "The most water blocks taken per tick. Lower it if the game stutters over a big ocean.",
+  "enderskills.config.flame_style": "Flame look",
+  "enderskills.config.flame_style.desc": "Original: the flames of the Fire abilities use Minecraft's own animated fire, and the Black Flame abilities use the black version of it. Light: soft glowing sprites (easier on the game, the older look).",
+  "enderskills.config.flame_style.original": "Original (Minecraft fire)",
+  "enderskills.config.flame_style.light": "Light (glow)"
 }

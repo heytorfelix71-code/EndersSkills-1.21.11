@@ -878,5 +878,9 @@
   "enderskills.config.black_hole_water_radius": "Buraco Negro: raio da água",
   "enderskills.config.black_hole_water_radius.desc": "A que distância do buraco a água é levada, em blocos (nunca além do alcance de puxada do buraco).",
   "enderskills.config.black_hole_water_per_tick": "Buraco Negro: blocos de água por tick",
-  "enderskills.config.black_hole_water_per_tick.desc": "O máximo de blocos de água levados por tick. Diminua se o jogo travar sobre um oceano grande."
+  "enderskills.config.black_hole_water_per_tick.desc": "O máximo de blocos de água levados por tick. Diminua se o jogo travar sobre um oceano grande.",
+  "enderskills.config.flame_style": "Aparência das chamas",
+  "enderskills.config.flame_style.desc": "Original: as chamas das habilidades de Fogo usam o fogo animado do próprio Minecraft, e as de Chama Negra usam a versão preta dele. Leve: sprites suaves que brilham (mais leve para o jogo, o visual antigo).",
+  "enderskills.config.flame_style.original": "Original (fogo do Minecraft)",
+  "enderskills.config.flame_style.light": "Leve (brilho)"
 }

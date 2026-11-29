@@ -263,6 +263,27 @@ public final class FxDraw {
 		vt(vc, m, x + l.x + u.x, y + l.y + u.y, z + l.z + u.z, 0, 0, color);
 	}
 
+	/** Square facing the camera showing one frame of a vertical strip of frames (like Minecraft's animated fire textures). */
+	public static void spriteFrame(VertexConsumer vc, Matrix4f m, Vector3fc left, Vector3fc up, double x, double y, double z, double half,
+			float roll, int color, int frame, int frames) {
+		Vector3f l = new Vector3f(left).mul((float) half);
+		Vector3f u = new Vector3f(up).mul((float) half);
+		if (roll != 0F) {
+			float c = (float) Math.cos(roll);
+			float s = (float) Math.sin(roll);
+			Vector3f l2 = new Vector3f(l).mul(c).add(new Vector3f(u).mul(s));
+			Vector3f u2 = new Vector3f(u).mul(c).sub(new Vector3f(l).mul(s));
+			l = l2;
+			u = u2;
+		}
+		float v0 = frame / (float) frames;
+		float v1 = (frame + 1) / (float) frames;
+		vt(vc, m, x + l.x - u.x, y + l.y - u.y, z + l.z - u.z, 0, v1, color);
+		vt(vc, m, x - l.x - u.x, y - l.y - u.y, z - l.z - u.z, 1, v1, color);
+		vt(vc, m, x - l.x + u.x, y - l.y + u.y, z - l.z + u.z, 1, v0, color);
+		vt(vc, m, x + l.x + u.x, y + l.y + u.y, z + l.z + u.z, 0, v0, color);
+	}
+
 	/** Tapered tube through points (the original glePolyCone), POSITION_COLOR for the universe shaders. */
 	public static void tube(VertexConsumer vc, Matrix4f m, Vec3[] pts, double[] radii, int color, int seg) {
 		Vec3[][] rings = new Vec3[pts.length][];

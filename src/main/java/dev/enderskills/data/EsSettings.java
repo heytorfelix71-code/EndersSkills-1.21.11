@@ -274,6 +274,9 @@ public final class EsSettings {
 	public enum VfxStyle { ORIGINAL, BOTH, CURRENT }
 	/** Look of the Fireball: a real fireball like the ghast's (with the fire effects of the mod), a round 3D ball, or a round flat one. */
 	public enum FireballStyle { GHAST, SPHERE, DISC }
+	/** How the flames of the fire abilities look: ORIGINAL = Minecraft's own animated fire (black flames use the black version of it); LIGHT = soft glowing sprites (lighter on the game). */
+	public enum FlameStyle { ORIGINAL, LIGHT }
+	public FlameStyle flameStyle = FlameStyle.ORIGINAL;
 	public FireballStyle fireballStyle = FireballStyle.GHAST;
 
 	public VfxStyle vfxStyle = VfxStyle.ORIGINAL;
