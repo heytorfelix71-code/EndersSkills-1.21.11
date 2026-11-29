@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BlackHoleFx {
 	/** Disk colors from the inner edge to the outer one: white-hot, yellow, orange, red, deep red. */
-	private static final int[] STOPS = {0xFFFFFF, 0xFFE8B8, 0xFFB35A, 0xD9631F, 0x5A2A1E};
+	private static final int[] STOPS = {0xFFFFF2, 0xFFF0A0, 0xFFC040, 0xFF8418, 0xC8421A, 0x5A1E14};
 
 	private BlackHoleFx() {
 	}
@@ -128,23 +128,26 @@ public final class BlackHoleFx {
 
 		// 1. the event horizon: perfectly black, with only a faint warm halo around everything
 		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 3.2, FxDraw.argb(0xFF8A3C, 0.010F * a), 14);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.9, FxDraw.argb(0xFFC27A, 0.016F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.2, FxDraw.argb(0xFF5A10, 0.012F * a), 14);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.8, FxDraw.argb(0xFF8A24, 0.022F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.8, FxDraw.argb(0xFFC060, 0.030F * a), 16);
 
 		// 2. the accretion disk: a wide, thin band almost edge-on (like the reference pictures), white-hot at the inside fading to orange and
 		// brown outside, streaked with fine concentric filaments, much brighter on the side that comes towards you, hidden behind the horizon
-		Vec3 n = new Vec3(0.10, 0.99, 0.07).normalize();
-		Vec3 u = n.cross(new Vec3(0, 0, 1)).normalize();
+		double incl = Math.toRadians(74); // almost edge-on, a little open
+		double roll = Math.toRadians(24); // the band leans across the screen
+		Vec3 n = up.scale(Math.sin(incl) * Math.cos(roll)).add(right.scale(Math.sin(incl) * Math.sin(roll))).add(axis.scale(Math.cos(incl))).normalize();
+		Vec3 u = n.cross(axis).normalize();
 		Vec3 v = n.cross(u).normalize();
-		double inner = core * 1.22;
-		double outer = core * 6.0;
-		annulus(glow, m, c, u, v, inner, outer, 40, 160, axis, core * 1.02, (t, ang) -> {
+		double inner = core * 1.15;
+		double outer = core * 7.0;
+		annulus(glow, m, c, u, v, inner, outer, 44, 170, axis, core * 1.02, (t, ang) -> {
 			double spin = time * 0.04 / (0.2 + t); // the inside turns faster than the outside
 			double filaments = 0.5 + 0.5 * Math.sin(t * 150 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.15);
 			double swirl = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + Math.sqrt(t) * 12);
-			double doppler = 0.30 + 0.70 * (0.5 + 0.5 * Math.cos(ang - 0.7)); // one side much brighter
+			double doppler = 0.40 + 0.60 * (0.5 + 0.5 * Math.cos(ang - 0.7)); // one side brighter
 			double light = (0.30 + 0.35 * filaments + 0.25 * swirl) * doppler * Math.pow(1 - t, 0.8) + 0.55 * Math.pow(1 - t, 7);
-			return FxDraw.argb(grad(Math.pow(t, 0.6)), (float) Math.min(1.0, light) * a);
+			return FxDraw.argb(grad(Math.pow(t, 0.7)), (float) Math.min(1.0, light * 1.25) * a);
 		});
 
 		// 3. the gravitational lens (the picture always faces you): a thin, very bright photon ring right at the edge of the horizon, the far side
@@ -154,16 +157,16 @@ public final class BlackHoleFx {
 		Shade bent = (t, ang) -> {
 			double doppler = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 0.7));
 			double filaments = 0.6 + 0.4 * Math.sin(t * 60 + ang * 4 - time * 0.2);
-			return FxDraw.argb(grad(0.05 + 0.75 * t), (float) (Math.pow(1 - t, 1.5) * 0.85 * doppler * filaments) * a);
+			return FxDraw.argb(grad(0.04 + 0.6 * t), (float) (Math.pow(1 - t, 1.25) * 1.0 * doppler * filaments) * a);
 		};
 		// over the top: from the left end of the disk to the right end, swelling in the middle
 		arc(glow, m, c, right, up, 0.0, Math.PI, 14, 120, ang -> core * 1.05,
-				ang -> core * (1.35 + 1.15 * Math.sin(ang)), bent);
+				ang -> core * (1.7 + 1.1 * Math.sin(ang)), bent);
 		// under the bottom: the same, smaller
 		arc(glow, m, c, right, up, Math.PI, Math.PI * 2, 10, 100, ang -> core * 1.05,
-				ang -> core * (1.2 + 0.45 * Math.sin(ang - Math.PI) * 1.0), (t, ang) -> {
+				ang -> core * (1.6 + 0.7 * Math.sin(ang - Math.PI)), (t, ang) -> {
 					double doppler = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(ang - 0.7));
-					return FxDraw.argb(grad(0.1 + 0.7 * t), (float) (Math.pow(1 - t, 1.6) * 0.55 * doppler) * a);
+					return FxDraw.argb(grad(0.08 + 0.6 * t), (float) (Math.pow(1 - t, 1.3) * 0.8 * doppler) * a);
 				});
 
 		// 4. the jets along the spin axis (the white line under the hole, and the one above it): they give the black hole its presence
