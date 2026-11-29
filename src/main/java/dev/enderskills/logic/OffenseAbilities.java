@@ -762,7 +762,7 @@ public final class OffenseAbilities {
 				Vec3 at = AbilityManager.aim(level, p, 8);
 				double pool = v(p, skill, "POOL_RANGE") / 2 * Math.max(0.1, dev.enderskills.data.EsSettings.get().bloodPoolSize);
 				int poolTicks = (int) (v(p, skill, "POOL_DURATION") * Math.max(0.1, dev.enderskills.data.EsSettings.get().areaDurationMultiplier));
-				Environment.fill(level, at, pool, dev.enderskills.registry.ModContent.BLOOD, poolTicks); // the blood follows the ground
+				Environment.spill(level, at, pool, dev.enderskills.registry.ModContent.BLOOD, poolTicks); // an irregular spill that follows the ground
 				zone(p, at, pool, (int) v(p, skill, "POOL_DURATION"), 20, ParticleTypes.DAMAGE_INDICATOR,
 						e -> {
 							dot(p, e, v(p, skill, "DOT") / Math.max(1, v(p, skill, "DOT_DURATION") / 20), 0, 20);

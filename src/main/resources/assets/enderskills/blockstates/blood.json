@@ -1,7 +1,12 @@
 {
   "variants": {
-    "": {
-      "model": "enderskills:block/blood"
-    }
+    "": [
+      {"model": "enderskills:block/blood", "weight": 3},
+      {"model": "enderskills:block/blood", "y": 90, "weight": 3},
+      {"model": "enderskills:block/blood", "y": 180, "weight": 3},
+      {"model": "enderskills:block/blood_thick", "weight": 2},
+      {"model": "enderskills:block/blood_thick", "y": 90, "weight": 2},
+      {"model": "enderskills:block/blood_thick", "y": 270, "weight": 2}
+    ]
   }
 }

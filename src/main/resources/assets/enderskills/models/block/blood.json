@@ -1,7 +1,19 @@
 {
-  "parent": "minecraft:block/carpet",
   "textures": {
     "particle": "enderskills:block/blood",
-    "wool": "enderskills:block/blood"
-  }
+    "blood": "enderskills:block/blood"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 1, 16],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#blood"},
+        "north": {"uv": [0, 15, 16, 16], "texture": "#blood"},
+        "south": {"uv": [0, 15, 16, 16], "texture": "#blood"},
+        "west": {"uv": [0, 15, 16, 16], "texture": "#blood"},
+        "east": {"uv": [0, 15, 16, 16], "texture": "#blood"}
+      }
+    }
+  ]
 }

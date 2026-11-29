@@ -1,0 +1,19 @@
+{
+  "textures": {
+    "particle": "enderskills:block/blood",
+    "blood": "enderskills:block/blood"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#blood"},
+        "north": {"uv": [0, 14, 16, 16], "texture": "#blood"},
+        "south": {"uv": [0, 14, 16, 16], "texture": "#blood"},
+        "west": {"uv": [0, 14, 16, 16], "texture": "#blood"},
+        "east": {"uv": [0, 14, 16, 16], "texture": "#blood"}
+      }
+    }
+  ]
+}

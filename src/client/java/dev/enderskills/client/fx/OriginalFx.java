@@ -282,6 +282,7 @@ public final class OriginalFx {
 	private static void flame(String skill, boolean black, double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
 		EsSettings cfg = EsSettings.get();
 		Integer custom = cfg.skillColors.get(skill);
+		extras(black, custom, x, y, z, scale);
 		if (cfg.flameStyle != EsSettings.FlameStyle.ORIGINAL) {
 			if (black) {
 				dark(x, y, z, vx, vy, vz, scale, life);
@@ -300,6 +301,37 @@ public final class OriginalFx {
 		s.block = true;
 		s.frames = framesOf(texture);
 		s.frame0 = R.nextInt(s.frames);
+	}
+
+	/**
+	 * What makes a flame look alive: sparks that fly up and cool down, a wisp of smoke and a soft glow that lights the air around it. Fire sparks
+	 * go from yellow to orange; the Black Flame has dark-gray embers and black smoke (no color).
+	 */
+	private static void extras(boolean black, Integer custom, double x, double y, double z, float scale) {
+		if (EsSettings.get().vfxDensity <= 0) {
+			return;
+		}
+		float k = Math.min(2.5F, scale * 0.18F);
+		if (R.nextInt(3) == 0) {
+			int spark = custom != null ? custom : black ? (R.nextBoolean() ? 0x6A6A74 : 0xB8B8C4) : (R.nextBoolean() ? 0xFFC04A : 0xFF7A1A);
+			Sprite s = mote(x + rr() * 0.3, y + R.nextDouble() * 0.3, z + rr() * 0.3, rr() * 0.04, 0.05 + R.nextDouble() * 0.06, rr() * 0.04, spark, 0.7F + k * 0.4F, 16 + R.nextInt(14));
+			s.gravity = -0.002F;
+			s.shrink = true;
+		}
+		if (R.nextInt(5) == 0) {
+			var level = Minecraft.getInstance().level;
+			if (level != null) {
+				vanilla(level, black ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, x, y + 0.3, z, rr() * 0.01, 0.04, rr() * 0.01);
+			}
+		}
+		if (!black && R.nextInt(3) == 0) { // the glow of the fire on the air around it
+			Sprite g = glow(x, y + 0.2, z, 0, 0.01, 0, custom != null ? custom : 0xFF8A2A, 3F + k * 2F, 10);
+			s_dim(g);
+		}
+	}
+
+	private static void s_dim(Sprite s) {
+		s.shrink = true;
 	}
 
 	private static final Map<String, Integer> FRAMES = new HashMap<>();
@@ -400,6 +432,11 @@ public final class OriginalFx {
 			}
 			case "teleport", "warp" -> {
 				for (Vec3 end : new Vec3[] {c, d}) {
+					for (int i = 0; i < n(e.skill, 20); i++) { // a ring of light that spreads out on the ground and a spiral that climbs
+						double a = Math.PI * 2 * i / 20.0;
+						mote(end.x, end.y + 0.1, end.z, Math.cos(a) * 0.16, 0.0, Math.sin(a) * 0.16, 0xE070FF, 1.6F, 12);
+						mote(end.x + Math.cos(a) * 0.7, end.y + i * 0.12, end.z + Math.sin(a) * 0.7, -Math.sin(a) * 0.05, 0.05, Math.cos(a) * 0.05, 0xFFFFFF, 1.2F, 18);
+					}
 					for (int i = 0; i < n(e.skill, 14); i++) {
 						glow(end.x + rr() * 1.6, end.y + R.nextDouble() * 2.8, end.z + rr() * 1.6, g() * 0.03, 0.02 + R.nextDouble() * 0.03, g() * 0.03,
 								R.nextBoolean() ? 0xE070FF : 0xFFFFFF, 1.5F + R.nextFloat() * 2F, 30 + R.nextInt(20));
@@ -861,11 +898,14 @@ public final class OriginalFx {
 				}
 			}
 			case "blood_pool" -> {
-				if (R.nextInt(3) == 0) {
-					Sprite s = sprite("droplet", false, c.x + rr() * r * 1.6, c.y + 0.1, c.z + rr() * r * 1.6, 0, 0.12, 0,
-							color(e.skill, 0xB00010), 0.15F, 14);
-					s.gravity = 0.02F;
-					s.roll = 0;
+				for (int i = 0; i < n(e.skill, 2); i++) {
+					if (R.nextInt(3) == 0) { // drops thrown up out of the pool, falling back in
+						int[] reds = {0x7A0010, 0xB00010, 0xD01828};
+						Sprite s = sprite("droplet", false, c.x + rr() * r * 1.6, c.y + 0.1, c.z + rr() * r * 1.6, rr() * 0.02, 0.08 + R.nextDouble() * 0.16, rr() * 0.02,
+								color(e.skill, reds[R.nextInt(3)]), 0.1F + R.nextFloat() * 0.1F, 16);
+						s.gravity = 0.025F;
+						s.roll = 0;
+					}
 				}
 			}
 			case "hover" -> {
@@ -1328,33 +1368,78 @@ public final class OriginalFx {
 	}
 
 	/** Jagged glowing ribbon: a white core and a colored glow, facing the camera. */
+	/**
+	 * Lightning: a jagged path that is bent most in the middle (and pinned at both ends), re-drawn every tick so it crackles, with a soft wide glow, a
+	 * bright colored body and a white-hot core that is thinner at the tips, a couple of forks and a small flare at both ends.
+	 */
 	private static void drawArc(VertexConsumer vc, Matrix4f m, Camera camera, Vec3 cam, Arc arc) {
-		RandomSource seeded = RandomSource.create(arc.seed + arc.age / 2);
-		int seg = Math.max(3, Math.min(14, (int) (arc.a.distanceTo(arc.b) * 2.5)));
+		RandomSource seeded = RandomSource.create(arc.seed * 31 + arc.age);
+		double length = arc.a.distanceTo(arc.b);
+		int seg = Math.max(4, Math.min(22, (int) (length * 3.5)));
+		double amp = Math.min(0.55, 0.07 + length * 0.05);
 		Vec3[] p = new Vec3[seg + 1];
 		for (int i = 0; i <= seg; i++) {
 			double t = i / (double) seg;
 			Vec3 at = arc.a.lerp(arc.b, t);
 			if (i > 0 && i < seg) {
-				at = at.add(seeded.nextGaussian() * 0.18, seeded.nextGaussian() * 0.18, seeded.nextGaussian() * 0.18);
+				double k = amp * Math.sin(Math.PI * t);
+				at = at.add(seeded.nextGaussian() * k, seeded.nextGaussian() * k, seeded.nextGaussian() * k);
 			}
 			p[i] = at.subtract(cam);
 		}
 		float fade = 1F - arc.age / (float) (arc.life + 1);
+		float flick = 0.7F + 0.3F * seeded.nextFloat();
 		Vec3 view = new Vec3(camera.forwardVector().x(), camera.forwardVector().y(), camera.forwardVector().z());
-		for (int pass = 0; pass < 2; pass++) {
-			double w = pass == 0 ? 0.09 : 0.03;
-			int col = pass == 0 ? FxDraw.argb(arc.color, 0.55F * fade) : FxDraw.argb(0xFFFFFF, 0.95F * fade);
-			for (int i = 0; i < seg; i++) {
-				Vec3 d = p[i + 1].subtract(p[i]);
-				Vec3 side = d.cross(view);
-				side = side.lengthSqr() < 1.0E-8 ? new Vec3(w, 0, 0) : side.normalize().scale(w);
-				vc.addVertex(m, (float) (p[i].x - side.x), (float) (p[i].y - side.y), (float) (p[i].z - side.z)).setColor(col);
-				vc.addVertex(m, (float) (p[i].x + side.x), (float) (p[i].y + side.y), (float) (p[i].z + side.z)).setColor(col);
-				vc.addVertex(m, (float) (p[i + 1].x + side.x), (float) (p[i + 1].y + side.y), (float) (p[i + 1].z + side.z)).setColor(col);
-				vc.addVertex(m, (float) (p[i + 1].x - side.x), (float) (p[i + 1].y - side.y), (float) (p[i + 1].z - side.z)).setColor(col);
+		ribbon(vc, m, view, p, 0.17, FxDraw.argb(arc.color, 0.16F * fade * flick));
+		ribbon(vc, m, view, p, 0.07, FxDraw.argb(arc.color, 0.65F * fade * flick));
+		ribbon(vc, m, view, p, 0.026, FxDraw.argb(0xFFFFFF, 1.0F * fade));
+		// forks: short thin branches that leave the main bolt
+		if (seg >= 5) {
+			for (int k = 0; k < 2; k++) {
+				if (seeded.nextInt(3) != 0) {
+					continue;
+				}
+				int j = 1 + seeded.nextInt(seg - 1);
+				Vec3 dir = new Vec3(seeded.nextGaussian(), seeded.nextGaussian() * 0.6, seeded.nextGaussian()).normalize().scale(Math.max(0.35, length * 0.22));
+				Vec3[] f = new Vec3[4];
+				for (int i = 0; i < 4; i++) {
+					f[i] = p[j].add(dir.scale(i / 3.0)).add(seeded.nextGaussian() * 0.05, seeded.nextGaussian() * 0.05, seeded.nextGaussian() * 0.05);
+				}
+				ribbon(vc, m, view, f, 0.05, FxDraw.argb(arc.color, 0.5F * fade * flick));
+				ribbon(vc, m, view, f, 0.017, FxDraw.argb(0xFFFFFF, 0.9F * fade));
 			}
 		}
+		 // flares at both tips
+		for (Vec3 tip : new Vec3[] {p[0], p[seg]}) {
+			flare(vc, m, camera, tip, 0.16, FxDraw.argb(arc.color, 0.3F * fade * flick));
+			flare(vc, m, camera, tip, 0.07, FxDraw.argb(0xFFFFFF, 0.8F * fade));
+		}
+	}
+
+	/** A flat ribbon along a path facing the camera, thinner at both ends (the tips of a bolt taper off). */
+	private static void ribbon(VertexConsumer vc, Matrix4f m, Vec3 view, Vec3[] p, double width, int col) {
+		int n = p.length - 1;
+		for (int i = 0; i < n; i++) {
+			double w0 = width * (0.35 + 0.65 * Math.sin(Math.PI * i / n));
+			double w1 = width * (0.35 + 0.65 * Math.sin(Math.PI * (i + 1) / n));
+			Vec3 d = p[i + 1].subtract(p[i]);
+			Vec3 side = d.cross(view);
+			side = side.lengthSqr() < 1.0E-8 ? new Vec3(1, 0, 0) : side.normalize();
+			vc.addVertex(m, (float) (p[i].x - side.x * w0), (float) (p[i].y - side.y * w0), (float) (p[i].z - side.z * w0)).setColor(col);
+			vc.addVertex(m, (float) (p[i].x + side.x * w0), (float) (p[i].y + side.y * w0), (float) (p[i].z + side.z * w0)).setColor(col);
+			vc.addVertex(m, (float) (p[i + 1].x + side.x * w1), (float) (p[i + 1].y + side.y * w1), (float) (p[i + 1].z + side.z * w1)).setColor(col);
+			vc.addVertex(m, (float) (p[i + 1].x - side.x * w1), (float) (p[i + 1].y - side.y * w1), (float) (p[i + 1].z - side.z * w1)).setColor(col);
+		}
+	}
+
+	/** A small square of light facing the camera. */
+	private static void flare(VertexConsumer vc, Matrix4f m, Camera camera, Vec3 c, double s, int col) {
+		float lx = camera.leftVector().x() * (float) s, ly = camera.leftVector().y() * (float) s, lz = camera.leftVector().z() * (float) s;
+		float ux = camera.upVector().x() * (float) s, uy = camera.upVector().y() * (float) s, uz = camera.upVector().z() * (float) s;
+		vc.addVertex(m, (float) c.x + lx + ux, (float) c.y + ly + uy, (float) c.z + lz + uz).setColor(col);
+		vc.addVertex(m, (float) c.x - lx + ux, (float) c.y - ly + uy, (float) c.z - lz + uz).setColor(col);
+		vc.addVertex(m, (float) c.x - lx - ux, (float) c.y - ly - uy, (float) c.z - lz - uz).setColor(col);
+		vc.addVertex(m, (float) c.x + lx - ux, (float) c.y + ly - uy, (float) c.z + lz - uz).setColor(col);
 	}
 
 	/**

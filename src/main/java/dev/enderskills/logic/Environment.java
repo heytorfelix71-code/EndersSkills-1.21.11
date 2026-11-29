@@ -63,6 +63,31 @@ public final class Environment {
 		}
 	}
 
+	/**
+	 * Like fill, but shaped like a real spill: the edge wobbles (a few lobes that reach out and a few bays), the rim is ragged and some drops
+	 * lie around it, instead of a perfect disc of squares.
+	 */
+	public static void spill(ServerLevel level, Vec3 center, double radius, Block block, int ticks) {
+		if (!EsSettings.get().modifyEnvironment) {
+			return;
+		}
+		double base = Math.min(12, radius);
+		int r = (int) Math.ceil(base * 1.35) + 1;
+		java.util.Random rnd = new java.util.Random(Double.doubleToLongBits(center.x * 31 + center.z) ^ level.getGameTime());
+		double p1 = rnd.nextDouble() * 6.28, p2 = rnd.nextDouble() * 6.28, p3 = rnd.nextDouble() * 6.28;
+		for (int x = -r; x <= r; x++) {
+			for (int z = -r; z <= r; z++) {
+				double d = Math.sqrt(x * x + z * z);
+				double a = Math.atan2(z, x);
+				double edge = base * (0.82 + 0.17 * Math.sin(a * 2 + p1) + 0.12 * Math.sin(a * 3 + p2) + 0.07 * Math.sin(a * 5 + p3));
+				boolean in = d <= edge * 0.78 || (d <= edge && rnd.nextDouble() < 0.7) || (d <= edge + 1.6 && d > edge && rnd.nextDouble() < 0.07);
+				if (in) {
+					place(level, BlockPos.containing(center.x + x, center.y + 0.2, center.z + z), block, ticks);
+				}
+			}
+		}
+	}
+
 	/** Breaks the blocks in a ball (Black Hole, Explode, Fireball) when "destroy the environment" is on. Hard blocks stay. */
 	public static void blast(ServerLevel level, Vec3 center, double radius) {
 		if (!EsSettings.get().destroyEnvironment) {
