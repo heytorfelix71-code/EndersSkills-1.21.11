@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BlackHoleFx {
 	/** Disk colors from the inner edge to the outer one: white-hot, yellow, orange, red, deep red. */
-	private static final int[] STOPS = {0xFFF6E0, 0xFFD070, 0xFF9A2E, 0xE0481C, 0x7A1C28};
+	private static final int[] STOPS = {0xFFFFFF, 0xFFE8B8, 0xFFB35A, 0xD9631F, 0x5A2A1E};
 
 	private BlackHoleFx() {
 	}
@@ -76,6 +76,27 @@ public final class BlackHoleFx {
 		}
 	}
 
+	/** Part of a ring in the plane (u, v), from angle a0 to a1, with its radii changing along the way (the bent image of the disk). */
+	private static void arc(VertexConsumer vc, Matrix4f m, Vec3 c, Vec3 u, Vec3 v, double a0, double a1, int rings, int segs,
+			java.util.function.DoubleUnaryOperator rIn, java.util.function.DoubleUnaryOperator rOut, Shade shade) {
+		for (int j = 0; j < segs; j++) {
+			double b0 = a0 + (a1 - a0) * j / segs;
+			double b1 = a0 + (a1 - a0) * (j + 1) / segs;
+			for (int i = 0; i < rings; i++) {
+				double t0 = i / (double) rings;
+				double t1 = (i + 1) / (double) rings;
+				double r00 = rIn.applyAsDouble(b0) + (rOut.applyAsDouble(b0) - rIn.applyAsDouble(b0)) * t0;
+				double r10 = rIn.applyAsDouble(b0) + (rOut.applyAsDouble(b0) - rIn.applyAsDouble(b0)) * t1;
+				double r11 = rIn.applyAsDouble(b1) + (rOut.applyAsDouble(b1) - rIn.applyAsDouble(b1)) * t1;
+				double r01 = rIn.applyAsDouble(b1) + (rOut.applyAsDouble(b1) - rIn.applyAsDouble(b1)) * t0;
+				vert(vc, m, at(c, u, v, r00, b0), shade.at(t0, b0));
+				vert(vc, m, at(c, u, v, r10, b0), shade.at(t1, b0));
+				vert(vc, m, at(c, u, v, r11, b1), shade.at(t1, b1));
+				vert(vc, m, at(c, u, v, r01, b1), shade.at(t0, b1));
+			}
+		}
+	}
+
 	private static void ribbon(VertexConsumer vc, Matrix4f m, Vec3 p0, Vec3 p1, Vec3 side, double w0, double w1, int c0, int c1) {
 		vert(vc, m, p0.subtract(side.scale(w0)), c0);
 		vert(vc, m, p0.add(side.scale(w0)), c0);
@@ -105,55 +126,66 @@ public final class BlackHoleFx {
 		right = right.normalize();
 		Vec3 up = right.cross(axis).normalize();
 
-		// 1. the event horizon: black, and a hot halo around everything
+		// 1. the event horizon: perfectly black, with only a faint warm halo around everything
 		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 5.0, FxDraw.argb(0x6A2CFF, 0.018F * a), 14);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 3.3, FxDraw.argb(0xFF5A14, 0.03F * a), 18);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.1, FxDraw.argb(0xFF8A24, 0.045F * a), 18);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 3.2, FxDraw.argb(0xFF8A3C, 0.010F * a), 14);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.9, FxDraw.argb(0xFFC27A, 0.016F * a), 16);
 
-		// 2. the accretion disk: tilted, swirling, brighter on the side that comes towards you, hidden where the horizon covers it
-		Vec3 n = new Vec3(0.28, 0.93, 0.24).normalize();
+		// 2. the accretion disk: a wide, thin band almost edge-on (like the reference pictures), white-hot at the inside fading to orange and
+		// brown outside, streaked with fine concentric filaments, much brighter on the side that comes towards you, hidden behind the horizon
+		Vec3 n = new Vec3(0.10, 0.99, 0.07).normalize();
 		Vec3 u = n.cross(new Vec3(0, 0, 1)).normalize();
 		Vec3 v = n.cross(u).normalize();
-		double inner = core * 1.5;
-		double outer = Math.max(radius, core * 3.0);
-		annulus(glow, m, c, u, v, inner, outer, 24, 120, axis, core * 1.04, (t, ang) -> {
-			double spin = time * 0.05 / (0.25 + t); // the inside turns faster than the outside
-			double swirl = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + Math.sqrt(t) * 14 - time * 0.2);
-			double streak = 0.5 + 0.5 * Math.sin((ang + spin) * 11 - t * 38 + time * 0.6);
-			double doppler = 0.55 + 0.45 * Math.cos(ang - 0.7);
-			double light = (0.40 + 0.40 * swirl + 0.20 * streak) * doppler * Math.pow(1 - t, 0.9) + 0.35 * Math.pow(1 - t, 6);
-			return FxDraw.argb(grad(Math.pow(t, 0.75)), (float) Math.min(1.0, light * 0.95) * a);
+		double inner = core * 1.22;
+		double outer = core * 6.0;
+		annulus(glow, m, c, u, v, inner, outer, 40, 160, axis, core * 1.02, (t, ang) -> {
+			double spin = time * 0.04 / (0.2 + t); // the inside turns faster than the outside
+			double filaments = 0.5 + 0.5 * Math.sin(t * 150 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.15);
+			double swirl = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + Math.sqrt(t) * 12);
+			double doppler = 0.30 + 0.70 * (0.5 + 0.5 * Math.cos(ang - 0.7)); // one side much brighter
+			double light = (0.30 + 0.35 * filaments + 0.25 * swirl) * doppler * Math.pow(1 - t, 0.8) + 0.55 * Math.pow(1 - t, 7);
+			return FxDraw.argb(grad(Math.pow(t, 0.6)), (float) Math.min(1.0, light) * a);
 		});
 
-		// 3. the gravitational lens: the photon ring and the far side of the disk bent around the hole (always faces you)
-		annulus(glow, m, c, right, up, core * 1.0, core * 1.2, 4, 96, null, 0,
-				(t, ang) -> FxDraw.argb(grad(0.05 + 0.2 * t), (float) (0.95 - 0.5 * t) * a));
-		annulus(glow, m, c, right, up, core * 1.2, core * 2.3, 10, 96, null, 0, (t, ang) -> {
-			double doppler = 0.6 + 0.4 * Math.cos(ang - 0.7);
-			return FxDraw.argb(grad(0.1 + 0.8 * t), (float) (Math.pow(1 - t, 1.8) * 0.45 * doppler) * a);
-		});
+		// 3. the gravitational lens (the picture always faces you): a thin, very bright photon ring right at the edge of the horizon, the far side
+		// of the disk bent OVER the top of the hole (large and bright) and UNDER the bottom (smaller and fainter)
+		annulus(glow, m, c, right, up, core * 1.0, core * 1.045, 2, 128, null, 0,
+				(t, ang) -> FxDraw.argb(0xFFFFFF, (float) (0.9 + 0.1 * Math.cos(ang - 0.7)) * a));
+		Shade bent = (t, ang) -> {
+			double doppler = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 0.7));
+			double filaments = 0.6 + 0.4 * Math.sin(t * 60 + ang * 4 - time * 0.2);
+			return FxDraw.argb(grad(0.05 + 0.75 * t), (float) (Math.pow(1 - t, 1.5) * 0.85 * doppler * filaments) * a);
+		};
+		// over the top: from the left end of the disk to the right end, swelling in the middle
+		arc(glow, m, c, right, up, 0.0, Math.PI, 14, 120, ang -> core * 1.05,
+				ang -> core * (1.35 + 1.15 * Math.sin(ang)), bent);
+		// under the bottom: the same, smaller
+		arc(glow, m, c, right, up, Math.PI, Math.PI * 2, 10, 100, ang -> core * 1.05,
+				ang -> core * (1.2 + 0.45 * Math.sin(ang - Math.PI) * 1.0), (t, ang) -> {
+					double doppler = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(ang - 0.7));
+					return FxDraw.argb(grad(0.1 + 0.7 * t), (float) (Math.pow(1 - t, 1.6) * 0.55 * doppler) * a);
+				});
 
-		// 4. the jets along the spin axis, blue-white
+		// 4. the jets along the spin axis (the white line under the hole, and the one above it): they give the black hole its presence
 		Vec3 side1 = n.cross(axis);
 		if (side1.lengthSqr() < 1.0E-6) {
 			side1 = right;
 		}
 		side1 = side1.normalize();
 		Vec3 side2 = n.cross(side1).normalize();
-		int steps = 12;
+		int steps = 14;
 		for (int sign = -1; sign <= 1; sign += 2) {
 			for (int k = 0; k < steps; k++) {
 				double t0 = k / (double) steps;
 				double t1 = (k + 1) / (double) steps;
-				Vec3 p0 = c.add(n.scale(sign * (core + core * 5.5 * t0)));
-				Vec3 p1 = c.add(n.scale(sign * (core + core * 5.5 * t1)));
-				double w0 = core * (0.10 + 0.30 * t0);
-				double w1 = core * (0.10 + 0.30 * t1);
-				float a0 = (float) (Math.pow(1 - t0, 1.6) * 0.5) * a;
-				float a1 = (float) (Math.pow(1 - t1, 1.6) * 0.5) * a;
-				ribbon(glow, m, p0, p1, side1, w0, w1, FxDraw.argb(0xB8D8FF, a0), FxDraw.argb(0xB8D8FF, a1));
-				ribbon(glow, m, p0, p1, side2, w0, w1, FxDraw.argb(0xB8D8FF, a0), FxDraw.argb(0xB8D8FF, a1));
+				Vec3 p0 = c.add(n.scale(sign * (core + core * 6.5 * t0)));
+				Vec3 p1 = c.add(n.scale(sign * (core + core * 6.5 * t1)));
+				double w0 = core * (0.07 + 0.22 * t0);
+				double w1 = core * (0.07 + 0.22 * t1);
+				float a0 = (float) (Math.pow(1 - t0, 1.4) * 0.65) * a;
+				float a1 = (float) (Math.pow(1 - t1, 1.4) * 0.65) * a;
+				ribbon(glow, m, p0, p1, side1, w0, w1, FxDraw.argb(0xEAF2FF, a0), FxDraw.argb(0xEAF2FF, a1));
+				ribbon(glow, m, p0, p1, side2, w0, w1, FxDraw.argb(0xEAF2FF, a0), FxDraw.argb(0xEAF2FF, a1));
 			}
 		}
 	}
