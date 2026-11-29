@@ -293,6 +293,46 @@ public final class FxDraw {
 		}
 	}
 
+	/**
+	 * A flame shaped like Minecraft's fire block: four planes standing on a square, each leaning a little outwards (like the "template_fire_floor"
+	 * model), with one frame of the animated fire texture on them. (x, y, z) is the middle of the base; size = the width of the block; the
+	 * flame is 1.4 times as tall as it is wide, like the fire block. Both faces of each plane are drawn.
+	 */
+	public static void fireBlock(VertexConsumer vc, Matrix4f m, double x, double y, double z, double size, int frame, int frames, int color) {
+		float v0 = frame / (float) frames;
+		float v1 = (frame + 1) / (float) frames;
+		double half = size * 0.5;
+		double height = size * 1.4;
+		double off = size * 0.05; // the planes stand a little off the middle (8.8 and 7.2 of 16)
+		double lean = size * 0.28; // and lean outwards at the top
+		for (int plane = 0; plane < 4; plane++) {
+			boolean alongX = plane < 2;
+			double side = (plane % 2 == 0) ? 1.0 : -1.0;
+			// the bottom edge (two ends) and the top edge (shifted outwards by the lean)
+			double bx0 = alongX ? -half : side * off;
+			double bz0 = alongX ? side * off : -half;
+			double bx1 = alongX ? half : side * off;
+			double bz1 = alongX ? side * off : half;
+			double tx0 = bx0 + (alongX ? 0.0 : side * lean);
+			double tz0 = bz0 + (alongX ? side * lean : 0.0);
+			double tx1 = bx1 + (alongX ? 0.0 : side * lean);
+			double tz1 = bz1 + (alongX ? side * lean : 0.0);
+			for (int face = 0; face < 2; face++) {
+				if (face == 0) {
+					vt(vc, m, x + bx0, y, z + bz0, 0, v1, color);
+					vt(vc, m, x + bx1, y, z + bz1, 1, v1, color);
+					vt(vc, m, x + tx1, y + height, z + tz1, 1, v0, color);
+					vt(vc, m, x + tx0, y + height, z + tz0, 0, v0, color);
+				} else {
+					vt(vc, m, x + bx1, y, z + bz1, 0, v1, color);
+					vt(vc, m, x + bx0, y, z + bz0, 1, v1, color);
+					vt(vc, m, x + tx0, y + height, z + tz0, 1, v0, color);
+					vt(vc, m, x + tx1, y + height, z + tz1, 0, v0, color);
+				}
+			}
+		}
+	}
+
 	/** Square facing the camera showing one frame of a vertical strip of frames (like Minecraft's animated fire textures). */
 	public static void spriteFrame(VertexConsumer vc, Matrix4f m, Vector3fc left, Vector3fc up, double x, double y, double z, double half,
 			float roll, int color, int frame, int frames) {

@@ -83,6 +83,8 @@ public final class OriginalFx {
 		/** > 0: the texture is a strip of this many animation frames (Minecraft's fire). */
 		int frames;
 		int frame0;
+		/** Drawn as a fire block (four leaning planes) instead of a square facing the camera. */
+		boolean block;
 	}
 
 	private static final class Fist {
@@ -139,6 +141,7 @@ public final class OriginalFx {
 	}
 
 	public static void reset() {
+		FRAMES.clear();
 		EFFECTS.clear();
 		BOLTS.clear();
 		SPRITES.clear();
@@ -282,11 +285,42 @@ public final class OriginalFx {
 			}
 			return;
 		}
-		String texture = (black ? "enderskills" : "minecraft") + ":textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
-		Sprite s = sprite("id:" + texture, false, x, y + 0.05, z, vx, vy + 0.015, vz, custom == null ? 0xFFFFFF : custom, scale * 0.11F, life);
+		// Minecraft's own fire texture (the one of your resource pack, an improved-fire pack included), on a fire-block shape; the Black Flame
+		// class uses the same fire tinted dark violet (a custom color of the skill replaces the tint)
+		String texture = "minecraft:textures/block/fire_" + (R.nextBoolean() ? 1 : 0) + ".png";
+		int tint = custom != null ? custom : black ? 0x4B2C9C : 0xFFFFFF;
+		Sprite s = sprite("id:" + texture, false, x, y, z, vx, vy + 0.012, vz, tint, scale * 0.11F, life);
 		s.roll = 0F;
-		s.frames = 32;
-		s.frame0 = R.nextInt(32);
+		s.block = true;
+		s.frames = framesOf(texture);
+		s.frame0 = R.nextInt(s.frames);
+	}
+
+	private static final Map<String, Integer> FRAMES = new HashMap<>();
+
+	/** How many animation frames a fire texture strip has (its height over its width; the pack may use a bigger or longer one): 32 when unknown. */
+	private static int framesOf(String texture) {
+		return FRAMES.computeIfAbsent(texture, id -> {
+			try {
+				net.minecraft.resources.Identifier ident = net.minecraft.resources.Identifier.tryParse(id);
+				var res = ident == null ? java.util.Optional.<net.minecraft.server.packs.resources.Resource>empty() : Minecraft.getInstance().getResourceManager().getResource(ident);
+				if (res.isPresent()) {
+					try (java.io.InputStream in = res.get().open()) {
+						byte[] head = in.readNBytes(24);
+						if (head.length == 24) {
+							int w = (head[16] & 255) << 24 | (head[17] & 255) << 16 | (head[18] & 255) << 8 | (head[19] & 255);
+							int h = (head[20] & 255) << 24 | (head[21] & 255) << 16 | (head[22] & 255) << 8 | (head[23] & 255);
+							if (w > 0 && h >= w) {
+								return Math.max(1, Math.min(256, h / w));
+							}
+						}
+					}
+				}
+			} catch (java.io.IOException | RuntimeException e) {
+				// the usual 32 frames below
+			}
+			return 32;
+		});
 	}
 
 	private static Sprite dark(double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
@@ -1665,7 +1699,11 @@ public final class OriginalFx {
 				double z = s.pz + (s.z - s.pz) * partial - cam.z;
 				if (s.frames > 0) { // Minecraft's animated fire: one frame of the strip, advancing as it ages
 					int frame = (s.frame0 + (int) ((s.age + partial) * 0.7F)) % s.frames;
-					FxDraw.spriteFrame(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha), frame, s.frames);
+					if (s.block) { // as a fire block: four leaning planes, seen from every side
+						FxDraw.fireBlock(vc, m, x, y - half * 0.4, z, half * 2.2, frame, s.frames, FxDraw.argb(s.rgb, Math.min(1F, alpha * 1.1F)));
+					} else {
+						FxDraw.spriteFrame(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha), frame, s.frames);
+					}
 				} else {
 					FxDraw.sprite(vc, m, left, up, x, y, z, half, s.roll, FxDraw.argb(s.rgb, alpha));
 				}
