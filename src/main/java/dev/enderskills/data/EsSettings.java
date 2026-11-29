@@ -210,6 +210,14 @@ public final class EsSettings {
 	/** Black Hole: continuous damage to the mobs inside, as a share of its damage per second. */
 	public double blackHoleDamagePerSecond = 0.4;
 	public int teleportCooldownStartLevel = 40;
+	/** Teleport: mobs and players near where you arrive are paralyzed for a moment (so they can't hit you at once). */
+	public boolean teleportParalyze = true;
+	public double teleportParalyzeSeconds = 2.0;
+	/** The same at the top level of the Teleport. */
+	public double teleportParalyzeMaxSeconds = 4.0;
+	public double teleportParalyzeRadius = 5.0;
+	/** Bosses (Wither, Ender Dragon, Warden...) are paralyzed too. */
+	public boolean teleportParalyzeBosses = false;
 	public double teleportCooldownTopSeconds = 30.0;
 	// ---- Wall and Dome
 	/** From this skill level on, Wall and Dome stay until you use the ability again. */

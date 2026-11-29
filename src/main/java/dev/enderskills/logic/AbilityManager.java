@@ -841,6 +841,9 @@ public final class AbilityManager {
 					}
 					Vec3 spot = safeSpot(level, player, aimAt, EsSettings.get().teleportGroundOnly);
 					done = spot != null && moveTo(level, player, spot);
+					if (done) {
+						DefenseAbilities.paralyzeAround(player, spot);
+					}
 				} else {
 					BlockHitResult aimHit = level.clip(new ClipContext(eye, eye.add(look.scale(range)), ClipContext.Block.COLLIDER,
 							ClipContext.Fluid.NONE, player));
@@ -1010,7 +1013,11 @@ public final class AbilityManager {
 
 	/** A far teleport that finished loading: moves the player (and plays the effects of moveTo). */
 	static boolean arrive(ServerLevel level, ServerPlayer player, Vec3 spot) {
-		return moveTo(level, player, spot);
+		boolean moved = moveTo(level, player, spot);
+		if (moved) {
+			DefenseAbilities.paralyzeAround(player, spot);
+		}
+		return moved;
 	}
 
 	/** The living entity the player looks at. */

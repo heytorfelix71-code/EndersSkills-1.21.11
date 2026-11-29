@@ -123,6 +123,37 @@ public final class DefenseAbilities {
 		return best;
 	}
 
+	/**
+	 * Teleport: the mobs and players next to the arrival are paralyzed for a couple of seconds (more at the top level): they can't move, hit
+	 * or pick a target, so they can't turn on you the instant you appear behind them.
+	 */
+	public static void paralyzeAround(ServerPlayer p, Vec3 spot) {
+		EsSettings c = EsSettings.get();
+		if (!c.teleportParalyze || !(p.level() instanceof ServerLevel level)) {
+			return;
+		}
+		int ticks = (int) Math.max(0.0, 20.0 * (top(p, "teleport") ? c.teleportParalyzeMaxSeconds : c.teleportParalyzeSeconds));
+		if (ticks <= 0) {
+			return;
+		}
+		double r = Math.max(1.0, c.teleportParalyzeRadius);
+		for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(spot, spot).inflate(r),
+				x -> x != p && x.isAlive() && !x.isSpectator() && x.distanceToSqr(spot) <= r * r
+						&& !(x instanceof Player pl && (pl.isCreative() || Parties.same(p, pl)))
+						&& (x instanceof Player || !isAlly(p, x))
+						&& (c.teleportParalyzeBosses || !(x.getType().is(net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags.BOSSES)
+								|| x instanceof net.minecraft.world.entity.boss.wither.WitherBoss || x instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+								|| x instanceof net.minecraft.world.entity.monster.warden.Warden)))) {
+			AbilityManager.stun(e, ticks);
+			if (e instanceof Mob mob) {
+				DRAINED.put(mob, new Timed(p, now + ticks, 0)); // no target for the time: it doesn't even see you
+				mob.setTarget(null);
+				mob.setLastHurtByMob(null);
+			}
+			level.sendParticles(ParticleTypes.END_ROD, e.getX(), e.getY(0.6), e.getZ(), 10, 0.3, 0.4, 0.3, 0.03);
+		}
+	}
+
 	private static void say(ServerPlayer p, String key, Object... args) {
 		p.displayClientMessage(net.minecraft.network.chat.Component.translatable("enderskills.defense." + key, args), true);
 	}

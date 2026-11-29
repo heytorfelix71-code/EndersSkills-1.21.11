@@ -490,6 +490,11 @@ public final class EsConfigScreen {
 				g.option(integer("teleport_cooldown_level", def.teleportCooldownStartLevel, 0, 1000, () -> c.teleportCooldownStartLevel, v -> c.teleportCooldownStartLevel = v));
 				g.option(num("teleport_cooldown_top", def.teleportCooldownTopSeconds, 1, 100000, () -> c.teleportCooldownTopSeconds, v -> c.teleportCooldownTopSeconds = v));
 				g.option(bool("teleport_no_sky", def.teleportNoSky, () -> c.teleportNoSky, v -> c.teleportNoSky = v));
+				g.option(bool("teleport_paralyze", def.teleportParalyze, () -> c.teleportParalyze, v -> c.teleportParalyze = v));
+				g.option(num("teleport_paralyze_seconds", def.teleportParalyzeSeconds, 0, 20, () -> c.teleportParalyzeSeconds, v -> c.teleportParalyzeSeconds = v));
+				g.option(num("teleport_paralyze_max_seconds", def.teleportParalyzeMaxSeconds, 0, 20, () -> c.teleportParalyzeMaxSeconds, v -> c.teleportParalyzeMaxSeconds = v));
+				g.option(num("teleport_paralyze_radius", def.teleportParalyzeRadius, 1, 16, () -> c.teleportParalyzeRadius, v -> c.teleportParalyzeRadius = v));
+				g.option(bool("teleport_paralyze_bosses", def.teleportParalyzeBosses, () -> c.teleportParalyzeBosses, v -> c.teleportParalyzeBosses = v));
 				g.option(bool("teleport_ground", def.teleportGroundOnly, () -> c.teleportGroundOnly, v -> c.teleportGroundOnly = v));
 			}
 			case "wall", "dome" -> {

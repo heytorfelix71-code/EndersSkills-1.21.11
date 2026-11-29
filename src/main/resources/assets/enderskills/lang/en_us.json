@@ -892,5 +892,15 @@
   "enderskills.config.golem_speed": "Stone Golem: speed (x)",
   "enderskills.config.golem_speed.desc": "Speed of the golems compared with a normal iron golem (1 = the same, 1.25 = a little faster).",
   "enderskills.config.golem_passive": "Stone Golem: also attack passive mobs",
-  "enderskills.config.golem_passive.desc": "On: the golems also go after cows, sheep and other passive mobs. Off: hostile mobs (creepers included) and whatever hunts you."
+  "enderskills.config.golem_passive.desc": "On: the golems also go after cows, sheep and other passive mobs. Off: hostile mobs (creepers included) and whatever hunts you.",
+  "enderskills.config.teleport_paralyze": "Paralyze near the arrival",
+  "enderskills.config.teleport_paralyze.desc": "Mobs and players near where you teleport are paralyzed for a moment, so they can't hit you the instant you appear behind them. A paralyzed mob doesn't even see you.",
+  "enderskills.config.teleport_paralyze_seconds": "Paralysis: seconds",
+  "enderskills.config.teleport_paralyze_seconds.desc": "How long they stay paralyzed (2 by default).",
+  "enderskills.config.teleport_paralyze_max_seconds": "Paralysis: seconds at the top level",
+  "enderskills.config.teleport_paralyze_max_seconds.desc": "How long at the top level of the Teleport (4 by default).",
+  "enderskills.config.teleport_paralyze_radius": "Paralysis: radius",
+  "enderskills.config.teleport_paralyze_radius.desc": "How near the arrival spot, in blocks.",
+  "enderskills.config.teleport_paralyze_bosses": "Paralysis: also bosses",
+  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden and other bosses are paralyzed too (off by default)."
 }

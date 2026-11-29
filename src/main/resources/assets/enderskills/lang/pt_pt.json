@@ -892,5 +892,15 @@
   "enderskills.config.golem_speed": "Golem de Pedra: velocidade (x)",
   "enderskills.config.golem_speed.desc": "Velocidade dos golems comparada à de um golem de ferro normal (1 = igual, 1,25 = um pouco mais rápido).",
   "enderskills.config.golem_passive": "Golem de Pedra: também ataca mobs passivos",
-  "enderskills.config.golem_passive.desc": "Ligado: os golems também vão atrás de vacas, ovelhas e outros mobs passivos. Desligado: mobs hostis (creepers incluídos) e o que te caçar."
+  "enderskills.config.golem_passive.desc": "Ligado: os golems também vão atrás de vacas, ovelhas e outros mobs passivos. Desligado: mobs hostis (creepers incluídos) e o que te caçar.",
+  "enderskills.config.teleport_paralyze": "Paralisar perto da chegada",
+  "enderskills.config.teleport_paralyze.desc": "Mobs e jogadores perto de onde você se teletransporta ficam paralisados por um momento, para não te baterem no instante em que você aparece atrás deles. Um mob paralisado nem te vê.",
+  "enderskills.config.teleport_paralyze_seconds": "Paralisia: segundos",
+  "enderskills.config.teleport_paralyze_seconds.desc": "Por quanto tempo ficam paralisados (2 por padrão).",
+  "enderskills.config.teleport_paralyze_max_seconds": "Paralisia: segundos no nível máximo",
+  "enderskills.config.teleport_paralyze_max_seconds.desc": "Por quanto tempo no nível máximo do Teleporte (4 por padrão).",
+  "enderskills.config.teleport_paralyze_radius": "Paralisia: raio",
+  "enderskills.config.teleport_paralyze_radius.desc": "Quão perto do ponto de chegada, em blocos.",
+  "enderskills.config.teleport_paralyze_bosses": "Paralisia: também chefes",
+  "enderskills.config.teleport_paralyze_bosses.desc": "Wither, Ender Dragon, Warden e outros chefes também ficam paralisados (desligado por padrão)."
 }
