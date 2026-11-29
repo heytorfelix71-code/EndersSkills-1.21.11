@@ -481,6 +481,7 @@ public final class EsConfigScreen {
 						.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.SentinelShape.class)
 								.formatValue(v -> t("sentinel_shape." + v.name().toLowerCase())))
 						.build());
+				g.option(num("sentinel_max_seconds", def.sentinelMaxSeconds, 0, 600, () -> c.sentinelMaxSeconds, v -> c.sentinelMaxSeconds = v));
 				g.option(integer("sentinel_count", def.sentinelMaxCount, 1, 40, () -> c.sentinelMaxCount, v -> c.sentinelMaxCount = v));
 				g.option(integer("sentinel_choice_max", def.sentinelChoiceMax, 1, 40, () -> c.sentinelChoiceMax, v -> c.sentinelChoiceMax = v));
 				g.option(num("sentinel_patrol", def.sentinelPatrolRadius, 2, 30, () -> c.sentinelPatrolRadius, v -> c.sentinelPatrolRadius = v));
@@ -490,6 +491,7 @@ public final class EsConfigScreen {
 				g.option(num("sentinel_storm_seconds", def.sentinelStormSeconds, 1, 30, () -> c.sentinelStormSeconds, v -> c.sentinelStormSeconds = v));
 			}
 			case "animated_stone_golem" -> {
+				g.option(num("golem_max_seconds", def.golemMaxSeconds, 0, 600, () -> c.golemMaxSeconds, v -> c.golemMaxSeconds = v));
 				g.option(integer("golem_count", def.golemMaxCount, 1, 20, () -> c.golemMaxCount, v -> c.golemMaxCount = v));
 				g.option(integer("golem_choice_max", def.golemChoiceMax, 1, 20, () -> c.golemChoiceMax, v -> c.golemChoiceMax = v));
 				g.option(num("golem_speed", def.golemSpeedFactor, 0.5, 3, () -> c.golemSpeedFactor, v -> c.golemSpeedFactor = v));

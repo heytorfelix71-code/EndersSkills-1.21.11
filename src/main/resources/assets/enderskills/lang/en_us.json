@@ -932,5 +932,9 @@
   "enderskills.config.golem_choice_max": "Golems: most you can choose",
   "enderskills.config.golem_choice_max.desc": "At the top level you choose how many golems to summon (Shift + the skill key), up to this many.",
   "enderskills.config.sentinel_choice_max": "Sentinels: most you can choose",
-  "enderskills.config.sentinel_choice_max.desc": "At the top level you choose how many sentinels to summon (Shift + the skill key), up to this many."
+  "enderskills.config.sentinel_choice_max.desc": "At the top level you choose how many sentinels to summon (Shift + the skill key), up to this many.",
+  "enderskills.config.golem_max_seconds": "Golems: most seconds they last",
+  "enderskills.config.golem_max_seconds.desc": "The golems crumble after at most this many seconds (0 = the skill's own duration, 20 to 40 seconds by level).",
+  "enderskills.config.sentinel_max_seconds": "Sentinels: most seconds they last",
+  "enderskills.config.sentinel_max_seconds.desc": "The sentinels vanish after at most this many seconds (0 = the skill's own duration, 30 to 120 seconds by level)."
 }

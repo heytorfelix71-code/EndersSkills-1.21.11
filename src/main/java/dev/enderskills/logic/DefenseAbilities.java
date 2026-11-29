@@ -95,6 +95,11 @@ public final class DefenseAbilities {
 	}
 
 	/** True at the last level of an ability (the level where the area versions of the Light skills start). */
+	/** A duration in ticks, never longer than the cap in the settings (seconds; 0 = no cap). */
+	private static int capped(int ticks, double capSeconds) {
+		return capSeconds > 0.0 ? Math.min(ticks, (int) Math.round(capSeconds * 20.0)) : ticks;
+	}
+
 	/** Most that can be chosen for a summon skill (golems, sentinels). */
 	public static int choiceMax(String skill) {
 		EsSettings c = EsSettings.get();
@@ -446,7 +451,7 @@ public final class DefenseAbilities {
 					golem.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25 * Math.max(0.5, cfgG.golemSpeedFactor)); // a little faster than a normal one
 					golem.addTag(GOLEM_TAG); // saved with the golem: if the game ends while it is out, it is removed when the world is loaded again
 					level.addFreshEntity(golem);
-					GOLEMS.add(new Golem(golem, p, now + (int) v(p, skill, "DURATION"), (int) v(p, skill, "STUN"), v(p, skill, "DAMAGE_MIRROR")));
+					GOLEMS.add(new Golem(golem, p, now + capped((int) v(p, skill, "DURATION"), cfgG.golemMaxSeconds), (int) v(p, skill, "STUN"), v(p, skill, "DAMAGE_MIRROR")));
 					fx(level, golem.position(), ParticleTypes.CLOUD, 20, 0.6, null, 1);
 					made++;
 				}
@@ -519,9 +524,9 @@ public final class DefenseAbilities {
 			}
 			case "voltaic_sentinel" -> {
 				// one sentinel, four at the top level (the set count): little hexagonal blocks that float around you and zap the enemies
-				SENTINELS.put(p.getUUID(), new Timed(p, now + (int) v(p, skill, "DURATION"),
+				SENTINELS.put(p.getUUID(), new Timed(p, now + capped((int) v(p, skill, "DURATION"), EsSettings.get().sentinelMaxSeconds),
 						summonCount(p, skill, EsSettings.get().sentinelMaxCount)));
-				AbilityManager.setActive(p, skill, (int) v(p, skill, "DURATION"));
+				AbilityManager.setActive(p, skill, capped((int) v(p, skill, "DURATION"), EsSettings.get().sentinelMaxSeconds));
 				fx(level, pos, ParticleTypes.ELECTRIC_SPARK, 40, 0.5, SoundEvents.BEACON_ACTIVATE, 1.8F);
 			}
 			// ---------------- Fire

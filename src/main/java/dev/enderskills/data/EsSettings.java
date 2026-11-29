@@ -274,11 +274,15 @@ public final class EsSettings {
 	// ---- Earth: Animated Stone Golem and Shockwave
 	/** Golems summoned at the top level of the Animated Stone Golem (below the top level: one). */
 	public int golemMaxCount = 4;
+	/** The golems crumble after at most this many seconds (0 = the skill's own duration, 20 to 40 s by level). */
+	public double golemMaxSeconds = 0.0;
 	/** At the top level you choose how many golems to summon (Shift + the skill key); up to this many. */
 	public int golemChoiceMax = 10;
 	// ---- Electric: Voltaic Sentinel
 	/** Sentinels at the top level of the Voltaic Sentinel (below the top level: one). */
 	public int sentinelMaxCount = 4;
+	/** The sentinels vanish after at most this many seconds (0 = the skill's own duration, 30 to 120 s by level). */
+	public double sentinelMaxSeconds = 0.0;
 	/** At the top level you choose how many sentinels to summon (Shift + the skill key); up to this many. */
 	public int sentinelChoiceMax = 12;
 	/** The extra sentinels patrol around you up to this far, in blocks. */

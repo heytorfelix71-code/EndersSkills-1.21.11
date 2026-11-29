@@ -932,5 +932,9 @@
   "enderskills.config.golem_choice_max": "Golems: máximo que você pode escolher",
   "enderskills.config.golem_choice_max.desc": "No nível máximo você escolhe quantos golems invocar (Shift + a tecla da habilidade), até este número.",
   "enderskills.config.sentinel_choice_max": "Sentinelas: máximo que você pode escolher",
-  "enderskills.config.sentinel_choice_max.desc": "No nível máximo você escolhe quantas sentinelas invocar (Shift + a tecla da habilidade), até este número."
+  "enderskills.config.sentinel_choice_max.desc": "No nível máximo você escolhe quantas sentinelas invocar (Shift + a tecla da habilidade), até este número.",
+  "enderskills.config.golem_max_seconds": "Golems: máximo de segundos",
+  "enderskills.config.golem_max_seconds.desc": "Os golems se desfazem depois de no máximo estes segundos (0 = a duração da própria habilidade, de 20 a 40 segundos por nível).",
+  "enderskills.config.sentinel_max_seconds": "Sentinelas: máximo de segundos",
+  "enderskills.config.sentinel_max_seconds.desc": "As sentinelas somem depois de no máximo estes segundos (0 = a duração da própria habilidade, de 30 a 120 segundos por nível)."
 }
