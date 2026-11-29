@@ -340,6 +340,14 @@ public final class EsSettings {
 	public double shadowMinionDamage = 4.0;
 	/** Shadow: how far from you the shadows look for hostile mobs, in blocks. */
 	public double shadowMinionRange = 16.0;
+	/** From this Shadow level on, the first shadows use the owner's Shadow powers (Gloom, Shadow Jab) in combat. */
+	public int shadowCastLevel = 40;
+	/** How many shadows use powers (never more than 2). */
+	public int shadowCastCount = 2;
+	/** Seconds between the powers of one shadow. */
+	public double shadowCastSeconds = 6.0;
+	/** Damage of a shadow's power compared to the owner's own (0.6 = 60%). */
+	public double shadowCastPower = 0.6;
 	/** How long the areas of the abilities stay (gas cloud, black hole, blood pool, flaming rain...): 1 = original time. */
 	public double areaDurationMultiplier = 1.5;
 	/** Size of the Gas Cloud (1 = original). */
@@ -362,6 +370,12 @@ public final class EsSettings {
 	public double blackHoleSuctionSpeed = 2.0;
 	/** Black Hole: how deep the crater goes at the top level, in blocks (it grows with the level from 3). */
 	public int blackHoleCraterDepth = 60;
+	/** The Black Hole also pulls the water around it and makes it disappear (needs "destroy environment"). */
+	public boolean blackHoleSuckWater = true;
+	/** How far from the hole the water is taken, in blocks (never farther than the hole's pull). */
+	public double blackHoleWaterRadius = 60.0;
+	/** Most water blocks taken per tick. */
+	public int blackHoleWaterPerTick = 1500;
 	/** What happens to Black Hole blocks left floating (you went far away and came back): they vanish or fall and drop. */
 	public enum HoleBlocks { VANISH, DROP }
 

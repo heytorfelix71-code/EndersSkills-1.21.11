@@ -864,5 +864,19 @@
   "enderskills.config.final_flash_size": "Clarão Final: largura do raio (x)",
   "enderskills.config.final_flash_size.desc": "Quão largo é o raio do Clarão Final, como multiplicador do tamanho antigo (1 = tamanho antigo, 1,4 = padrão).",
   "enderskills.config.final_flash_power": "Clarão Final: dano (x)",
-  "enderskills.config.final_flash_power.desc": "Multiplicador do dano do Clarão Final (1 = dano antigo, 2,5 = padrão)."
+  "enderskills.config.final_flash_power.desc": "Multiplicador do dano do Clarão Final (1 = dano antigo, 2,5 = padrão).",
+  "enderskills.config.shadow_cast_level": "Sombras com poderes: nível",
+  "enderskills.config.shadow_cast_level.desc": "A partir deste nível de Sombra, as duas primeiras sombras também lutam com a sua Melancolia e a sua Fúria Sombria (só as que você aprendeu).",
+  "enderskills.config.shadow_cast_count": "Sombras com poderes: quantas",
+  "enderskills.config.shadow_cast_count.desc": "Quantas sombras usam poderes: 0 a 2 (nunca mais que duas).",
+  "enderskills.config.shadow_cast_seconds": "Sombras com poderes: segundos entre usos",
+  "enderskills.config.shadow_cast_seconds.desc": "Segundos entre os poderes de cada sombra.",
+  "enderskills.config.shadow_cast_power": "Sombras com poderes: dano (x)",
+  "enderskills.config.shadow_cast_power.desc": "Dano do poder de uma sombra comparado ao seu (0,6 = 60%).",
+  "enderskills.config.black_hole_suck_water": "Buraco Negro leva a água",
+  "enderskills.config.black_hole_suck_water.desc": "O Buraco Negro puxa a água ao redor e a faz desaparecer (precisa de \"destruir o ambiente\" ligado). A água não volta correndo enquanto o buraco dura.",
+  "enderskills.config.black_hole_water_radius": "Buraco Negro: raio da água",
+  "enderskills.config.black_hole_water_radius.desc": "A que distância do buraco a água é levada, em blocos (nunca além do alcance de puxada do buraco).",
+  "enderskills.config.black_hole_water_per_tick": "Buraco Negro: blocos de água por tick",
+  "enderskills.config.black_hole_water_per_tick.desc": "O máximo de blocos de água levados por tick. Diminua se o jogo travar sobre um oceano grande."
 }

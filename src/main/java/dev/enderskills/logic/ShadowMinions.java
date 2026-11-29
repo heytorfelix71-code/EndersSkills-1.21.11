@@ -119,6 +119,7 @@ public final class ShadowMinions {
 					continue;
 				}
 			}
+			castPowers(p, list, now);
 			double damage = Math.max(0, EsSettings.get().shadowMinionDamage) * AbilityManager.power(p);
 			for (ShadowEntity e : list) {
 				var attr = e.getAttribute(Attributes.ATTACK_DAMAGE);
@@ -134,6 +135,52 @@ public final class ShadowMinions {
 			}
 			return false;
 		});
+	}
+
+	/** Per owner: the tick of the next power of each of the first two shadows, and how many they have cast (to alternate the powers). */
+	private static final Map<UUID, int[]> CASTS = new HashMap<>();
+
+	/**
+	 * From the set level (40) the first two shadows (never more than two) also fight with the owner's Shadow powers, Gloom and Shadow Jab,
+	 * each one every few seconds on its own target: the first starts with Gloom, the second with Shadow Jab, then they alternate. Only the
+	 * powers the owner has learned. The damage is a part of the owner's own (shadowCastPower).
+	 */
+	private static void castPowers(ServerPlayer p, List<ShadowEntity> list, int now) {
+		EsSettings c = EsSettings.get();
+		int count = Math.min(2, Math.min(list.size(), c.shadowCastCount));
+		dev.enderskills.data.SkillData data = Progression.data(p);
+		if (count <= 0 || data.level("shadow") < c.shadowCastLevel) {
+			return;
+		}
+		List<String> powers = new ArrayList<>();
+		for (String power : new String[] {"gloom", "shadow_jab"}) {
+			if (data.owns(power) && !SkillConfigs.disabled(power)) {
+				powers.add(power);
+			}
+		}
+		if (powers.isEmpty()) {
+			return;
+		}
+		int[] state = CASTS.computeIfAbsent(p.getUUID(), u -> new int[4]); // [next0, next1, cast0, cast1]
+		for (int i = 0; i < count; i++) {
+			ShadowEntity shadow = list.get(i);
+			LivingEntity target = shadow.getTarget();
+			if (target == null || !target.isAlive() || now < state[i] || !shadow.hasLineOfSight(target)) {
+				continue;
+			}
+			double distance = shadow.distanceTo(target);
+			String power = powers.get((i + state[2 + i]) % powers.size());
+			if (power.equals("shadow_jab") && distance > 5.0) { // the fists need it close: Gloom reaches from afar
+				power = powers.contains("gloom") ? "gloom" : null;
+			}
+			if (power == null || (power.equals("gloom") && distance > Math.max(6.0, AbilityManager.value(p, "gloom", "RANGE")))) {
+				continue;
+			}
+			if (OffenseAbilities.shadowCast(p, shadow, power, target, Math.max(0.0, c.shadowCastPower))) {
+				state[2 + i]++;
+				state[i] = now + (int) Math.max(20, c.shadowCastSeconds * 20);
+			}
+		}
 	}
 
 	/** One shadow's mind: guard the owner, fight what threatens them, otherwise stay close. In water it swims. */
@@ -250,5 +297,6 @@ public final class ShadowMinions {
 		ALL.values().forEach(l -> l.forEach(ShadowEntity::discard));
 		ALL.clear();
 		EXHAUSTED.clear();
+		CASTS.clear();
 	}
 }

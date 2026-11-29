@@ -396,6 +396,10 @@ public final class EsConfigScreen {
 				g.option(num("shadow_minion_range", def.shadowMinionRange, 4, 64, () -> c.shadowMinionRange, v -> c.shadowMinionRange = v));
 				g.option(num("shadow_minion_drain", def.shadowMinionDrain, 0, 100, () -> c.shadowMinionDrain, v -> c.shadowMinionDrain = v));
 				g.option(num("shadow_minion_top_factor", def.shadowMinionTopFactor, 0, 1, () -> c.shadowMinionTopFactor, v -> c.shadowMinionTopFactor = v));
+				g.option(integer("shadow_cast_level", def.shadowCastLevel, 0, 1000, () -> c.shadowCastLevel, v -> c.shadowCastLevel = v));
+				g.option(integer("shadow_cast_count", def.shadowCastCount, 0, 2, () -> c.shadowCastCount, v -> c.shadowCastCount = v));
+				g.option(num("shadow_cast_seconds", def.shadowCastSeconds, 1, 120, () -> c.shadowCastSeconds, v -> c.shadowCastSeconds = v));
+				g.option(num("shadow_cast_power", def.shadowCastPower, 0, 10, () -> c.shadowCastPower, v -> c.shadowCastPower = v));
 			}
 			case "fire_spirit", "black_blessing_flame" -> g.option(integer("second_rune_ring_level", def.secondRuneRingLevel, 1, 1000,
 					() -> c.secondRuneRingLevel, v -> c.secondRuneRingLevel = v));
@@ -432,6 +436,9 @@ public final class EsConfigScreen {
 				g.option(slider("black_hole_pull_range", def.blackHolePullRange, 1, 4, () -> c.blackHolePullRange, v -> c.blackHolePullRange = v));
 				g.option(bool("black_hole_cooldown_after", def.blackHoleCooldownAfter, () -> c.blackHoleCooldownAfter, v -> c.blackHoleCooldownAfter = v));
 				g.option(integer("black_hole_blocks", def.blackHoleBlocksPerTick, 0, 2000, () -> c.blackHoleBlocksPerTick, v -> c.blackHoleBlocksPerTick = v));
+				g.option(bool("black_hole_suck_water", def.blackHoleSuckWater, () -> c.blackHoleSuckWater, v -> c.blackHoleSuckWater = v));
+				g.option(num("black_hole_water_radius", def.blackHoleWaterRadius, 2, 300, () -> c.blackHoleWaterRadius, v -> c.blackHoleWaterRadius = v));
+				g.option(integer("black_hole_water_per_tick", def.blackHoleWaterPerTick, 10, 20000, () -> c.blackHoleWaterPerTick, v -> c.blackHoleWaterPerTick = v));
 				g.option(integer("black_hole_max_blocks", def.blackHoleMaxBlocks, 0, 1_000_000, () -> c.blackHoleMaxBlocks, v -> c.blackHoleMaxBlocks = v));
 				g.option(num("black_hole_top_bonus", def.blackHoleTopBonus, 0, 1000, () -> c.blackHoleTopBonus, v -> c.blackHoleTopBonus = v));
 				g.option(num("black_hole_block_radius", def.blackHoleMaxBlockRadius, 2, 1000, () -> c.blackHoleMaxBlockRadius, v -> c.blackHoleMaxBlockRadius = v));

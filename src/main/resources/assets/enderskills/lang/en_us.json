@@ -864,5 +864,19 @@
   "enderskills.config.final_flash_size": "Final Flash: beam width (x)",
   "enderskills.config.final_flash_size.desc": "How wide the Final Flash beam is, as a multiplier of the old size (1 = old size, 1.4 = default).",
   "enderskills.config.final_flash_power": "Final Flash: damage (x)",
-  "enderskills.config.final_flash_power.desc": "Damage multiplier of the Final Flash (1 = old damage, 2.5 = default)."
+  "enderskills.config.final_flash_power.desc": "Damage multiplier of the Final Flash (1 = old damage, 2.5 = default).",
+  "enderskills.config.shadow_cast_level": "Shadows with powers: level",
+  "enderskills.config.shadow_cast_level.desc": "From this Shadow level on, the first two shadows also fight with your Gloom and Shadow Jab (only the ones you have learned).",
+  "enderskills.config.shadow_cast_count": "Shadows with powers: how many",
+  "enderskills.config.shadow_cast_count.desc": "How many shadows use powers: 0 to 2 (never more than two).",
+  "enderskills.config.shadow_cast_seconds": "Shadows with powers: seconds between",
+  "enderskills.config.shadow_cast_seconds.desc": "Seconds between the powers of each shadow.",
+  "enderskills.config.shadow_cast_power": "Shadows with powers: damage (x)",
+  "enderskills.config.shadow_cast_power.desc": "Damage of a shadow's power compared to your own (0.6 = 60%).",
+  "enderskills.config.black_hole_suck_water": "Black Hole takes the water",
+  "enderskills.config.black_hole_suck_water.desc": "The Black Hole pulls the water around it and makes it disappear (needs \"destroy environment\" on). The water doesn't rush back while the hole lasts.",
+  "enderskills.config.black_hole_water_radius": "Black Hole: water radius",
+  "enderskills.config.black_hole_water_radius.desc": "How far from the hole its water is taken, in blocks (never farther than the hole's pull).",
+  "enderskills.config.black_hole_water_per_tick": "Black Hole: water blocks per tick",
+  "enderskills.config.black_hole_water_per_tick.desc": "The most water blocks taken per tick. Lower it if the game stutters over a big ocean."
 }

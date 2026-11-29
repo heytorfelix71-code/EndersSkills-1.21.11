@@ -248,6 +248,9 @@ public final class OffenseAbilities {
 			}
 		}
 		if (cfg.destroyEnvironment) {
+			if (cfg.blackHoleSuckWater) {
+				drainWater(level, at, reach, cfg, age, last);
+			}
 			carve(p, level, at, reach, cfg, age, bag, last);
 		}
 		for (java.util.Iterator<net.minecraft.world.entity.item.FallingBlockEntity> it = bag.iterator(); it.hasNext();) {
@@ -318,7 +321,9 @@ public final class OffenseAbilities {
 					}
 					xs[n] = bx;
 					zs[n] = bz;
-					tops[n] = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1;
+					// with the water being taken, the crater starts at the floor under it (not at the water surface)
+					tops[n] = level.getHeight(cfg.blackHoleSuckWater ? net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR
+							: net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1;
 					double edge = d / rc;
 					deps[n] = Math.max(1, (int) Math.round(depthMax * (1.0 - edge * edge)));
 					order[n] = ((long) (int) ((d + level.getRandom().nextDouble() * 3.0) * 64) << 32) | n;
@@ -378,6 +383,107 @@ public final class OffenseAbilities {
 				}
 				done++;
 				c.removed++;
+			}
+		}
+	}
+
+	/** The water of a Black Hole: its columns, worked out once, from the middle outwards. */
+	private static final class Drain {
+		int[] x;
+		int[] z;
+		int n;
+		int cursor;
+	}
+
+	private static final java.util.Map<int[], Drain> DRAINS = new java.util.WeakHashMap<>();
+
+	/**
+	 * The Black Hole takes the water around it: the columns near the middle first, a few hundred a tick, every water block in each column
+	 * (inside the pull) is removed with cheap block changes (no neighbor updates, so the water around doesn't rush back in while the hole
+	 * lasts) and a few droplets are shown streaming into the hole.
+	 */
+	private static void drainWater(ServerLevel level, Vec3 at, double reach, dev.enderskills.data.EsSettings cfg, int[] age, boolean last) {
+		Drain d = DRAINS.get(age);
+		if (last) {
+			DRAINS.remove(age);
+			return;
+		}
+		double rw = Math.max(2.0, Math.min(reach, cfg.blackHoleWaterRadius));
+		if (d == null) {
+			d = new Drain();
+			DRAINS.put(age, d);
+			int ir = (int) Math.ceil(rw);
+			int cap = (2 * ir + 1) * (2 * ir + 1);
+			int[] xs = new int[cap];
+			int[] zs = new int[cap];
+			long[] order = new long[cap];
+			int n = 0;
+			for (int dx = -ir; dx <= ir; dx++) {
+				for (int dz = -ir; dz <= ir; dz++) {
+					double dist = Math.sqrt(dx * dx + dz * dz);
+					int bx = (int) Math.floor(at.x) + dx;
+					int bz = (int) Math.floor(at.z) + dz;
+					if (dist > rw || !level.hasChunk(bx >> 4, bz >> 4)) {
+						continue; // never loads chunks just to empty them
+					}
+					xs[n] = bx;
+					zs[n] = bz;
+					order[n] = ((long) (int) (dist * 64) << 32) | n;
+					n++;
+				}
+			}
+			java.util.Arrays.sort(order, 0, n);
+			d.x = new int[n];
+			d.z = new int[n];
+			for (int i = 0; i < n; i++) {
+				int k = (int) (order[i] & 0xFFFFFFFFL);
+				d.x[i] = xs[k];
+				d.z[i] = zs[k];
+			}
+			d.n = n;
+		}
+		int limit = Math.max(1, cfg.blackHoleWaterPerTick);
+		int removed = 0;
+		int columns = 0;
+		int[] droplets = {0};
+		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+		while (d.cursor < d.n && removed < limit && columns < 600) {
+			int i = d.cursor++;
+			columns++;
+			int x = d.x[i];
+			int z = d.z[i];
+			double horizontal = (x + 0.5 - at.x) * (x + 0.5 - at.x) + (z + 0.5 - at.z) * (z + 0.5 - at.z);
+			double dy = Math.sqrt(Math.max(0.0, rw * rw - horizontal));
+			int top = Math.min(level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1, (int) Math.floor(at.y + dy));
+			int bottom = Math.max(level.getMinY(), (int) Math.floor(at.y - dy));
+			boolean seen = false;
+			int skipped = 0;
+			for (int y = top; y >= bottom; y--) {
+				pos.set(x, y, z);
+				net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+				if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) {
+					seen = true;
+					if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+						// a waterlogged block (a slab, stairs, a fence...) keeps its shape, only the water goes
+						level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false),
+								net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					} else {
+						level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
+								net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					}
+					removed++;
+					if (droplets[0] < 25 && level.getRandom().nextInt(50) == 0) {
+						droplets[0]++;
+						Vec3 to = at.subtract(x + 0.5, y + 0.5, z + 0.5);
+						double len = Math.max(0.5, to.length());
+						// count 0: the offset is the direction and the last number the speed (droplets streaming into the hole)
+						level.sendParticles(ParticleTypes.SPLASH, x + 0.5, y + 0.5, z + 0.5, 0, to.x / len, to.y / len, to.z / len, 0.9);
+					}
+				} else if (seen) {
+					break; // the floor under the water
+				} else if (!state.isAir() && ++skipped > 8) {
+					break; // nothing but solid blocks here
+				}
 			}
 		}
 	}
@@ -458,6 +564,52 @@ public final class OffenseAbilities {
 					burst((ServerLevel) p.level(), target.position(), ParticleTypes.SQUID_INK, 8, 0.3);
 				}
 			});
+		}
+	}
+
+	// ------------------------------------------------------------------ shadows that use powers
+
+	/**
+	 * A shadow minion uses one of its owner's Shadow powers (Gloom or Shadow Jab) on a target: a weaker copy of the power (damage x factor)
+	 * that starts at the shadow and costs the owner nothing extra (the shadows already cost energy every second). True when it was cast.
+	 */
+	public static boolean shadowCast(ServerPlayer owner, LivingEntity shadow, String skill, LivingEntity target, double factor) {
+		ServerLevel level = (ServerLevel) owner.level();
+		Vfx.skill = skill;
+		switch (skill) {
+			case "gloom" -> {
+				Vec3 from = shadow.getEyePosition();
+				Bolt b = bolt(owner, target.getEyePosition().subtract(from).normalize(), v(owner, skill, "RANGE"));
+				b.pos = from;
+				b.speed = 3.0;
+				b.homing = target;
+				b.particle = ParticleTypes.SQUID_INK;
+				b.onHit = (e, at) -> {
+					hit(owner, e, v(owner, skill, "DAMAGE") * factor, 0);
+					dot(owner, e, v(owner, skill, "DOT") * factor, 0, v(owner, skill, "DOT_DURATION"));
+					AbilityManager.status(e, null, MobEffects.DARKNESS, 60, 0);
+				};
+				sound(level, shadow.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.4F, 1.8F);
+				return true;
+			}
+			case "shadow_jab" -> {
+				int punches = 3;
+				for (int i = 0; i < punches; i++) {
+					later(1 + i * 3, () -> {
+						if (target.isAlive()) {
+							hit(owner, target, v(owner, skill, "DAMAGE") * factor / punches, 0);
+							burst(level, target.position(), ParticleTypes.SQUID_INK, 4, 0.3);
+						}
+					});
+				}
+				dot(owner, target, v(owner, skill, "DOT") * factor, 0, v(owner, skill, "DOT_DURATION"));
+				Fx.send(level, "jab_view", Fx.ZONE, target.getId(), owner.getId(), target.position(), null, target.getBbWidth(), 12);
+				sound(level, shadow.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.5F, 1.4F);
+				return true;
+			}
+			default -> {
+				return false;
+			}
 		}
 	}
 
