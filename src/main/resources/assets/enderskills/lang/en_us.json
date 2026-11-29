@@ -882,5 +882,15 @@
   "enderskills.config.flame_style": "Flame look",
   "enderskills.config.flame_style.desc": "Original: the flames of the Fire abilities use Minecraft's own animated fire, and the Black Flame abilities use the black version of it. Light: soft glowing sprites (easier on the game, the older look).",
   "enderskills.config.flame_style.original": "Original (Minecraft fire)",
-  "enderskills.config.flame_style.light": "Light (glow)"
+  "enderskills.config.flame_style.light": "Light (glow)",
+  "enderskills.config.shockwave_radius": "Shockwave: earthquake radius",
+  "enderskills.config.shockwave_radius.desc": "The earthquake spreads out to this many blocks (never more than the skill's own range, which grows with the level).",
+  "enderskills.config.shockwave_ring_ticks": "Shockwave: ticks per ring",
+  "enderskills.config.shockwave_ring_ticks.desc": "How long each ring of blocks stays up before the next ring rises (20 = one second).",
+  "enderskills.config.golem_count": "Stone Golem: golems at the top level",
+  "enderskills.config.golem_count.desc": "How many golems the Animated Stone Golem summons at its top level (below it: one).",
+  "enderskills.config.golem_speed": "Stone Golem: speed (x)",
+  "enderskills.config.golem_speed.desc": "Speed of the golems compared with a normal iron golem (1 = the same, 1.25 = a little faster).",
+  "enderskills.config.golem_passive": "Stone Golem: also attack passive mobs",
+  "enderskills.config.golem_passive.desc": "On: the golems also go after cows, sheep and other passive mobs. Off: hostile mobs (creepers included) and whatever hunts you."
 }

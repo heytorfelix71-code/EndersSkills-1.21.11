@@ -28,6 +28,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -331,29 +332,61 @@ public final class DefenseAbilities {
 				fx(level, pos, ParticleTypes.CRIT, 20, 0.5, SoundEvents.SWEET_BERRY_BUSH_PLACE, 0.8F);
 			}
 			case "shockwave" -> {
-				int stun = (int) v(p, skill, "STUN");
-				double force = v(p, skill, "FORCE");
-				for (LivingEntity e : around(p, pos, v(p, skill, "RANGE"), false)) {
-					push(e, pos, force);
-					AbilityManager.stun(e, stun);
-				}
-				fx(level, pos, ParticleTypes.EXPLOSION, 6, v(p, skill, "RANGE") / 2, SoundEvents.GENERIC_EXPLODE.value(), 1.2F);
+				// an earthquake: the blocks around you rise first and, when they come down, the ring around those rises, and so on out to the
+				// radius (10 blocks at most), like dominoes; the enemies are thrown and stunned as the quake reaches them
+				EsSettings cfgS = EsSettings.get();
+				Quake q = new Quake();
+				q.owner = p;
+				q.level = level;
+				q.center = pos;
+				q.radius = (int) Math.max(2, Math.floor(Math.min(Math.max(1.0, cfgS.shockwaveMaxRadius), v(p, skill, "RANGE"))));
+				q.step = Math.max(2, cfgS.shockwaveRingTicks);
+				q.next = now + 1;
+				q.force = v(p, skill, "FORCE");
+				q.stun = (int) v(p, skill, "STUN");
+				QUAKES.add(q);
+				fx(level, pos, ParticleTypes.EXPLOSION, 3, 1.0, SoundEvents.GENERIC_EXPLODE.value(), 0.8F);
 			}
 			case "animated_stone_golem" -> {
-				IronGolem golem = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.MOB_SUMMONED);
-				if (golem == null) {
+				// at the top level four golems (the set count), otherwise one; the earlier ones of this caster crumble, so never more than that
+				EsSettings cfgG = EsSettings.get();
+				int count = top(p, skill) ? Math.max(1, Math.min(8, cfgG.golemMaxCount)) : 1;
+				for (Iterator<Golem> it = GOLEMS.iterator(); it.hasNext();) {
+					Golem old = it.next();
+					if (old.owner() == p) {
+						if (old.golem().isAlive()) {
+							old.golem().discard();
+						}
+						it.remove();
+					}
+				}
+				double health = v(p, skill, "HEALTH") * power;
+				int made = 0;
+				for (int i = 0; i < count; i++) {
+					IronGolem golem = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.MOB_SUMMONED);
+					if (golem == null) {
+						continue;
+					}
+					double angle = Math.toRadians(p.getYRot()) + Math.PI * 2 * i / count;
+					Vec3 at = count == 1 ? pos.add(Aim.look(p).multiply(2, 0, 2)) : pos.add(-Math.sin(angle) * 2.6, 0, Math.cos(angle) * 2.6);
+					golem.snapTo(at.x, pos.y, at.z, p.getYRot(), 0);
+					if (!level.noCollision(golem, golem.getBoundingBox())) {
+						golem.snapTo(pos.x, pos.y, pos.z, p.getYRot(), 0); // no room there: next to you
+					}
+					golem.setPlayerCreated(true);
+					golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
+					golem.setHealth((float) health);
+					golem.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(v(p, skill, "DAMAGE") * power);
+					golem.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.25 * Math.max(0.5, cfgG.golemSpeedFactor)); // a little faster than a normal one
+					level.addFreshEntity(golem);
+					GOLEMS.add(new Golem(golem, p, now + (int) v(p, skill, "DURATION"), (int) v(p, skill, "STUN"), v(p, skill, "DAMAGE_MIRROR")));
+					fx(level, golem.position(), ParticleTypes.CLOUD, 20, 0.6, null, 1);
+					made++;
+				}
+				if (made == 0) {
 					return false;
 				}
-				Vec3 at = pos.add(Aim.look(p).multiply(2, 0, 2));
-				golem.snapTo(at.x, pos.y, at.z, p.getYRot(), 0);
-				golem.setPlayerCreated(true);
-				double health = v(p, skill, "HEALTH") * power;
-				golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(health);
-				golem.setHealth((float) health);
-				golem.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(v(p, skill, "DAMAGE") * power);
-				level.addFreshEntity(golem);
-				GOLEMS.add(new Golem(golem, p, now + (int) v(p, skill, "DURATION"), (int) v(p, skill, "STUN"), v(p, skill, "DAMAGE_MIRROR")));
-				fx(level, at, ParticleTypes.CLOUD, 20, 0.6, SoundEvents.IRON_GOLEM_REPAIR, 0.7F);
+				level.playSound(null, p.blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.9F, 0.7F);
 			}
 			// ---------------- Electric
 			case "electric_pulse" -> {
@@ -494,6 +527,132 @@ public final class DefenseAbilities {
 		}
 		if (now % 10 == 0) {
 			((ServerLevel) mob.level()).sendParticles(ParticleTypes.HEART, mob.getX(), mob.getY(1.0) + 0.3, mob.getZ(), 1, 0.2, 0.1, 0.2, 0);
+		}
+	}
+
+	/**
+	 * The golems fight for the caster before anything reaches them: every mob near that is hostile (or hunting the caster or their allies) is
+	 * a target, the closest first, those hunting the caster before the others and creepers before they can swell (an iron golem alone ignores
+	 * creepers). Next to a creeper the golem smashes it hard, so it dies before it explodes.
+	 */
+	private static void golemThink(Golem g) {
+		IronGolem golem = g.golem();
+		ServerPlayer owner = g.owner();
+		EsSettings cfg = EsSettings.get();
+		LivingEntity current = golem.getTarget();
+		if (current != null && (!current.isAlive() || isAlly(owner, current) || current.distanceToSqr(golem) > 28.0 * 28.0)) {
+			golem.setTarget(null);
+			current = null;
+		}
+		LivingEntity best = null;
+		double bestScore = Double.MAX_VALUE;
+		for (Mob m : golem.level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(20.0).minmax(golem.getBoundingBox().inflate(14.0)),
+				x -> x.isAlive() && x != golem && !isAlly(owner, x))) {
+			boolean hunting = m.getTarget() != null && (m.getTarget() == owner || isAlly(owner, m.getTarget()));
+			boolean hostile = m instanceof Enemy;
+			if (!hostile && !hunting && !cfg.golemAttackPassive) {
+				continue;
+			}
+			double score = m.distanceToSqr(golem);
+			if (hunting) {
+				score *= 0.25;
+			}
+			if (m instanceof net.minecraft.world.entity.monster.Creeper) {
+				score *= 0.4;
+			}
+			if (score < bestScore) {
+				bestScore = score;
+				best = m;
+			}
+		}
+		if (best != null && best != current) {
+			golem.setTarget(best);
+		}
+		LivingEntity target = golem.getTarget();
+		if (target instanceof net.minecraft.world.entity.monster.Creeper creeper && golem.distanceToSqr(creeper) <= 3.6 * 3.6 && now % 10 == 0) {
+			creeper.setSwellDir(-1);
+			golem.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+			AbilityManager.damage(owner, creeper, (float) (golem.getAttributeValue(Attributes.ATTACK_DAMAGE) * 3.0 + 6.0));
+		}
+	}
+
+	/** An earthquake of the Shockwave: a ring of blocks rises, comes down, and the next ring rises. */
+	private static final class Quake {
+		ServerPlayer owner;
+		ServerLevel level;
+		Vec3 center;
+		int radius;
+		int step;
+		int ring = 1;
+		int next;
+		double force;
+		int stun;
+		final java.util.Set<UUID> hit = new java.util.HashSet<>();
+	}
+
+	private static final List<Quake> QUAKES = new ArrayList<>();
+
+	/** The blocks of one ring (the ground there, a block high, for a moment) and the enemies it reaches. */
+	private static void quakeRing(Quake q) {
+		ServerLevel level = q.level;
+		int r = q.ring;
+		double lo = r - 0.5;
+		double hi = r + 0.5;
+		int cx = (int) Math.floor(q.center.x);
+		int cz = (int) Math.floor(q.center.z);
+		int baseY = (int) Math.floor(q.center.y);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int sounds = 0;
+		for (int dx = -r - 1; dx <= r + 1; dx++) {
+			for (int dz = -r - 1; dz <= r + 1; dz++) {
+				double d = Math.hypot(cx + dx + 0.5 - q.center.x, cz + dz + 0.5 - q.center.z);
+				if (d < lo || d >= hi || !level.hasChunk((cx + dx) >> 4, (cz + dz) >> 4)) {
+					continue;
+				}
+				int x = cx + dx;
+				int z = cz + dz;
+				int floor = Integer.MIN_VALUE;
+				for (int y = baseY + 3; y >= baseY - 4; y--) {
+					pos.set(x, y, z);
+					BlockState below = level.getBlockState(pos);
+					pos.set(x, y + 1, z);
+					BlockState above = level.getBlockState(pos);
+					if (!below.isAir() && below.getFluidState().isEmpty() && !below.getCollisionShape(level, pos.below()).isEmpty()
+							&& below.getBlock() != ModContent.EARTH && (above.isAir() || above.canBeReplaced()) && above.getFluidState().isEmpty()) {
+						floor = y;
+						break;
+					}
+				}
+				if (floor == Integer.MIN_VALUE) {
+					continue;
+				}
+				BlockPos up = new BlockPos(x, floor + 1, z);
+				BlockState ground = level.getBlockState(up.below());
+				boolean taken = false;
+				for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(up).inflate(0.1, 0.2, 0.1), x2 -> x2.isAlive() && !x2.isSpectator())) {
+					taken = true; // somebody stands there: no block (it would trap them); an enemy is thrown up instead
+					if (!isAlly(q.owner, e)) {
+						e.setDeltaMovement(e.getDeltaMovement().x, 0.6, e.getDeltaMovement().z);
+						e.hurtMarked = true;
+					}
+				}
+				if (!taken) {
+					level.setBlockAndUpdate(up, ModContent.EARTH.defaultBlockState());
+					level.scheduleTick(up, ModContent.EARTH, q.step + 1);
+				}
+				level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground), x + 0.5, floor + 1.1, z + 0.5, 6, 0.3, 0.1, 0.3, 0.08);
+				if (sounds < 2 && level.getRandom().nextInt(6) == 0) {
+					sounds++;
+					level.playSound(null, x + 0.5, floor + 1, z + 0.5, SoundEvents.DEEPSLATE_BREAK, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.9F, 0.6F);
+				}
+			}
+		}
+		// the enemies the quake reaches are thrown away and stunned (once each)
+		for (LivingEntity e : around(q.owner, q.center, hi + 0.5, false)) {
+			if (q.hit.add(e.getUUID())) {
+				push(e, q.center, q.force);
+				AbilityManager.stun(e, q.stun);
+			}
 		}
 	}
 
@@ -690,6 +849,22 @@ public final class DefenseAbilities {
 			}
 		}
 
+		// shockwave: one ring of the earthquake after the other
+		for (Iterator<Quake> it = QUAKES.iterator(); it.hasNext();) {
+			Quake q = it.next();
+			if (!q.owner.isAlive() || q.owner.level() != q.level) {
+				it.remove();
+			} else if (now >= q.next) {
+				Vfx.skill = "shockwave";
+				quakeRing(q);
+				q.ring++;
+				q.next = now + q.step;
+				if (q.ring > q.radius) {
+					it.remove();
+				}
+			}
+		}
+
 		// golems
 		for (Iterator<Golem> it = GOLEMS.iterator(); it.hasNext();) {
 			Golem g = it.next();
@@ -699,9 +874,9 @@ public final class DefenseAbilities {
 					g.golem().discard();
 				}
 				it.remove();
-			} else if (g.golem().getTarget() == null && now % 20 == 0 && g.owner().getLastHurtByMob() != null) {
-				g.golem().setTarget(g.owner().getLastHurtByMob());
-			}
+			} else if (now % 5 == 0) {
+					golemThink(g);
+				}
 		}
 
 		// home star: heat waves from the caster

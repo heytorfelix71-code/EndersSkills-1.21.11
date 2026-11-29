@@ -470,6 +470,15 @@ public final class EsConfigScreen {
 				g.option(num("fog_see_distance", def.fogSeeDistance, 0.5, 32, () -> c.fogSeeDistance, v -> c.fogSeeDistance = v));
 				g.option(num("fog_view_distance", def.fogViewDistance, 2, 64, () -> c.fogViewDistance, v -> c.fogViewDistance = v));
 			}
+			case "shockwave" -> {
+				g.option(num("shockwave_radius", def.shockwaveMaxRadius, 2, 40, () -> c.shockwaveMaxRadius, v -> c.shockwaveMaxRadius = v));
+				g.option(integer("shockwave_ring_ticks", def.shockwaveRingTicks, 2, 20, () -> c.shockwaveRingTicks, v -> c.shockwaveRingTicks = v));
+			}
+			case "animated_stone_golem" -> {
+				g.option(integer("golem_count", def.golemMaxCount, 1, 8, () -> c.golemMaxCount, v -> c.golemMaxCount = v));
+				g.option(num("golem_speed", def.golemSpeedFactor, 0.5, 3, () -> c.golemSpeedFactor, v -> c.golemSpeedFactor = v));
+				g.option(bool("golem_passive", def.golemAttackPassive, () -> c.golemAttackPassive, v -> c.golemAttackPassive = v));
+			}
 			case "final_flash" -> {
 				g.option(num("final_flash_size", def.finalFlashSize, 0.3, 5, () -> c.finalFlashSize, v -> c.finalFlashSize = v));
 				g.option(num("final_flash_power", def.finalFlashPower, 0.1, 20, () -> c.finalFlashPower, v -> c.finalFlashPower = v));

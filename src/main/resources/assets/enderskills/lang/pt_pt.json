@@ -882,5 +882,15 @@
   "enderskills.config.flame_style": "Aparência das chamas",
   "enderskills.config.flame_style.desc": "Original: as chamas das habilidades de Fogo usam o fogo animado do próprio Minecraft, e as de Chama Negra usam a versão preta dele. Leve: sprites suaves que brilham (mais leve para o jogo, o visual antigo).",
   "enderskills.config.flame_style.original": "Original (fogo do Minecraft)",
-  "enderskills.config.flame_style.light": "Leve (brilho)"
+  "enderskills.config.flame_style.light": "Leve (brilho)",
+  "enderskills.config.shockwave_radius": "Onda de Choque: raio do terremoto",
+  "enderskills.config.shockwave_radius.desc": "O terremoto se espalha até esta distância em blocos (nunca além do alcance da própria habilidade, que cresce com o nível).",
+  "enderskills.config.shockwave_ring_ticks": "Onda de Choque: ticks por anel",
+  "enderskills.config.shockwave_ring_ticks.desc": "Quanto tempo cada anel de blocos fica no alto antes de o próximo anel subir (20 = um segundo).",
+  "enderskills.config.golem_count": "Golem de Pedra: golems no nível máximo",
+  "enderskills.config.golem_count.desc": "Quantos golems o Golem de Pedra Animado invoca no nível máximo (abaixo dele: um).",
+  "enderskills.config.golem_speed": "Golem de Pedra: velocidade (x)",
+  "enderskills.config.golem_speed.desc": "Velocidade dos golems comparada à de um golem de ferro normal (1 = igual, 1,25 = um pouco mais rápido).",
+  "enderskills.config.golem_passive": "Golem de Pedra: também ataca mobs passivos",
+  "enderskills.config.golem_passive.desc": "Ligado: os golems também vão atrás de vacas, ovelhas e outros mobs passivos. Desligado: mobs hostis (creepers incluídos) e o que te caçar."
 }

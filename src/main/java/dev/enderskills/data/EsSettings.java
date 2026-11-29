@@ -263,6 +263,17 @@ public final class EsSettings {
 	public double hastenCooldownFactor = 0.8;
 	/** Hasten: from this level on, you walk through walls and, holding Shift, sink through blocks without damage (0 = never). */
 	public int hastenPhaseLevel = 40;
+	// ---- Earth: Animated Stone Golem and Shockwave
+	/** Golems summoned at the top level of the Animated Stone Golem (below the top level: one). */
+	public int golemMaxCount = 4;
+	/** Speed of the summoned golems compared with a normal iron golem (1 = the same). */
+	public double golemSpeedFactor = 1.25;
+	/** The golems also go after passive mobs (cows, sheep...); off = hostile mobs and whatever hunts you. */
+	public boolean golemAttackPassive = false;
+	/** Shockwave: the earthquake spreads out to this many blocks (never more than the skill's own range). */
+	public double shockwaveMaxRadius = 10.0;
+	/** Shockwave: ticks each ring of blocks stays up before the next ring rises (20 = one second). */
+	public int shockwaveRingTicks = 4;
 
 	/** Teleport only when you aim at a block (never into the sky). */
 	public boolean teleportNoSky = true;
