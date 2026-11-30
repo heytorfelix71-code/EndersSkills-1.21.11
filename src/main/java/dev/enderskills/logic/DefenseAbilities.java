@@ -412,7 +412,12 @@ public final class DefenseAbilities {
 				fx(level, pos, ParticleTypes.HEART, 8, 0.4, SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F);
 			}
 			case "nearby_invincibility" -> {
-				int until = now + (int) v(p, skill, "DURATION");
+				int duration = (int) v(p, skill, "DURATION");
+				int until = now + duration;
+				// the caster is always protected for as long as the ability is active (and it shows as active), then the allies around
+				INVINCIBLE.put(p, new Timed(p, until, 0));
+				AbilityManager.setActive(p, skill, duration);
+				fx(level, p.position(), ParticleTypes.TOTEM_OF_UNDYING, 30, 0.5, null, 1);
 				for (LivingEntity e : around(p, pos, v(p, skill, "RANGE"), true)) {
 					INVINCIBLE.put(e, new Timed(p, until, 0));
 					fx(level, e.position(), ParticleTypes.TOTEM_OF_UNDYING, 20, 0.4, null, 1);
@@ -981,6 +986,14 @@ public final class DefenseAbilities {
 				mob.setDeltaMovement(mob.getDeltaMovement().add(n.x, 0.0, n.z));
 			}
 		});
+		if (now % 10 == 0) { // a faint shimmer on whoever is invulnerable
+			for (Map.Entry<LivingEntity, Timed> inv : INVINCIBLE.entrySet()) {
+				LivingEntity who = inv.getKey();
+				if (inv.getValue().until() > now && who.isAlive() && who.level() instanceof ServerLevel lv) {
+					lv.sendParticles(ParticleTypes.END_ROD, who.getX(), who.getY(1.0), who.getZ(), 2, 0.4, 0.7, 0.4, 0.01);
+				}
+			}
+		}
 		INVINCIBLE.entrySet().removeIf(e -> e.getValue().until() <= now);
 		FIRE_IMMUNE.entrySet().removeIf(e -> e.getValue().until() <= now);
 		BOOSTED.entrySet().removeIf(e -> e.getValue().until() <= now);
