@@ -1816,7 +1816,7 @@ public final class OriginalFx {
 			}
 		}
 		// little white sparks orbiting the portal, each with a short tail (like particles running around it)
-		int sparks = 10;
+		int sparks = (int) Math.round(10 * Math.max(0.0, Math.min(1.0, dev.enderskills.data.EsSettings.get().portalParticleDensity)));
 		for (int k = 0; k < sparks; k++) {
 			double way = k % 2 == 0 ? 1.0 : -0.8;
 			double head = time * 0.06 * way + k * (Math.PI * 2 / sparks);

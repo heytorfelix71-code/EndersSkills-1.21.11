@@ -955,6 +955,8 @@
   "enderskills.config.black_hole_collapse.desc": "Segundos em que a cratera continua desmoronando depois que o buraco fecha: o que ele não teve tempo de levar cai no mesmo ritmo leve (10 por padrão, 0 = para junto com o buraco).",
   "enderskills.config.live_portals": "Portais ao vivo (experimental)",
   "enderskills.config.live_portals.desc": "Os portais mostram o outro lado ao vivo, como uma janela de verdade: profundidade, mobs se mexendo, e você mesmo de costas quando as duas pontas ficam uma de frente para a outra (um espelho). Ao atravessar, você sai virado para fora do outro portal. Pesado: o mundo é desenhado mais uma vez por quadro para cada portal ao vivo. Só na mesma dimensão; desliga sozinho com shader ligado e depois de qualquer erro (aí usa a imagem da opção acima).",
+  "enderskills.config.portal_particles": "Partículas dos portais",
+  "enderskills.config.portal_particles.desc": "Quantidade de partículas em volta dos portais (o redemoinho e as faíscas brancas que giram). 1 = tudo, 0,5 = menos (padrão, mais leve para o jogo), 0 = nenhuma.",
   "enderskills.config.seamless_dimensions": "Sem tela de carregamento entre dimensões",
   "enderskills.config.seamless_dimensions.desc": "Ao atravessar um portal para outra dimensão não aparece a tela de carregamento: você vê o novo lugar surgir à sua volta enquanto carrega (o outro lado fica carregado enquanto alguém está perto do portal, então é rápido).",
   "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",

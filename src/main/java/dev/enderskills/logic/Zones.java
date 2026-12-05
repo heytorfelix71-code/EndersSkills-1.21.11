@@ -284,14 +284,18 @@ public final class Zones {
 					sendLink(z, r);
 				}
 			}
-			if (z.exit() != null && now % 100 == 0 && z.radius() > 0
-					&& z.level().getNearestPlayer(c.x, c.y, c.z, 24.0, false) != null) {
-				// the far end is loaded (one chunk) while someone is near, so arriving never waits and never drops you in the void
+			if (z.exit() != null && now % 60 == 0 && z.radius() > 0
+					&& z.level().getNearestPlayer(c.x, c.y, c.z, 32.0, false) != null) {
+				// the far end is loaded while someone is near, so arriving never waits and never drops you in the void: the exit's chunk at
+				// once, and the ones around it (the landing search looks up to 8 blocks away) without stopping the game
 				ServerLevel far = z.exitLevel() != null ? z.exitLevel() : z.level();
-				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL,
-						new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit())), 1);
+				net.minecraft.world.level.ChunkPos exitChunk = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit()));
+				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 1);
+				far.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 3);
 			}
-			if (now % 4 == 0) { // few particles: they cost frames
+			double portalDensity = Math.max(0.0, Math.min(1.0, es.portalParticleDensity));
+			int particleEvery = portalDensity <= 0.0 ? 0 : (int) Math.round(4.0 / portalDensity);
+			if (particleEvery > 0 && now % particleEvery == 0) { // few particles: they cost frames
 				z.level().sendParticles(z.exit() == null && z.radius() > 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.PORTAL,
 						c.x, c.y + cy, c.z, Vfx.n(2), (flat ? flatR : rx) / 2, flat ? 0.1 : 0.7, (flat ? flatR : rx) / 2, 0.2);
 				// the white sparks orbiting the oval are drawn by the clients (OriginalFx.portalSolid), so they really turn around it
@@ -442,7 +446,12 @@ public final class Zones {
 	 */
 	static Vec3 safeArrival(ServerLevel level, LivingEntity e, Vec3 at) {
 		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
-			return at;
+			// not loaded yet (a portal far from anyone, or a fast trip): load it now, so the landing is looked for on real blocks
+			// and you never drop into unloaded air
+			level.getChunk(net.minecraft.core.BlockPos.containing(at));
+			if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
+				return at;
+			}
 		}
 		AABB base = e.getBoundingBox().move(at.subtract(e.position()));
 		double y = at.y;
