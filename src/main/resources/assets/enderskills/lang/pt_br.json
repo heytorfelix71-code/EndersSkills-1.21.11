@@ -952,5 +952,9 @@
   "enderskills.config.fireball_style.ball": "Bola de fogo 3D (redonda, com rastro de fogo)",
   "enderskills.config.fireball_style.cube": "Bola de fogo 3D (cúbica, com rastro de fogo)",
   "enderskills.config.black_hole_collapse": "Buraco Negro: desmoronamento da cratera (s)",
-  "enderskills.config.black_hole_collapse.desc": "Segundos em que a cratera continua desmoronando depois que o buraco fecha: o que ele não teve tempo de levar cai no mesmo ritmo leve (10 por padrão, 0 = para junto com o buraco)."
+  "enderskills.config.black_hole_collapse.desc": "Segundos em que a cratera continua desmoronando depois que o buraco fecha: o que ele não teve tempo de levar cai no mesmo ritmo leve (10 por padrão, 0 = para junto com o buraco).",
+  "enderskills.config.live_portals": "Portais ao vivo (experimental)",
+  "enderskills.config.live_portals.desc": "Os portais mostram o outro lado ao vivo, como uma janela de verdade: profundidade, mobs se mexendo, e você mesmo de costas quando as duas pontas ficam uma de frente para a outra (um espelho). Ao atravessar, você sai virado para fora do outro portal. Pesado: o mundo é desenhado mais uma vez por quadro para cada portal ao vivo. Só na mesma dimensão; desliga sozinho com shader ligado e depois de qualquer erro (aí usa a imagem da opção acima).",
+  "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",
+  "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por quadro."
 }

@@ -190,10 +190,53 @@ public final class Zones {
 
 	/** Moves a player, to another dimension when needed. */
 	static void sendPlayer(ServerPlayer p, ServerLevel level, Vec3 at) {
-		if (p.level() == level) {
+		sendPlayer(p, level, at, p.getYRot());
+	}
+
+	/** Moves a player and turns them to this yaw (coming out of a portal facing out of it). */
+	static void sendPlayer(ServerPlayer p, ServerLevel level, Vec3 at, float yaw) {
+		if (p.level() == level && yaw == p.getYRot()) {
 			p.teleportTo(at.x, at.y, at.z);
 		} else {
-			p.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			p.teleportTo(level, at.x, at.y, at.z, java.util.Set.of(), yaw, p.getXRot(), true);
+		}
+	}
+
+	/** Turns a vector around the vertical by an angle in degrees, the way a yaw turns. */
+	static Vec3 turn(Vec3 v, double degrees) {
+		double r = Math.toRadians(degrees);
+		double c = Math.cos(r);
+		double s = Math.sin(r);
+		return new Vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
+	}
+
+	/**
+	 * How much going through two standing portals turns you: walking into one you come out of the other facing out of it (the same turn
+	 * the live view of the portal shows). Two portals facing each other do not turn you at all.
+	 */
+	static float turnThrough(Zone a, Zone b, LivingEntity e) {
+		Vec3 na = a.normal();
+		Vec3 c = a.center();
+		double side = a.orient() == Zone.MOUNT ? 1.0 : ((e.getX() - c.x) * na.x + (e.getZ() - c.z) * na.z >= 0 ? 1.0 : -1.0);
+		double out = b.orient() == Zone.MOUNT ? 1.0 : side;
+		double k = -side * out;
+		return net.minecraft.util.Mth.wrapDegrees((float) (b.yaw() + (k < 0 ? 180.0 : 0.0) - a.yaw()));
+	}
+
+	/** Tells the players around where this portal leads, so their game can show the other side live. */
+	private static void sendLink(Zone z, double size) {
+		ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
+		Zone other = at(target, z.exit());
+		Vec3 c = z.center();
+		Vec3 b = other != null ? other.center() : z.exit();
+		int flags = (target == z.level() ? 1 : 0) | (z.orient() == Zone.MOUNT ? 2 : 0) | (z.horizontal() ? 4 : 0)
+				| (other != null && other.orient() == Zone.MOUNT ? 8 : 0) | (other != null && other.horizontal() ? 16 : 0) | (other != null ? 32 : 0);
+		dev.enderskills.network.EsNetwork.PortalLink link = new dev.enderskills.network.EsNetwork.PortalLink(System.identityHashCode(z), flags,
+				java.util.List.of(c.x, c.y, c.z, (double) z.yaw(), b.x, b.y, b.z, other != null ? (double) other.yaw() : 0.0, size));
+		for (ServerPlayer p : z.level().players()) {
+			if (p.distanceToSqr(c) < 160 * 160 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, dev.enderskills.network.EsNetwork.PortalLink.TYPE)) {
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, link);
+			}
 		}
 	}
 
@@ -237,6 +280,9 @@ public final class Zones {
 			if (now % 10 == 0 && z.radius() > 0) {
 				// the client draws a solid oval at this spot, facing this way: the "to" carries the facing (center + normal)
 				Fx.send(z.level(), z.exit() != null ? "portal_view" : "unstable_view", Fx.ZONE, System.identityHashCode(z), -1, c, c.add(n), r, 22);
+				if (z.exit() != null) {
+					sendLink(z, r);
+				}
 			}
 			if (z.exit() != null && now % 100 == 0 && z.radius() > 0
 					&& z.level().getNearestPlayer(c.x, c.y, c.z, 24.0, false) != null) {
@@ -311,9 +357,20 @@ public final class Zones {
 					continue; // only players cross dimensions
 				}
 				Vec3 to;
+				float turned = 0F;
 				if (z.exit() != null) {
 					Zone other = at(target, z.exit());
-					to = safeArrival(target, e, exitSpot(z, other, e, cfg));
+					Vec3 spot = exitSpot(z, other, e, cfg);
+					if (other != null && !z.horizontal() && !other.horizontal()) {
+						// two standing portals: you come out facing out of the far one, as far to the side as you went in (like a window)
+						turned = turnThrough(z, other, e);
+						Vec3 nb = other.normal();
+						Vec3 off = turn(e.position().subtract(c), turned);
+						double lateral = off.x * -nb.z + off.z * nb.x;
+						lateral = Math.max(-ovalRx(r) * 0.8, Math.min(ovalRx(r) * 0.8, lateral));
+						spot = spot.add(-nb.z * lateral, 0, nb.x * lateral);
+					}
+					to = safeArrival(target, e, spot);
 				} else {
 					to = randomSpot(z, e);
 					if (to == null) {
@@ -322,9 +379,9 @@ public final class Zones {
 					to = safeArrival(target, e, to);
 				}
 				RECENT.put(id, now + 6);
-				Vec3 motion = e.getDeltaMovement();
+				Vec3 motion = turned != 0F ? turn(e.getDeltaMovement(), turned) : e.getDeltaMovement();
 				if (e instanceof ServerPlayer traveller) {
-					sendPlayer(traveller, target, to);
+					sendPlayer(traveller, target, to, turned != 0F ? traveller.getYRot() + turned : traveller.getYRot());
 				} else {
 					e.teleportTo(to.x, to.y, to.z);
 				}

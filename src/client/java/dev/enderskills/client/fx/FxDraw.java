@@ -69,6 +69,17 @@ public final class FxDraw {
 	private static final RenderPipeline ADD = spritePipeline("fx_additive", BlendFunction.ADDITIVE);
 	private static final RenderPipeline ALPHA = spritePipeline("fx_alpha", BlendFunction.TRANSLUCENT);
 
+	/** The live portal face: shows the picture drawn for the portal at the same pixel of the screen, opaque. */
+	private static final RenderPipeline LIVE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_PROJECTION_SNIPPET,
+			RenderPipelines.GLOBALS_SNIPPET)
+			.withLocation(EnderSkills.id("pipeline/portal_live"))
+			.withVertexShader(EnderSkills.id("core/portal_live"))
+			.withFragmentShader(EnderSkills.id("core/portal_live"))
+			.withSampler("Sampler0")
+			.withCull(false)
+			.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS)
+			.build());
+
 	private static final Map<String, RenderType> TYPES = new HashMap<>();
 
 	private static RenderType type(String key, RenderPipeline pipeline, Identifier texture) {
@@ -140,6 +151,11 @@ public final class FxDraw {
 	/** Any texture (the portal windows), with transparency; a plain entity type with shader packs. */
 	public static RenderType alphaTex(Identifier texture) {
 		return compat() ? RenderTypes.entityTranslucentEmissive(texture) : type("alphaid/" + texture, ALPHA, texture);
+	}
+
+	/** A live portal picture (see LivePortals). */
+	public static RenderType live(Identifier texture) {
+		return type("live/" + texture, LIVE, texture);
 	}
 
 	/** Textured quads with transparency. */

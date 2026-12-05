@@ -190,6 +190,14 @@ public final class EsSettings {
 	public boolean unstablePreload = false;
 	/** Portals show what is on the other side (a small picture traced by the server from the exit, only while someone looks). */
 	public boolean portalWindows = true;
+	/**
+	 * Portals show the other side live, drawn by your own game like a real window (depth, mobs moving, yourself from behind when the two
+	 * ends face each other). Experimental and heavy: the world is drawn once more per frame for each one. Same dimension only; it turns
+	 * itself off with a shader pack and after any error (then the picture above is used).
+	 */
+	public boolean livePortals = true;
+	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
+	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */
 	public boolean dashDoubleTap = true;
 	/** Dash (left Alt) and Warp (right Alt) fire after this many quick presses of their key: 1 to 3. */

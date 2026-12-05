@@ -10,7 +10,11 @@
     "ParticleAccessor",
     "ParticleEngineMixin",
     "KeyMappingMixin",
-    "FogRendererMixin"
+    "FogRendererMixin",
+    "CameraAccessor",
+    "GameRendererAccessor",
+    "GameRendererLiveMixin",
+    "MinecraftLiveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

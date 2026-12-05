@@ -1203,13 +1203,20 @@ public final class OriginalFx {
 					double dir = face.y > 0 ? 1.0 : -1.0;
 					double rd = Math.max(rx, ry);
 					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-							rd, rd, 0.2, null, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+							rd, rd, 0.2, null, false, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
 				} else {
-					net.minecraft.resources.Identifier view = normal ? PortalWindowClient.texture(e.id) : null;
+					if (normal && LivePortals.hidden(e.pos)) {
+						return; // the far portal, in its own live view: the camera stands right behind it
+					}
+					if (normal) {
+						LivePortals.mark(e.id);
+					}
+					net.minecraft.resources.Identifier live = normal ? LivePortals.texture(e.id) : null;
+					net.minecraft.resources.Identifier view = live != null ? live : normal ? PortalWindowClient.texture(e.id) : null;
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
-							rx, ry, 0.2, view, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+							rx, ry, 0.2, view, live != null, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
 				}
 			}
 			case "black_raging_flame_ball" -> {
@@ -1626,17 +1633,22 @@ public final class OriginalFx {
 	 * a glowing band closing the edge, and a soft halo. center is camera-relative.
 	 */
 	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, Vec3 t, Vec3 up, double rx, double ry, double depth,
-			net.minecraft.resources.Identifier view, float fade, double time, int rim) {
+			net.minecraft.resources.Identifier view, boolean live, float fade, double time, int rim) {
 		if (fade <= 0.01F) {
 			return;
 		}
 		int seg = 36;
 		double half = depth * 0.5;
 		boolean window = view != null;
-		VertexConsumer faces = buffers.getBuffer(window ? FxDraw.alphaTex(view) : FxDraw.alpha("galaxy"));
+		VertexConsumer faces = buffers.getBuffer(live ? FxDraw.live(view) : window ? FxDraw.alphaTex(view) : FxDraw.alpha("galaxy"));
 		int col = FxDraw.argb(0xFFFFFF, 0.97F * fade);
+		// live: one face, right on the portal's plane (where the far view was cut), on the side you are on
+		int front = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0 ? 0 : 1;
 		for (int side = 0; side < 2; side++) {
-			double off = side == 0 ? half : -half;
+			if (live && side != front) {
+				continue;
+			}
+			double off = live ? 0.0 : side == 0 ? half : -half;
 			double mir = side == 0 ? 1.0 : -1.0;
 			for (int i = 0; i < seg; i++) {
 				double a0 = Math.PI * 2 * i / seg;
@@ -1652,7 +1664,9 @@ public final class OriginalFx {
 							u = 0.5F + (u - 0.5F) * 0.84F + (float) (0.05 * Math.sin(time * 0.03));
 							v = 0.5F + (v - 0.5F) * 0.84F;
 						}
-						faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(col);
+						// live: the picture fully in the middle, the portal's color creeping in toward the rim
+						int c = live ? FxDraw.argb(rim, (q[0] == 0 && q[1] == 0 ? 1F : 0.72F) * fade) : col;
+						faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(c);
 					}
 				}
 			}
@@ -1680,19 +1694,44 @@ public final class OriginalFx {
 					glow.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(edge);
 				}
 			}
-			// a halo on each face, fading outwards
+			// a swirling glow on each face: bright streaks turning around the middle (three layers, the middle one the other way), so the
+			// portal looks alive; only the edge turns, the inside stays still
 			for (int side = 0; side < 2; side++) {
 				double off = side == 0 ? half : -half;
-				Vec3 i0 = center.add(t.scale(c0 * rx)).add(up.scale(s0 * ry)).add(n.scale(off));
-				Vec3 i1 = center.add(t.scale(c1 * rx)).add(up.scale(s1 * ry)).add(n.scale(off));
-				Vec3 o0 = center.add(t.scale(c0 * rx * 1.16)).add(up.scale(s0 * ry * 1.16)).add(n.scale(off));
-				Vec3 o1 = center.add(t.scale(c1 * rx * 1.16)).add(up.scale(s1 * ry * 1.16)).add(n.scale(off));
-				glow.addVertex(m, (float) i0.x, (float) i0.y, (float) i0.z).setColor(in);
-				glow.addVertex(m, (float) i1.x, (float) i1.y, (float) i1.z).setColor(in);
-				glow.addVertex(m, (float) o1.x, (float) o1.y, (float) o1.z).setColor(out);
-				glow.addVertex(m, (float) o0.x, (float) o0.y, (float) o0.z).setColor(out);
+				for (int layer = 0; layer < 3; layer++) {
+					int arms = 3 + layer;
+					double spin = time * (layer == 1 ? -0.11 : 0.15) + layer * 1.7;
+					double r0 = 0.98 + layer * 0.03;
+					double r1 = 1.14 + layer * 0.1;
+					float w0 = swirl(a0, arms, spin);
+					float w1 = swirl(a1, arms, spin);
+					float strength = pulse * fade * (1F - layer * 0.22F);
+					Vec3 i0 = center.add(t.scale(c0 * rx * r0)).add(up.scale(s0 * ry * r0)).add(n.scale(off));
+					Vec3 i1 = center.add(t.scale(c1 * rx * r0)).add(up.scale(s1 * ry * r0)).add(n.scale(off));
+					Vec3 o0 = center.add(t.scale(c0 * rx * r1)).add(up.scale(s0 * ry * r1)).add(n.scale(off));
+					Vec3 o1 = center.add(t.scale(c1 * rx * r1)).add(up.scale(s1 * ry * r1)).add(n.scale(off));
+					glow.addVertex(m, (float) i0.x, (float) i0.y, (float) i0.z).setColor(FxDraw.argb(whiter(rim, w0), (0.3F + 0.7F * w0) * strength));
+					glow.addVertex(m, (float) i1.x, (float) i1.y, (float) i1.z).setColor(FxDraw.argb(whiter(rim, w1), (0.3F + 0.7F * w1) * strength));
+					glow.addVertex(m, (float) o1.x, (float) o1.y, (float) o1.z).setColor(out);
+					glow.addVertex(m, (float) o0.x, (float) o0.y, (float) o0.z).setColor(out);
+				}
 			}
 		}
+	}
+
+	/** How bright the swirl is at this angle: a few soft streaks that move around as spin grows. */
+	private static float swirl(double angle, int arms, double spin) {
+		double s = 0.5 + 0.5 * Math.sin(angle * arms - spin);
+		return (float) (s * s * s);
+	}
+
+	/** The rim color, whiter where the swirl is brightest. */
+	private static int whiter(int rgb, float w) {
+		float k = w * 0.55F;
+		int r = (int) ((rgb >> 16 & 0xFF) + (255 - (rgb >> 16 & 0xFF)) * k);
+		int g = (int) ((rgb >> 8 & 0xFF) + (255 - (rgb >> 8 & 0xFF)) * k);
+		int b = (int) ((rgb & 0xFF) + (255 - (rgb & 0xFF)) * k);
+		return r << 16 | g << 8 | b;
 	}
 
 	/** The view of the other side on a smooth oval facing you, with a soft glowing rim that breathes. */

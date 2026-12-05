@@ -269,6 +269,19 @@ public final class EsNetwork {
 	 * Blocks a Black Hole tears out, for the clients to show flying into it (only a picture: the block is already gone on the server).
 	 * data = x, y, z, block state id, for each block.
 	 */
+	/** Server -> client: where a portal leads (for the live view). data: own x, y, z, yaw, far x, y, z, yaw, size. */
+	public record PortalLink(int view, int flags, java.util.List<Double> data) implements CustomPacketPayload {
+		public static final Type<PortalLink> TYPE = new Type<>(dev.enderskills.EnderSkills.id("portal_link"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, PortalLink> CODEC = StreamCodec.composite(
+				ByteBufCodecs.INT, PortalLink::view, ByteBufCodecs.VAR_INT, PortalLink::flags,
+				ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list(16)), PortalLink::data, PortalLink::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	public record HoleBlocks(double x, double y, double z, float speed, java.util.List<Integer> data) implements CustomPacketPayload {
 		public static final Type<HoleBlocks> TYPE = new Type<>(dev.enderskills.EnderSkills.id("hole_blocks"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, HoleBlocks> CODEC = StreamCodec.composite(
@@ -287,6 +300,7 @@ public final class EsNetwork {
 		PayloadTypeRegistry.playS2C().register(VfxShape.TYPE, VfxShape.CODEC);
 		PayloadTypeRegistry.playS2C().register(SkillFx.TYPE, SkillFx.CODEC);
 		PayloadTypeRegistry.playS2C().register(HoleBlocks.TYPE, HoleBlocks.CODEC);
+		PayloadTypeRegistry.playS2C().register(PortalLink.TYPE, PortalLink.CODEC);
 		PayloadTypeRegistry.playC2S().register(AltarAction.TYPE, AltarAction.CODEC);
 		PayloadTypeRegistry.playC2S().register(UseAbility.TYPE, UseAbility.CODEC);
 		PayloadTypeRegistry.playC2S().register(UseAbilityAt.TYPE, UseAbilityAt.CODEC);
