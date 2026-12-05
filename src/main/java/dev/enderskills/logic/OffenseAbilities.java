@@ -806,13 +806,21 @@ public final class OffenseAbilities {
 				int life = (int) (v(p, skill, "DURATION") * Math.max(0.1, cfgB.blackHoleDuration));
 				int total = (int) Math.max(1, life * Math.max(0.1, cfgB.areaDurationMultiplier));
 				lastHoleTicks = total;
-				Shapes.send(level, Shapes.BLACK_HOLE, at, Math.max(0.8, r * 0.3), r, null, Shapes.color(skill, 0x8A3CFF), total, -1);
+				// at the last level the hole is black and white; below it, purple with a galaxy (dir.x / the effect id say which)
+				int capB = Math.max(1, Math.min(50, dev.enderskills.dsl.SkillConfigs.maxLevel(skill)));
+				boolean top = Progression.data(p).level(skill) >= capB;
+				Shapes.send(level, Shapes.BLACK_HOLE, at, Math.max(0.8, r * 0.3), r, new Vec3(top ? 1 : 0, 0, 0), Shapes.color(skill, 0x8A3CFF), total, -1);
 				for (LivingEntity e : enemies(p, at, reach)) {
 					hit(p, e, v(p, skill, "DAMAGE"), 0);
 					dot(p, e, v(p, skill, "DOT"), 0, v(p, skill, "DOT_DURATION"));
 				}
-				zone(p, at, r, life, 20, ParticleTypes.REVERSE_PORTAL, e -> {
-				});
+				Fx.zoneId = top ? 1 : 0;
+				try {
+					zone(p, at, r, life, 20, ParticleTypes.REVERSE_PORTAL, e -> {
+					});
+				} finally {
+					Fx.zoneId = 0;
+				}
 				// every tick: pulls everything around (mobs, items, xp, arrows) and, with "destroy the environment", rips blocks out of the ground
 				double damage = v(p, skill, "DAMAGE");
 				int[] age = {0, total};

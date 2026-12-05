@@ -82,9 +82,12 @@ public final class Fx {
 		zone(p, center, radius, ticks, null);
 	}
 
+	/** A number the next zone carries to the clients (the Black Hole: 1 at the last level). Set around one zone() call only. */
+	public static int zoneId;
+
 	/** to: the top of a tall area (Flaming Rain), or null. */
 	public static void zone(ServerPlayer p, Vec3 center, double radius, int ticks, Vec3 to) {
-		send((ServerLevel) p.level(), Vfx.skill, ZONE, 0, p.getId(), center, to, radius, ticks);
+		send((ServerLevel) p.level(), Vfx.skill, ZONE, zoneId, p.getId(), center, to, radius, ticks);
 	}
 
 	public static void bolt(ServerLevel level, String skill, Object bolt, Vec3 pos, Vec3 dir, double radius) {

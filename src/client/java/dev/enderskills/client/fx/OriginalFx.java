@@ -115,6 +115,14 @@ public final class OriginalFx {
 	private static final RandomSource R = RandomSource.create();
 	private static int clock;
 
+	/** When the local player last stood at a linked portal (milliseconds). */
+	private static long nearPortalAt;
+
+	/** The local player stood at a linked portal a moment ago, so a dimension change now is a walk through it. */
+	public static boolean justAtPortal() {
+		return net.minecraft.util.Util.getMillis() - nearPortalAt < 2000L;
+	}
+
 	private OriginalFx() {
 	}
 
@@ -607,6 +615,16 @@ public final class OriginalFx {
 			return;
 		}
 		clock++;
+		if (mc.player != null) {
+			// standing at a linked portal: a dimension change in the next moments comes from it (see ClientPacketListenerSeamlessMixin)
+			for (Fx e : EFFECTS) {
+				double reach = e.radius + 3.0;
+				if (e.skill.equals("portal_view") && e.pos.distanceToSqr(mc.player.position()) < reach * reach) {
+					nearPortalAt = net.minecraft.util.Util.getMillis();
+					break;
+				}
+			}
+		}
 		if (clock % 2 == 0) {
 			for (Entity burning : level.entitiesForRendering()) { // creatures burning with black fire: black flames with white details all over them
 				if (burning instanceof net.minecraft.world.entity.LivingEntity living && living.isAlive() && living.distanceToSqr(mc.gameRenderer.getMainCamera().position()) < 48.0 * 48.0
@@ -1160,8 +1178,9 @@ public final class OriginalFx {
 					return; // only where it lands (the cast event sits on the caster)
 				}
 				Vec3 c = e.pos.add(0, 1, 0).subtract(cam);
-				BlackHoleFx.draw(buffers.getBuffer(RenderTypes.lightning()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()), m, c.x, c.y, c.z,
-						r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
+				// id 1: cast at the last level (black and white); below it the hole is purple
+				BlackHoleFx.draw(buffers.getBuffer(RenderTypes.lightning()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
+						buffers.getBuffer(FxDraw.galaxy()), e.id == 1, m, c.x, c.y, c.z, r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
 			}
 			case "gas_cloud" -> {
 				if (e.phase == CAST) {
@@ -1561,7 +1580,7 @@ public final class OriginalFx {
 			px[i] = Math.cos(a) * k;
 			py[i] = Math.sin(a) * k;
 		}
-		VertexConsumer vc = buffers.getBuffer(FxDraw.alpha("galaxy"));
+		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxy());
 		int base = FxDraw.argb(tint, 0.95F * fade);
 		for (int i = 0; i < points; i++) {
 			int j = (i + 1) % points;
@@ -1599,7 +1618,7 @@ public final class OriginalFx {
 			return;
 		}
 		int seg = 32;
-		VertexConsumer vc = buffers.getBuffer(FxDraw.alpha("galaxy"));
+		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxy());
 		int col = FxDraw.argb(0xFFFFFF, 0.92F * fade);
 		double spin = time * 0.01;
 		for (int i = 0; i < seg; i++) {
@@ -1640,7 +1659,7 @@ public final class OriginalFx {
 		int seg = 36;
 		double half = depth * 0.5;
 		boolean window = view != null;
-		VertexConsumer faces = buffers.getBuffer(live ? FxDraw.live(view) : window ? FxDraw.alphaTex(view) : FxDraw.alpha("galaxy"));
+		VertexConsumer faces = buffers.getBuffer(live ? FxDraw.live(view) : window ? FxDraw.portalFace(view) : FxDraw.galaxy());
 		int col = FxDraw.argb(0xFFFFFF, 0.97F * fade);
 		// live: one face, right on the portal's plane (where the far view was cut), on the side you are on
 		int front = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0 ? 0 : 1;
@@ -1694,26 +1713,65 @@ public final class OriginalFx {
 					glow.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(edge);
 				}
 			}
-			// a swirling glow on each face: bright streaks turning around the middle (three layers, the middle one the other way), so the
-			// portal looks alive; only the edge turns, the inside stays still
-			for (int side = 0; side < 2; side++) {
-				double off = side == 0 ? half : -half;
-				for (int layer = 0; layer < 3; layer++) {
-					int arms = 3 + layer;
-					double spin = time * (layer == 1 ? -0.11 : 0.15) + layer * 1.7;
-					double r0 = 0.98 + layer * 0.03;
-					double r1 = 1.14 + layer * 0.1;
+		}
+		// swirling streaks around the edge (three layers, the middle one the other way): only the bright parts are drawn, so the SHAPE
+		// itself turns around the middle; that shows even with shader packs that draw every glow plain white. The inside stays still.
+		int fine = 120;
+		for (int side = 0; side < 2; side++) {
+			double off = side == 0 ? half : -half;
+			for (int layer = 0; layer < 3; layer++) {
+				int arms = 3 + layer;
+				double spin = time * (layer == 1 ? -0.11 : 0.15) + layer * 1.7;
+				double r0 = 1.0 + layer * 0.03;
+				double r1 = 1.12 + layer * 0.08;
+				float strength = pulse * fade * (1F - layer * 0.2F);
+				for (int j = 0; j < fine; j++) {
+					double a0 = Math.PI * 2 * j / fine;
+					double a1 = Math.PI * 2 * (j + 1) / fine;
 					float w0 = swirl(a0, arms, spin);
 					float w1 = swirl(a1, arms, spin);
-					float strength = pulse * fade * (1F - layer * 0.22F);
-					Vec3 i0 = center.add(t.scale(c0 * rx * r0)).add(up.scale(s0 * ry * r0)).add(n.scale(off));
-					Vec3 i1 = center.add(t.scale(c1 * rx * r0)).add(up.scale(s1 * ry * r0)).add(n.scale(off));
-					Vec3 o0 = center.add(t.scale(c0 * rx * r1)).add(up.scale(s0 * ry * r1)).add(n.scale(off));
-					Vec3 o1 = center.add(t.scale(c1 * rx * r1)).add(up.scale(s1 * ry * r1)).add(n.scale(off));
-					glow.addVertex(m, (float) i0.x, (float) i0.y, (float) i0.z).setColor(FxDraw.argb(whiter(rim, w0), (0.3F + 0.7F * w0) * strength));
-					glow.addVertex(m, (float) i1.x, (float) i1.y, (float) i1.z).setColor(FxDraw.argb(whiter(rim, w1), (0.3F + 0.7F * w1) * strength));
-					glow.addVertex(m, (float) o1.x, (float) o1.y, (float) o1.z).setColor(out);
-					glow.addVertex(m, (float) o0.x, (float) o0.y, (float) o0.z).setColor(out);
+					if (w0 < 0.18F && w1 < 0.18F) {
+						continue; // a gap between two streaks
+					}
+					Vec3 i0 = center.add(t.scale(Math.cos(a0) * rx * r0)).add(up.scale(Math.sin(a0) * ry * r0)).add(n.scale(off));
+					Vec3 i1 = center.add(t.scale(Math.cos(a1) * rx * r0)).add(up.scale(Math.sin(a1) * ry * r0)).add(n.scale(off));
+					Vec3 o0 = center.add(t.scale(Math.cos(a0) * rx * r1)).add(up.scale(Math.sin(a0) * ry * r1)).add(n.scale(off));
+					Vec3 o1 = center.add(t.scale(Math.cos(a1) * rx * r1)).add(up.scale(Math.sin(a1) * ry * r1)).add(n.scale(off));
+					int ci0 = FxDraw.argb(whiter(rim, w0), (0.35F + 0.65F * w0) * strength);
+					int ci1 = FxDraw.argb(whiter(rim, w1), (0.35F + 0.65F * w1) * strength);
+					int co0 = FxDraw.argb(rim, 0.25F * w0 * strength);
+					int co1 = FxDraw.argb(rim, 0.25F * w1 * strength);
+					for (int pass = 0; pass < 2; pass++) {
+						Vec3[] q = pass == 0 ? new Vec3[] {i0, i1, o1, o0} : new Vec3[] {o0, o1, i1, i0};
+						int[] cq = pass == 0 ? new int[] {ci0, ci1, co1, co0} : new int[] {co0, co1, ci1, ci0};
+						for (int k = 0; k < 4; k++) {
+							glow.addVertex(m, (float) q[k].x, (float) q[k].y, (float) q[k].z).setColor(cq[k]);
+						}
+					}
+				}
+			}
+		}
+		// little white sparks orbiting the portal, each with a short tail (like particles running around it)
+		int sparks = 10;
+		for (int k = 0; k < sparks; k++) {
+			double way = k % 2 == 0 ? 1.0 : -0.8;
+			double head = time * 0.06 * way + k * (Math.PI * 2 / sparks);
+			double rr = 1.1 + 0.05 * Math.sin(time * 0.1 + k * 1.3);
+			for (int tail = 0; tail < 5; tail++) {
+				double a = head - tail * 0.06 * way;
+				double s = 0.055 * (1.0 - tail * 0.17);
+				int sc = FxDraw.argb(0xFFFFFF, (1F - tail * 0.18F) * fade);
+				Vec3 p = center.add(t.scale(Math.cos(a) * rx * rr)).add(up.scale(Math.sin(a) * ry * rr));
+				for (int side = 0; side < 2; side++) {
+					Vec3 c = p.add(n.scale((side == 0 ? half : -half) * 1.05));
+					Vec3[] q = {c.subtract(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).add(up.scale(s)),
+							c.subtract(t.scale(s)).add(up.scale(s))};
+					for (int pass = 0; pass < 2; pass++) {
+						for (int idx = 0; idx < 4; idx++) {
+							Vec3 v = q[pass == 0 ? idx : 3 - idx];
+							glow.addVertex(m, (float) v.x, (float) v.y, (float) v.z).setColor(sc);
+						}
+					}
 				}
 			}
 		}

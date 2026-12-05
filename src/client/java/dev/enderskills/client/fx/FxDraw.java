@@ -148,9 +148,22 @@ public final class FxDraw {
 		return compat() ? RenderTypes.eyes(tex(texture)) : type("add/" + texture, ADD, tex(texture));
 	}
 
-	/** Any texture (the portal windows), with transparency; a plain entity type with shader packs. */
+	/** Any texture, with transparency; a plain entity type with shader packs. */
 	public static RenderType alphaTex(Identifier texture) {
 		return compat() ? RenderTypes.entityTranslucentEmissive(texture) : type("alphaid/" + texture, ALPHA, texture);
+	}
+
+	/**
+	 * A portal's face picture. With shader packs: the solid entity type (like a mob's skin), the one every pack draws as it is (some packs,
+	 * Photon for one, leave the see-through emissive type almost invisible).
+	 */
+	public static RenderType portalFace(Identifier texture) {
+		return compat() ? RenderTypes.entityCutoutNoCull(texture) : type("alphaid/" + texture, ALPHA, texture);
+	}
+
+	/** The purple galaxy (portals, Hover's platform, the Black Hole): solid with shader packs, so it never turns invisible or white. */
+	public static RenderType galaxy() {
+		return compat() ? RenderTypes.entityCutoutNoCull(tex("galaxy")) : type("alpha/galaxy", ALPHA, tex("galaxy"));
 	}
 
 	/** A live portal picture (see LivePortals). */

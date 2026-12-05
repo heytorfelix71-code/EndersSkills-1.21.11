@@ -14,7 +14,8 @@
     "CameraAccessor",
     "GameRendererAccessor",
     "GameRendererLiveMixin",
-    "MinecraftLiveMixin"
+    "MinecraftLiveMixin",
+    "ClientPacketListenerSeamlessMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -955,6 +955,8 @@
   "enderskills.config.black_hole_collapse.desc": "Seconds the crater keeps collapsing after the hole closed: what the hole had no time to take falls in at the same gentle pace (10 by default, 0 = it stops with the hole).",
   "enderskills.config.live_portals": "Live portals (experimental)",
   "enderskills.config.live_portals.desc": "Portals show the other side live, like a real window: depth, mobs moving, and yourself from behind when the two ends face each other (a mirror). Walking through them turns you to face out of the far portal. Heavy: the world is drawn once more per frame for each live portal. Same dimension only; it switches itself off while a shader pack is on, and after any error (then the picture above is used).",
+  "enderskills.config.seamless_dimensions": "No loading screen between dimensions",
+  "enderskills.config.seamless_dimensions.desc": "Going through a portal to another dimension shows no loading screen: you see the new place appear around you while it loads (the far end is kept loaded while someone is near the portal, so it is quick).",
   "enderskills.config.live_portal_count": "Live portals at once",
   "enderskills.config.live_portal_count.desc": "How many of the nearest portals show the live view at the same time (1 to 3). Each one draws the whole world once more per frame."
 }

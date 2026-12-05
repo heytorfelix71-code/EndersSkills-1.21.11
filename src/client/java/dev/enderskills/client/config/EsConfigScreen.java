@@ -379,6 +379,7 @@ public final class EsConfigScreen {
 			case "portal" -> {
 				g.option(bool("portal_windows", def.portalWindows, () -> c.portalWindows, v -> c.portalWindows = v));
 				g.option(bool("live_portals", def.livePortals, () -> c.livePortals, v -> c.livePortals = v));
+				g.option(bool("seamless_dimensions", def.seamlessDimensions, () -> c.seamlessDimensions, v -> c.seamlessDimensions = v));
 				g.option(integer("live_portal_count", def.livePortalCount, 1, 3, () -> c.livePortalCount, v -> c.livePortalCount = v));
 				g.option(bool("portal_always_open", def.portalAlwaysOpen, () -> c.portalAlwaysOpen, v -> c.portalAlwaysOpen = v));
 				g.option(integer("portal_close_start", def.portalAutoCloseStart, 1, 100000, () -> c.portalAutoCloseStart, v -> c.portalAutoCloseStart = v));

@@ -196,6 +196,8 @@ public final class EsSettings {
 	 * itself off with a shader pack and after any error (then the picture above is used).
 	 */
 	public boolean livePortals = true;
+	/** Going through a portal to another dimension shows no loading screen: the new place appears around you as it loads. */
+	public boolean seamlessDimensions = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */

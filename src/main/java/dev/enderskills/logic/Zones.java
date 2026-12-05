@@ -294,20 +294,7 @@ public final class Zones {
 			if (now % 4 == 0) { // few particles: they cost frames
 				z.level().sendParticles(z.exit() == null && z.radius() > 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.PORTAL,
 						c.x, c.y + cy, c.z, Vfx.n(2), (flat ? flatR : rx) / 2, flat ? 0.1 : 0.7, (flat ? flatR : rx) / 2, 0.2);
-				if (z.radius() > 0) {
-					// a few bright points on a ring a little outside the oval, in the plane the portal really is in
-					double out = 1.12;
-					Vec3 t = new Vec3(-n.z, 0, n.x);
-					for (int i = 0; i < 4; i++) {
-						double a = Math.PI * 2 * i / 4 + now * 0.08;
-						if (flat) {
-							z.level().sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a) * flatR * out, c.y + cy, c.z + Math.sin(a) * flatR * out, 1, 0, 0, 0, 0);
-						} else {
-							double along = Math.cos(a) * rx * out;
-							z.level().sendParticles(ParticleTypes.END_ROD, c.x + t.x * along, c.y + cy + Math.sin(a) * ry * out, c.z + t.z * along, 1, 0, 0, 0, 0);
-						}
-					}
-				}
+				// the white sparks orbiting the oval are drawn by the clients (OriginalFx.portalSolid), so they really turn around it
 			}
 			if (z.radius() <= 0) {
 				continue;
