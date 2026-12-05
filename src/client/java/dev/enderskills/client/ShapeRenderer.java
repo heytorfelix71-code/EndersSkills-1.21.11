@@ -236,8 +236,9 @@ final class ShapeRenderer {
 			}
 			case Shapes.BLACK_HOLE -> {
 				if (!dev.enderskills.client.fx.OriginalFx.active()) { // with the original style the effect draws it
-					dev.enderskills.client.fx.BlackHoleFx.draw(glow, buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
-							buffers.getBuffer(dev.enderskills.client.fx.FxDraw.galaxy()), s.dir() != null && s.dir().x > 0.5, m, x, y, z,
+					boolean top = s.dir() != null && s.dir().x > 0.5; // the last level: black and white; below it, purple
+					dev.enderskills.client.fx.BlackHoleFx.draw(top ? glow : buffers.getBuffer(dev.enderskills.client.fx.FxDraw.glow()),
+							buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.galaxy()), top, m, x, y, z,
 							Math.max(s.h(), s.r() / 0.3), now, Math.max(0.2F, fade), Math.min(1F, (float) (now - s.start()) / 10F));
 				}
 			}

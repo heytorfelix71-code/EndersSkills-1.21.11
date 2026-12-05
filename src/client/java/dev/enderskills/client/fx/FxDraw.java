@@ -161,6 +161,14 @@ public final class FxDraw {
 		return compat() ? RenderTypes.entityCutoutNoCull(texture) : type("alphaid/" + texture, ALPHA, texture);
 	}
 
+	/**
+	 * A colored glow (portal rims, Hover's rim, the purple Black Hole). Without a shader pack: added light. With one: the see-through entity
+	 * type (like a slime's outer layer), which keeps the color; packs such as Photon paint the lightning type plain white.
+	 */
+	public static RenderType glow() {
+		return compat() ? RenderTypes.entityTranslucent(SOLID) : RenderTypes.lightning();
+	}
+
 	/** The purple galaxy (portals, Hover's platform, the Black Hole): solid with shader packs, so it never turns invisible or white. */
 	public static RenderType galaxy() {
 		return compat() ? RenderTypes.entityCutoutNoCull(tex("galaxy")) : type("alpha/galaxy", ALPHA, tex("galaxy"));

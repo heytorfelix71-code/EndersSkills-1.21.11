@@ -1179,7 +1179,7 @@ public final class OriginalFx {
 				}
 				Vec3 c = e.pos.add(0, 1, 0).subtract(cam);
 				// id 1: cast at the last level (black and white); below it the hole is purple
-				BlackHoleFx.draw(buffers.getBuffer(RenderTypes.lightning()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
+				BlackHoleFx.draw(buffers.getBuffer(e.id == 1 ? RenderTypes.lightning() : FxDraw.glow()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
 						buffers.getBuffer(FxDraw.galaxy()), e.id == 1, m, c.x, c.y, c.z, r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
 			}
 			case "gas_cloud" -> {
@@ -1222,7 +1222,7 @@ public final class OriginalFx {
 					double dir = face.y > 0 ? 1.0 : -1.0;
 					double rd = Math.max(rx, ry);
 					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-							rd, rd, 0.2, null, false, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+							rd, rd, 0.2, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 				} else {
 					if (normal && LivePortals.hidden(e.pos)) {
 						return; // the far portal, in its own live view: the camera stands right behind it
@@ -1235,7 +1235,7 @@ public final class OriginalFx {
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
-							rx, ry, 0.2, view, live != null, f, time, normal ? 0x7A5CFF : 0xFF4FD8);
+							rx, ry, 0.2, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 				}
 			}
 			case "black_raging_flame_ball" -> {
@@ -1247,7 +1247,7 @@ public final class OriginalFx {
 					return;
 				}
 				Vec3 c = follow.subtract(cam);
-				galaxyDisc(buffers, m, c.x, c.y - 0.03, c.z, 0.95, f, time, color(e.skill, 0xC84CFF));
+				galaxyDisc(buffers, m, c.x, c.y + 0.02, c.z, 0.95, f, time, color(e.skill, 0xC84CFF));
 			}
 			case "teleport", "warp" -> {
 				if (life < 1) {
@@ -1596,7 +1596,7 @@ public final class OriginalFx {
 			}
 		}
 		// glowing rim
-		VertexConsumer glow = buffers.getBuffer(RenderTypes.lightning());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
 		for (int i = 0; i < points; i++) {
 			int j = (i + 1) % points;
 			Vec3 a0 = vertex(center, right, w, hh, px[i], py[i], toCam, 0);
@@ -1631,7 +1631,7 @@ public final class OriginalFx {
 				vc.addVertex(m, (float) (cx + q[0] * radius), (float) cy, (float) (cz + q[1] * radius)).setUv((float) u, (float) v).setColor(col);
 			}
 		}
-		VertexConsumer glow = buffers.getBuffer(RenderTypes.lightning());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
 		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.2);
 		int in = FxDraw.argb(rim, pulse * fade);
 		int out = FxDraw.argb(rim, 0F);
@@ -1690,7 +1690,7 @@ public final class OriginalFx {
 				}
 			}
 		}
-		VertexConsumer glow = buffers.getBuffer(RenderTypes.lightning());
+		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
 		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.15);
 		int in = FxDraw.argb(rim, pulse * fade);
 		int out = FxDraw.argb(rim, 0F);
