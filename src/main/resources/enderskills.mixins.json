@@ -7,7 +7,8 @@
     "PlayerMixin",
     "ServerLevelMixin",
     "EntityMixin",
-    "MobMixin"
+    "MobMixin",
+    "FallingBlockEntityAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

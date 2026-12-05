@@ -287,16 +287,38 @@ public final class OffenseAbilities {
 
 	private static final java.util.Map<int[], Crater> CRATERS = new java.util.WeakHashMap<>();
 
+	/** A crater still collapsing after its hole closed. */
+	private record Collapse(Crater crater, ServerLevel level, Vec3 at, int until) {
+	}
+
+	private static final List<Collapse> COLLAPSING = new ArrayList<>();
+
+	/** Most nanoseconds a tick of carving may take on the server (the light and the client drawing of the changes come on top). */
+	private static final long CARVE_NANOS = 3_000_000L;
+
+	/** Server stopping: no crater may keep a level of the old world. */
+	public static void clearCraters() {
+		COLLAPSING.clear();
+		CRATERS.clear();
+		DRAINS.clear();
+		Environment.clear();
+	}
+
 	/**
-	 * Carves the crater without a big cost: the columns are listed once (nearest to the middle first), each tick takes a few
-	 * hundred blocks off the top of the next columns with cheap block changes (no neighbor updates), and only a handful of
-	 * them are shown flying into the hole as falling blocks. Size and depth grow with the level of the ability.
+	 * Carves the crater without lag, the way a beam that erases the ground works: the columns are listed once (nearest to the middle first), each
+	 * tick removes a few hundred blocks (never more than a few milliseconds of work) with plain block changes that wake no neighbor (no falling
+	 * sand, no flowing water, no drops), and only a handful of them are shown flying into the hole: as pictures drawn by the clients
+	 * themselves (no real entity, nothing to keep in step over the network). What the hole had no time to take keeps collapsing for a few
+	 * seconds after it closed. Size and depth grow with the level of the ability.
 	 */
 	private static void carve(ServerPlayer p, ServerLevel level, Vec3 at, double reach, dev.enderskills.data.EsSettings cfg, int[] age,
 			List<net.minecraft.world.entity.item.FallingBlockEntity> bag, boolean last) {
 		Crater c = CRATERS.get(age);
 		if (last) {
 			CRATERS.remove(age);
+			if (c != null && c.cursor < c.n && c.removed < c.budget && cfg.blackHoleCollapseSeconds > 0) {
+				COLLAPSING.add(new Collapse(c, level, at, now + (int) Math.round(20.0 * cfg.blackHoleCollapseSeconds)));
+			}
 			return;
 		}
 		if (c == null) {
@@ -350,22 +372,33 @@ public final class OffenseAbilities {
 			}
 			c.n = n;
 		}
-		// spread what is left over about 80% of the life of the hole, never more than the per-tick limit
+		// spread what is left over about 80% of the life of the hole, never more than the per-tick limit (the rest collapses afterwards)
 		double ticksLeft = Math.max(1.0, age[1] * 0.8 - age[0]);
 		int perTick = (int) Math.min(Math.max(1, cfg.blackHoleBlocksPerTick), Math.max(20, Math.ceil((c.budget - c.removed) / ticksLeft)));
+		carveStep(level, at, c, perTick, true);
+	}
+
+	/** One tick of carving; true when the crater is complete. Flying = the hole is still open (the blocks are shown flying into it). */
+	private static boolean carveStep(ServerLevel level, Vec3 at, Crater c, int perTick, boolean flying) {
+		long stop = System.nanoTime() + CARVE_NANOS;
 		int done = 0;
 		int shown = 0;
+		List<Integer> pictures = new ArrayList<>();
 		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
-		while (c.cursor < c.n && done < perTick && c.removed < c.budget) {
+		net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+		while (c.cursor < c.n && done < perTick && c.removed < c.budget && System.nanoTime() < stop) {
 			int i = c.cursor++;
+			if (!level.hasChunk(c.x[i] >> 4, c.z[i] >> 4)) {
+				continue; // unloaded since: never loads chunks just to tear them
+			}
 			// grass, flowers, ferns, bushes and the like above the ground go too (the ground under them is being torn out: they would hang in the air)
 			for (int y = c.top[i] + 1; y <= c.top[i] + 4; y++) {
 				pos.set(c.x[i], y, c.z[i]);
 				net.minecraft.world.level.block.state.BlockState plant = level.getBlockState(pos);
 				if (!plant.isAir() && plant.getFluidState().isEmpty() && !plant.hasBlockEntity() && plant.getDestroySpeed(level, pos) >= 0
 						&& (plant.canBeReplaced() || plant.getCollisionShape(level, pos).isEmpty())) {
-					level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-							net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					level.setBlock(pos, air, flags);
 				}
 			}
 			for (int y = c.top[i]; y > c.top[i] - c.depth[i] && y >= level.getMinY(); y--) {
@@ -376,19 +409,43 @@ public final class OffenseAbilities {
 						|| state.getBlock() instanceof dev.enderskills.block.AltarBlock) {
 					continue;
 				}
-				if (shown < 10 && bag.size() < 150 && level.getRandom().nextInt(6) == 0) {
-					net.minecraft.world.entity.item.FallingBlockEntity fb = net.minecraft.world.entity.item.FallingBlockEntity.fall(level, pos.immutable(), state);
-					fb.disableDrop();
-					fb.setNoGravity(true);
-					fb.noPhysics = true;
-					bag.add(fb);
+				if (flying && shown < 8 && level.getRandom().nextInt(6) == 0) {
+					pictures.add(pos.getX());
+					pictures.add(pos.getY());
+					pictures.add(pos.getZ());
+					pictures.add(net.minecraft.world.level.block.Block.getId(state));
 					shown++;
-				} else {
-					level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-							net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+				} else if (!flying && shown < 2 && level.getRandom().nextInt(60) == 0) {
+					level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state)); // the ground crumbling in
+					shown++;
 				}
+				level.setBlock(pos, air, flags);
 				done++;
 				c.removed++;
+			}
+		}
+		if (!pictures.isEmpty()) {
+			dev.enderskills.network.EsNetwork.HoleBlocks pk = new dev.enderskills.network.EsNetwork.HoleBlocks(at.x, at.y, at.z,
+					(float) Math.max(0.1, dev.enderskills.data.EsSettings.get().blackHoleSuctionSpeed), pictures);
+			for (ServerPlayer viewer : level.players()) {
+				if (viewer.distanceToSqr(at) < 160 * 160 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(viewer, dev.enderskills.network.EsNetwork.HoleBlocks.TYPE)) {
+					net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(viewer, pk);
+				}
+			}
+		}
+		return c.cursor >= c.n || c.removed >= c.budget;
+	}
+
+	/** The craters that keep collapsing after their hole closed. */
+	private static void collapseTick() {
+		if (COLLAPSING.isEmpty()) {
+			return;
+		}
+		int perTick = Math.max(1, dev.enderskills.data.EsSettings.get().blackHoleBlocksPerTick);
+		for (Iterator<Collapse> it = COLLAPSING.iterator(); it.hasNext();) {
+			Collapse k = it.next();
+			if (now > k.until() || carveStep(k.level(), k.at(), k.crater(), perTick, false)) {
+				it.remove();
 			}
 		}
 	}
@@ -453,7 +510,8 @@ public final class OffenseAbilities {
 		int columns = 0;
 		int[] droplets = {0};
 		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
-		while (d.cursor < d.n && removed < limit && columns < 600) {
+		long stop = System.nanoTime() + CARVE_NANOS;
+		while (d.cursor < d.n && removed < limit && columns < 600 && System.nanoTime() < stop) {
 			int i = d.cursor++;
 			columns++;
 			int x = d.x[i];
@@ -1253,6 +1311,8 @@ public final class OffenseAbilities {
 				}
 			}
 		}
+		collapseTick();
+		Environment.tick();
 		if (!STRAY.isEmpty()) {
 			for (Iterator<Object[]> it = STRAY.iterator(); it.hasNext();) {
 				Object[] s = it.next();

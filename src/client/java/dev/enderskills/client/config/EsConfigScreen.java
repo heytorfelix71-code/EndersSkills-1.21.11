@@ -452,6 +452,7 @@ public final class EsConfigScreen {
 				g.option(slider("black_hole_pull_range", def.blackHolePullRange, 1, 4, () -> c.blackHolePullRange, v -> c.blackHolePullRange = v));
 				g.option(bool("black_hole_cooldown_after", def.blackHoleCooldownAfter, () -> c.blackHoleCooldownAfter, v -> c.blackHoleCooldownAfter = v));
 				g.option(integer("black_hole_blocks", def.blackHoleBlocksPerTick, 0, 2000, () -> c.blackHoleBlocksPerTick, v -> c.blackHoleBlocksPerTick = v));
+				g.option(num("black_hole_collapse", def.blackHoleCollapseSeconds, 0, 60, () -> c.blackHoleCollapseSeconds, v -> c.blackHoleCollapseSeconds = v));
 				g.option(bool("black_hole_suck_water", def.blackHoleSuckWater, () -> c.blackHoleSuckWater, v -> c.blackHoleSuckWater = v));
 				g.option(num("black_hole_water_radius", def.blackHoleWaterRadius, 2, 300, () -> c.blackHoleWaterRadius, v -> c.blackHoleWaterRadius = v));
 				g.option(integer("black_hole_water_per_tick", def.blackHoleWaterPerTick, 10, 20000, () -> c.blackHoleWaterPerTick, v -> c.blackHoleWaterPerTick = v));

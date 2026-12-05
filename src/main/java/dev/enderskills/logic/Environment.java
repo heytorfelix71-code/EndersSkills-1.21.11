@@ -88,14 +88,42 @@ public final class Environment {
 		}
 	}
 
-	/** Breaks the blocks in a ball (Black Hole, Explode, Fireball) when "destroy the environment" is on. Hard blocks stay. */
+	/** A ball being broken, nearest blocks first, a few hundred a tick. */
+	private static final class Blast {
+		final ServerLevel level;
+		final BlockPos center;
+		final int[] offsets; // packed dx, dy, dz (10 bits each, +512), nearest first
+		int cursor;
+		int drops;
+		int crumbs;
+
+		Blast(ServerLevel level, BlockPos center, int[] offsets) {
+			this.level = level;
+			this.center = center;
+			this.offsets = offsets;
+		}
+	}
+
+	private static final java.util.List<Blast> BLASTS = new java.util.ArrayList<>();
+	/** A whole ball only drops this many items (thousands of items on the ground were a big part of the lag). */
+	private static final int MAX_DROPS = 16;
+	/** And only this many blocks show their breaking (each one is a message to every player around). */
+	private static final int MAX_CRUMBS = 40;
+
+	/**
+	 * Breaks the blocks in a ball (Black Hole, Explode, Fireball) when "destroy the environment" is on. Hard blocks stay. It no longer happens
+	 * in one tick (tens of thousands of block breaks at once froze the game): the ball is broken from the middle outwards, a few hundred blocks
+	 * a tick and never more than a few milliseconds, with plain block changes (no chain of neighbor updates), a few drops and a few crumbs.
+	 */
 	public static void blast(ServerLevel level, Vec3 center, double radius) {
 		if (!EsSettings.get().destroyEnvironment) {
 			return;
 		}
 		double r = Math.max(1.0, Math.min(20.0, radius));
 		int ri = (int) Math.ceil(r);
-		BlockPos c = BlockPos.containing(center);
+		int side = 2 * ri + 1;
+		long[] order = new long[side * side * side];
+		int n = 0;
 		for (int x = -ri; x <= ri; x++) {
 			for (int y = -ri; y <= ri; y++) {
 				for (int z = -ri; z <= ri; z++) {
@@ -103,15 +131,66 @@ public final class Environment {
 					if (d > r - level.getRandom().nextDouble() * 0.8) {
 						continue;
 					}
-					BlockPos pos = c.offset(x, y, z);
-					BlockState state = level.getBlockState(pos);
-					if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || state.getBlock().getExplosionResistance() > 600.0F
-							|| !state.getFluidState().isEmpty()) {
-						continue;
-					}
-					level.destroyBlock(pos, level.getRandom().nextInt(4) == 0);
+					int packed = (x + 512) << 20 | (y + 512) << 10 | (z + 512);
+					order[n++] = (long) (d * 1024) << 32 | packed;
 				}
 			}
 		}
+		java.util.Arrays.sort(order, 0, n);
+		int[] offsets = new int[n];
+		for (int i = 0; i < n; i++) {
+			offsets[i] = (int) order[i];
+		}
+		BLASTS.add(new Blast(level, BlockPos.containing(center), offsets));
+	}
+
+	/** Called every server tick (by the abilities' tick). */
+	static void tick() {
+		if (BLASTS.isEmpty()) {
+			return;
+		}
+		long stop = System.nanoTime() + 3_000_000L;
+		int perTick = Math.max(50, EsSettings.get().blackHoleBlocksPerTick);
+		BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (java.util.Iterator<Blast> it = BLASTS.iterator(); it.hasNext();) {
+			Blast b = it.next();
+			int done = 0;
+			while (b.cursor < b.offsets.length && done < perTick && System.nanoTime() < stop) {
+				int o = b.offsets[b.cursor++];
+				pos.set(b.center.getX() + ((o >> 20 & 1023) - 512), b.center.getY() + ((o >> 10 & 1023) - 512), b.center.getZ() + ((o & 1023) - 512));
+				if (!b.level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+					continue;
+				}
+				BlockState state = b.level.getBlockState(pos);
+				if (state.isAir() || state.getDestroySpeed(b.level, pos) < 0 || state.getBlock().getExplosionResistance() > 600.0F
+						|| !state.getFluidState().isEmpty()) {
+					continue;
+				}
+				if (b.crumbs < MAX_CRUMBS && b.level.getRandom().nextInt(8) == 0) {
+					b.crumbs++;
+					b.level.levelEvent(2001, pos, Block.getId(state));
+				}
+				if (b.drops < MAX_DROPS && !state.hasBlockEntity() && b.level.getRandom().nextInt(4) == 0) {
+					b.drops++;
+					Block.dropResources(state, b.level, pos.immutable());
+				}
+				if (state.hasBlockEntity()) {
+					b.level.destroyBlock(pos, true); // a chest and the like: its contents must not vanish
+				} else {
+					b.level.setBlock(pos, air, flags);
+				}
+				done++;
+			}
+			if (b.cursor >= b.offsets.length) {
+				it.remove();
+			}
+		}
+	}
+
+	/** Server stopping: nothing may keep a level of the old world. */
+	public static void clear() {
+		BLASTS.clear();
 	}
 }

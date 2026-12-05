@@ -692,7 +692,7 @@
   "enderskills.config.black_hole_cooldown_after": "Cooldown starts when it ends",
   "enderskills.config.black_hole_cooldown_after.desc": "The Black Hole's cooldown only starts when the hole is gone (instead of when you cast it).",
   "enderskills.config.black_hole_blocks": "Most blocks per tick",
-  "enderskills.config.black_hole_blocks.desc": "Most blocks the Black Hole removes in one tick; the crater is spread over its life, so this is only a limit.",
+  "enderskills.config.black_hole_blocks.desc": "Most blocks the Black Hole removes in one tick (300 by default). A few hundred keeps the game smooth: each removed block means new light and a new drawing of its part of the world. Raise it for a faster crater on a strong computer.",
   "enderskills.config.damage_passive": "Abilities hurt passive and neutral mobs",
   "enderskills.config.damage_passive.desc": "Off (like the original): abilities only hurt hostile mobs, or passive/neutral ones that are already aggressive. On: they hurt every mob that is not your ally.",
   "enderskills.shadows.exhausted": "The shadows are gone: no energy left",
@@ -878,7 +878,7 @@
   "enderskills.config.black_hole_water_radius": "Black Hole: water radius",
   "enderskills.config.black_hole_water_radius.desc": "How far from the hole its water is taken, in blocks (never farther than the hole's pull).",
   "enderskills.config.black_hole_water_per_tick": "Black Hole: water blocks per tick",
-  "enderskills.config.black_hole_water_per_tick.desc": "The most water blocks taken per tick. Lower it if the game stutters over a big ocean.",
+  "enderskills.config.black_hole_water_per_tick.desc": "The most water blocks taken per tick (400 by default). Lower it if the game stutters over a big ocean.",
   "enderskills.config.flame_style": "Flame look",
   "enderskills.config.flame_style.desc": "Original: the flames of the Fire abilities use Minecraft's own animated fire, and the Black Flame abilities use the black version of it. Light: soft glowing sprites (easier on the game, the older look).",
   "enderskills.config.flame_style.original": "Original (Minecraft fire)",
@@ -950,5 +950,7 @@
   "enderskills.config.rain_ball_shape.round": "Round",
   "enderskills.config.rain_ball_shape.cube": "Cube",
   "enderskills.config.fireball_style.ball": "Fireball 3D (round, with a fire trail)",
-  "enderskills.config.fireball_style.cube": "Fireball 3D (cube, with a fire trail)"
+  "enderskills.config.fireball_style.cube": "Fireball 3D (cube, with a fire trail)",
+  "enderskills.config.black_hole_collapse": "Black Hole: crater collapse (s)",
+  "enderskills.config.black_hole_collapse.desc": "Seconds the crater keeps collapsing after the hole closed: what the hole had no time to take falls in at the same gentle pace (10 by default, 0 = it stops with the hole)."
 }

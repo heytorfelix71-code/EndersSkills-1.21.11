@@ -421,8 +421,13 @@ public final class EsSettings {
 	public double blackHolePullRange = 1.6;
 	/** Black Hole: its cooldown starts when the hole is gone (instead of when you cast it). */
 	public boolean blackHoleCooldownAfter = true;
-	/** Black Hole with "destroy the environment": most blocks it removes in one tick (it spreads the crater over its life). */
-	public int blackHoleBlocksPerTick = 2000;
+	/**
+	 * Black Hole with "destroy the environment": most blocks it removes in one tick (it spreads the crater over its life). A few hundred keeps the
+	 * game smooth: every removed block means new light and a new drawing of its piece of the world on every client nearby.
+	 */
+	public int blackHoleBlocksPerTick = 300;
+	/** Seconds the crater keeps collapsing after the hole closed (what the hole had no time to take falls in at the same gentle pace; 0 = stops with the hole). */
+	public double blackHoleCollapseSeconds = 10.0;
 	/** Black Hole at the top level: how many blocks the crater takes in all (about 10-20% of a mountain). Grows with the level squared. */
 	public int blackHoleMaxBlocks = 1000000;
 	/** Black Hole: how fast the blocks are sucked in (1 = slow, 2 = fast). */
@@ -434,7 +439,7 @@ public final class EsSettings {
 	/** How far from the hole the water is taken, in blocks (never farther than the hole's pull). */
 	public double blackHoleWaterRadius = 60.0;
 	/** Most water blocks taken per tick. */
-	public int blackHoleWaterPerTick = 1500;
+	public int blackHoleWaterPerTick = 400;
 	/** What happens to Black Hole blocks left floating (you went far away and came back): they vanish or fall and drop. */
 	public enum HoleBlocks { VANISH, DROP }
 
@@ -711,6 +716,16 @@ public final class EsSettings {
 								read.fireballStyle = FireballStyle.BALL;
 							}
 							read.balanceVersion = 19;
+						}
+						if (read.balanceVersion < 20) {
+							// 1.52.0: the Black Hole carves its crater a few hundred blocks a tick (no more lag); the crater keeps collapsing after the hole
+							if (read.blackHoleBlocksPerTick == 2000) {
+								read.blackHoleBlocksPerTick = 300;
+							}
+							if (read.blackHoleWaterPerTick == 1500) {
+								read.blackHoleWaterPerTick = 400;
+							}
+							read.balanceVersion = 20;
 						}
 						if (read.flamingRainBallShape == null) {
 							read.flamingRainBallShape = RainBallShape.ROUND;

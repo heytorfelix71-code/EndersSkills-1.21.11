@@ -97,6 +97,8 @@ public final class EnderSkills implements ModInitializer {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 				dev.enderskills.logic.Portals.clear());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
+				dev.enderskills.logic.OffenseAbilities.clearCraters());
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 				dev.enderskills.logic.ShadowMinions.clear());
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 				dev.enderskills.logic.UnstableTravel.clear());

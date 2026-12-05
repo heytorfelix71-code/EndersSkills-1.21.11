@@ -692,7 +692,7 @@
   "enderskills.config.black_hole_cooldown_after": "Recarga começa quando ele acaba",
   "enderskills.config.black_hole_cooldown_after.desc": "A recarga do Buraco Negro só começa quando ele some (em vez de quando você o lança).",
   "enderskills.config.black_hole_blocks": "Máximo de blocos por tick",
-  "enderskills.config.black_hole_blocks.desc": "O máximo de blocos que o Buraco Negro remove num tick; a cratera é espalhada ao longo da vida dele, por isso isto é só um limite.",
+  "enderskills.config.black_hole_blocks.desc": "O máximo de blocos que o Buraco Negro remove num tick (300 por predefinição). Algumas centenas deixam o jogo leve: cada bloco removido gera luz nova e um novo desenho dessa parte do mundo. Aumenta para uma cratera mais rápida num computador forte.",
   "enderskills.config.damage_passive": "Habilidades dão dano em mobs pacíficos e neutros",
   "enderskills.config.damage_passive.desc": "Desligado (como o original): as habilidades só dão dano em mobs hostis, ou pacíficos/neutros que já estejam agressivos. Ligado: dão dano em todo mob que não seja seu aliado.",
   "enderskills.shadows.exhausted": "As sombras sumiram: a tua energia acabou",
@@ -878,7 +878,7 @@
   "enderskills.config.black_hole_water_radius": "Buraco Negro: raio da água",
   "enderskills.config.black_hole_water_radius.desc": "A que distância do buraco a água é levada, em blocos (nunca além do alcance de puxada do buraco).",
   "enderskills.config.black_hole_water_per_tick": "Buraco Negro: blocos de água por tick",
-  "enderskills.config.black_hole_water_per_tick.desc": "O máximo de blocos de água levados por tick. Diminua se o jogo travar sobre um oceano grande.",
+  "enderskills.config.black_hole_water_per_tick.desc": "O máximo de blocos de água levados por tick (400 por predefinição). Diminui se o jogo travar sobre um oceano grande.",
   "enderskills.config.flame_style": "Aparência das chamas",
   "enderskills.config.flame_style.desc": "Original: as chamas das habilidades de Fogo usam o fogo animado do próprio Minecraft, e as de Chama Negra usam a versão preta dele. Leve: sprites suaves que brilham (mais leve para o jogo, o visual antigo).",
   "enderskills.config.flame_style.original": "Original (fogo do Minecraft)",
@@ -950,5 +950,7 @@
   "enderskills.config.rain_ball_shape.round": "Redonda",
   "enderskills.config.rain_ball_shape.cube": "Cúbica",
   "enderskills.config.fireball_style.ball": "Bola de fogo 3D (redonda, com rastro de fogo)",
-  "enderskills.config.fireball_style.cube": "Bola de fogo 3D (cúbica, com rastro de fogo)"
+  "enderskills.config.fireball_style.cube": "Bola de fogo 3D (cúbica, com rastro de fogo)",
+  "enderskills.config.black_hole_collapse": "Buraco Negro: desmoronamento da cratera (s)",
+  "enderskills.config.black_hole_collapse.desc": "Segundos em que a cratera continua a desmoronar depois de o buraco fechar: o que ele não teve tempo de levar cai ao mesmo ritmo leve (10 por predefinição, 0 = para junto com o buraco)."
 }
