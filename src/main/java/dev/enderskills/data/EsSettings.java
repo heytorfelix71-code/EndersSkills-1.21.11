@@ -200,6 +200,8 @@ public final class EsSettings {
 	public boolean seamlessDimensions = true;
 	/** Amount of particles around portals (server particles and the white sparks that turn around them): 1 = as before, 0 = none. */
 	public double portalParticleDensity = 0.5;
+	/** Portal shape: false = the flat oval (2D), true = a bubble with volume (each face bulges out like a lens, seen from any side). */
+	public boolean portal3d = false;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */

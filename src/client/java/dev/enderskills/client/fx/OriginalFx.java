@@ -1727,19 +1727,29 @@ public final class OriginalFx {
 		int col = FxDraw.argb(0xFFFFFF, 0.97F * fade);
 		// live: one face, right on the portal's plane (where the far view was cut), on the side you are on
 		int front = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0 ? 0 : 1;
+		// the 3D option: the faces bulge out (the live view stays flat: it is a picture of the screen cut at the portal's plane)
+		boolean bubble = dev.enderskills.data.EsSettings.get().portal3d && !live;
+		int rings = bubble ? 6 : 1;
+		double bulge = bubble ? Math.min(rx, ry) * 0.45 : 0.0;
 		for (int side = 0; side < 2; side++) {
 			if (live && side != front) {
 				continue;
 			}
-			double off = live ? 0.0 : side == 0 ? half : -half;
+			double sign = live ? 0.0 : side == 0 ? 1.0 : -1.0;
 			double mir = side == 0 ? 1.0 : -1.0;
+			for (int ring = 0; ring < rings; ring++) {
+			double rr0 = (double) ring / rings;
+			double rr1 = (double) (ring + 1) / rings;
 			for (int i = 0; i < seg; i++) {
 				double a0 = Math.PI * 2 * i / seg;
 				double a1 = Math.PI * 2 * (i + 1) / seg;
-				double[][] pts = {{0, 0}, {Math.cos(a0), Math.sin(a0)}, {Math.cos(a1), Math.sin(a1)}, {Math.cos(a1), Math.sin(a1)}};
+				// rings of the oval (one when flat): in the 3D bubble each face bulges out, deepest in the middle, like a lens
+				double[][] pts = {{Math.cos(a0) * rr0, Math.sin(a0) * rr0, rr0}, {Math.cos(a0) * rr1, Math.sin(a0) * rr1, rr1},
+						{Math.cos(a1) * rr1, Math.sin(a1) * rr1, rr1}, {Math.cos(a1) * rr0, Math.sin(a1) * rr0, rr0}};
 				for (int pass = 0; pass < 2; pass++) { // both windings, so no face is ever culled
 					for (int k = 0; k < 4; k++) {
 						double[] q = pts[pass == 0 ? k : 3 - k];
+						double off = sign * (half + bulge * (1.0 - q[2] * q[2]));
 						Vec3 p = center.add(t.scale(q[0] * rx)).add(up.scale(q[1] * ry)).add(n.scale(off));
 						float u = (float) (0.5 - 0.5 * q[0] * mir);
 						float v = (float) (0.5 - 0.5 * q[1]);
@@ -1752,6 +1762,7 @@ public final class OriginalFx {
 						faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(c);
 					}
 				}
+			}
 			}
 		}
 		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
