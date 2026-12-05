@@ -1618,9 +1618,53 @@ public final class OriginalFx {
 			return;
 		}
 		int seg = 32;
+		double spin = time * 0.01;
+		// solid purple body with real thickness (a type every shader pack draws, like the black hole core): top, bottom and side wall,
+		// so the platform is there even if the galaxy picture on top is not
+		VertexConsumer solid = buffers.getBuffer(FxDraw.dark());
+		double rs = radius * Math.min(1.0, 0.4 + 0.6 * fade);
+		double thick = 0.09;
+		int top0 = 0xFF000000 | mixRgb(rim, 0x120826, 0.78);
+		int top1 = 0xFF000000 | mixRgb(rim, 0x120826, 0.45);
+		int wall = 0xFF000000 | mixRgb(rim, 0x120826, 0.25);
+		int under = 0xFF000000 | mixRgb(rim, 0x000000, 0.7);
+		for (int i = 0; i < seg; i++) {
+			double a0 = Math.PI * 2 * i / seg;
+			double a1 = Math.PI * 2 * (i + 1) / seg;
+			double x0 = Math.cos(a0) * rs;
+			double z0 = Math.sin(a0) * rs;
+			double x1 = Math.cos(a1) * rs;
+			double z1 = Math.sin(a1) * rs;
+			solid.addVertex(m, (float) cx, (float) cy, (float) cz).setColor(top0);
+			solid.addVertex(m, (float) (cx + x0), (float) cy, (float) (cz + z0)).setColor(top1);
+			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(top1);
+			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(top1);
+			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(wall);
+			solid.addVertex(m, (float) (cx + x1), (float) (cy - thick), (float) (cz + z1)).setColor(wall);
+			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(wall);
+			solid.addVertex(m, (float) (cx + x0), (float) cy, (float) (cz + z0)).setColor(wall);
+			solid.addVertex(m, (float) cx, (float) (cy - thick), (float) cz).setColor(under);
+			solid.addVertex(m, (float) (cx + x1), (float) (cy - thick), (float) (cz + z1)).setColor(under);
+			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(under);
+			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(under);
+		}
+		// twinkling stars on the platform: tiny flat squares in the same plain type, turning slowly with the galaxy
+		for (int k = 0; k < 26; k++) {
+			double ang = k * 2.399963 + spin * 6.0;
+			double rad = rs * Math.sqrt((k + 0.5) / 26.0) * 0.94;
+			double tw = 0.5 + 0.5 * Math.sin(time * 0.17 + k * 1.9);
+			double s = 0.018 + 0.03 * tw * (k % 3 == 0 ? 1.4 : 1.0);
+			int sc = 0xFF000000 | (k % 4 == 0 ? 0xFFFFFF : k % 4 == 1 ? 0xE9D8FF : k % 4 == 2 ? 0xC8A0FF : 0xA8C8FF);
+			double sx = cx + Math.cos(ang) * rad;
+			double sz = cz + Math.sin(ang) * rad;
+			double sy = cy + 0.006;
+			solid.addVertex(m, (float) (sx - s), (float) sy, (float) (sz - s)).setColor(sc);
+			solid.addVertex(m, (float) (sx - s), (float) sy, (float) (sz + s)).setColor(sc);
+			solid.addVertex(m, (float) (sx + s), (float) sy, (float) (sz + s)).setColor(sc);
+			solid.addVertex(m, (float) (sx + s), (float) sy, (float) (sz - s)).setColor(sc);
+		}
 		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxy());
 		int col = FxDraw.argb(0xFFFFFF, 0.92F * fade);
-		double spin = time * 0.01;
 		for (int i = 0; i < seg; i++) {
 			double a0 = Math.PI * 2 * i / seg;
 			double a1 = Math.PI * 2 * (i + 1) / seg;
@@ -1628,7 +1672,7 @@ public final class OriginalFx {
 			for (double[] q : p) {
 				double u = 0.5 + 0.42 * (q[0] * Math.cos(spin) - q[1] * Math.sin(spin));
 				double v = 0.5 + 0.42 * (q[0] * Math.sin(spin) + q[1] * Math.cos(spin));
-				vc.addVertex(m, (float) (cx + q[0] * radius), (float) cy, (float) (cz + q[1] * radius)).setUv((float) u, (float) v).setColor(col);
+				vc.addVertex(m, (float) (cx + q[0] * radius), (float) (cy + 0.012), (float) (cz + q[1] * radius)).setUv((float) u, (float) v).setColor(col);
 			}
 		}
 		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
@@ -1644,6 +1688,26 @@ public final class OriginalFx {
 			glow.addVertex(m, (float) (cx + Math.cos(a1) * o), (float) (cy + 0.01), (float) (cz + Math.sin(a1) * o)).setColor(out);
 			glow.addVertex(m, (float) (cx + Math.cos(a0) * o), (float) (cy + 0.01), (float) (cz + Math.sin(a0) * o)).setColor(out);
 		}
+		// the same little white sparks as the portals, running around the platform, each with a short tail
+		int sparks = 8;
+		for (int k = 0; k < sparks; k++) {
+			double way = k % 2 == 0 ? 1.0 : -0.8;
+			double head = time * 0.06 * way + k * (Math.PI * 2 / sparks);
+			double rr = radius * (1.18 + 0.05 * Math.sin(time * 0.1 + k * 1.3));
+			for (int tail = 0; tail < 4; tail++) {
+				double a = head - tail * 0.08 * way;
+				double s = 0.032 * (1.0 - tail * 0.2);
+				int sc = FxDraw.argb(0xFFFFFF, (1F - tail * 0.22F) * fade);
+				FxDraw.cube(glow, m, cx + Math.cos(a) * rr, cy + 0.07 + 0.04 * Math.sin(time * 0.12 + k), cz + Math.sin(a) * rr, s, a, a * 0.7, sc);
+			}
+		}
+	}
+
+	private static int mixRgb(int a, int b, double t) {
+		int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+		int g = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+		int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+		return (r << 16) | (g << 8) | bl;
 	}
 
 		/**
