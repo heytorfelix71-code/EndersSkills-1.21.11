@@ -29,6 +29,14 @@ public final class EnderSkillsClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.WindowPayloads.Image.TYPE, (payload, context) -> dev.enderskills.client.fx.PortalWindowClient.receive(payload));
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.PortalWindowClient.reset());
 		net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(dev.enderskills.client.fx.OriginalFx::render);
+		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.RemotePayloads.Open.TYPE,
+				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.open(payload));
+		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.RemotePayloads.Chunk.TYPE,
+				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.chunk(payload));
+		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.RemotePayloads.Close.TYPE,
+				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.close(payload));
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+				(handler, client) -> dev.enderskills.client.remote.RemoteWorldClient.reset());
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.PortalLink.TYPE, (payload, context) -> dev.enderskills.client.fx.LivePortals.receive(payload));
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.LivePortals.reset());
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.OriginalFx.reset());

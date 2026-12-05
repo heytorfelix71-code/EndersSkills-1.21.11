@@ -75,6 +75,23 @@ public final class Zones {
 		return Math.max(1.1, Math.min(r, 2.2));
 	}
 
+	/** The nearest open portal of the Portal ability within reach of this player that leads to another dimension, or null. */
+	static Zone nearestOtherDimension(ServerPlayer p, double reach) {
+		Zone best = null;
+		double bestD = reach * reach;
+		for (Zone z : ZONES) {
+			if (z.level() != p.level() || z.exit() == null || z.radius() <= 0 || z.exitLevel() == null || z.exitLevel() == z.level()) {
+				continue;
+			}
+			double d = z.center().distanceToSqr(p.position());
+			if (d < bestD) {
+				bestD = d;
+				best = z;
+			}
+		}
+		return best;
+	}
+
 	/** The portal standing at this spot (its partner's end), or null. */
 	public static Zone zoneAt(ServerLevel level, Vec3 spot) {
 		return at(level, spot);

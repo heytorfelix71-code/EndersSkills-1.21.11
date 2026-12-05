@@ -205,6 +205,7 @@ public final class AbilityManager {
 		guard(() -> UnstableTravel.tick(srv));
 		guard(() -> FarJobs.tick(srv));
 		guard(() -> PortalWindows.tick(srv));
+		guard(() -> RemoteViews.tick(srv, now));
 		if (!DASH_STEP.isEmpty()) {
 			for (Iterator<Map.Entry<java.util.UUID, Integer>> it = DASH_STEP.entrySet().iterator(); it.hasNext();) {
 				Map.Entry<java.util.UUID, Integer> e = it.next();

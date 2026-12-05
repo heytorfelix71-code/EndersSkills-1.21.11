@@ -3,7 +3,7 @@
   "id": "enderskills",
   "version": "${version}",
   "name": "Ender Skills",
-  "description": "Skills from the End: unlock Defense, Mobility and Offense skill trees at the altar. Fabric 1.21.11 port of Ender Skills (with Better Hurt Timer built in).",
+  "description": "Skills from the End: unlock Defense, Mobility and Offense skill trees at the altar. Fabric 1.21.11 port of Ender Skills (with Better Hurt Timer built in). Live portals follow the design of Immersive Portals by qouteall (Apache-2.0, see META-INF/NOTICE-ImmersivePortals.txt).",
   "authors": ["Arekkuusu", "cybercat5555", "PandizeYT (original mod)", "AH Felix (port)"],
   "contact": {
     "sources": "https://github.com/heytorfelix71-code/EndersSkills-1.21.11"

@@ -205,6 +205,15 @@ public final class EsSettings {
 	/** Guaranteed portal picture drawn on the screen layer (no shader pack can hide it): only with a shader pack, always, or never. */
 	public enum PortalHud { AUTO, ALWAYS, OFF }
 	public PortalHud portalHud = PortalHud.AUTO;
+	/**
+	 * Remote worlds (experimental): near a portal to another dimension the server sends the chunks around its far end, a few per tick.
+	 * First step of the live view of other dimensions and of crossing with no loading; for now they are only received and checked.
+	 */
+	public boolean remoteWorlds = false;
+	/** Chunks around the far end that are sent (1 = 3x3, 3 = 7x7, 6 = 13x13). */
+	public int remoteRadius = 3;
+	/** Most remote chunks sent to one player each tick (more = faster, heavier on the connection). */
+	public int remoteChunksPerTick = 2;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */

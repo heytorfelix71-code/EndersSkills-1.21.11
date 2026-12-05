@@ -1,0 +1,6 @@
+﻿Ender Skills (Fabric 1.21.11 port)
+
+The live portal system (remote worlds, seamless crossing, portal collision and transforms) follows the design of, and
+may contain code adapted from, Immersive Portals by qouteall (https://github.com/iPortalTeam/ImmersivePortalsMod),
+Copyright 2020 qouteall, licensed under the Apache License, Version 2.0 (see META-INF/LICENSE-ImmersivePortals.txt).
+Files containing adapted code carry a header saying so and that they were modified.

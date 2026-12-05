@@ -317,6 +317,9 @@ public final class EsNetwork {
 				dev.enderskills.logic.Aim.set(context.player(), payload.x(), payload.y(), payload.z()));
 		PayloadTypeRegistry.playC2S().register(WindowPayloads.Request.TYPE, WindowPayloads.Request.CODEC);
 		PayloadTypeRegistry.playS2C().register(WindowPayloads.Image.TYPE, WindowPayloads.Image.CODEC);
+		PayloadTypeRegistry.playS2C().register(RemotePayloads.Open.TYPE, RemotePayloads.Open.CODEC);
+		PayloadTypeRegistry.playS2C().register(RemotePayloads.Chunk.TYPE, RemotePayloads.Chunk.CODEC);
+		PayloadTypeRegistry.playS2C().register(RemotePayloads.Close.TYPE, RemotePayloads.Close.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WindowPayloads.Request.TYPE, (payload, context) ->
 				dev.enderskills.logic.PortalWindows.request(context.player(), payload.view(), payload.yaw(), payload.pitch()));
 		ServerPlayNetworking.registerGlobalReceiver(PortalAction.TYPE, (payload, context) ->
