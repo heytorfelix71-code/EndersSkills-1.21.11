@@ -23,6 +23,7 @@ public abstract class GameRendererLiveMixin {
 	private void enderskills$livePortals(LevelRenderer levelRenderer, GraphicsResourceAllocator pool, DeltaTracker delta, boolean outline,
 			Camera camera, Matrix4f rotation, Matrix4f projection, Matrix4f cull, GpuBufferSlice fog, Vector4f fogColor, boolean sky,
 			Operation<Void> original) {
+		dev.enderskills.client.fx.PortalHud.capture(camera.position(), rotation, projection);
 		dev.enderskills.client.fx.LivePortals.beforeLevel((GameRenderer) (Object) this, levelRenderer, pool, delta, camera, projection, cull, fog,
 				fogColor, sky);
 		original.call(levelRenderer, pool, delta, outline, camera, rotation, projection, cull, fog, fogColor, sky);

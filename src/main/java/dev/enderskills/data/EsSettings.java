@@ -202,6 +202,9 @@ public final class EsSettings {
 	public double portalParticleDensity = 0.5;
 	/** Portal shape: false = the flat oval (2D), true = a bubble with volume (each face bulges out like a lens, seen from any side). */
 	public boolean portal3d = false;
+	/** Guaranteed portal picture drawn on the screen layer (no shader pack can hide it): only with a shader pack, always, or never. */
+	public enum PortalHud { AUTO, ALWAYS, OFF }
+	public PortalHud portalHud = PortalHud.AUTO;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */

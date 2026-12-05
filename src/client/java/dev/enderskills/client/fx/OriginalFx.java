@@ -1234,6 +1234,11 @@ public final class OriginalFx {
 					net.minecraft.resources.Identifier view = live != null ? live : normal ? PortalWindowClient.texture(e.id) : null;
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
+					if (live == null && f > 0.3F && PortalHud.active()) {
+						// the guaranteed picture: drawn on the screen layer, where no shader pack can hide it
+						PortalHud.submit(e.pos.add(0, ry + 0.02, 0), new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0), rx, ry,
+								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+					}
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
 							rx, ry, 0.2, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 				}
