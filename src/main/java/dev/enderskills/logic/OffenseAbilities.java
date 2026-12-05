@@ -233,6 +233,10 @@ public final class OffenseAbilities {
 				x -> x != p && x.isAlive() && !x.isSpectator() && x.distanceToSqr(at) <= reach * reach && pullable(p, x))) {
 			Vec3 d = at.subtract(x.position().add(0, x.getBbHeight() * 0.5, 0));
 			double dist = d.length();
+			if (x instanceof LivingEntity inside && dist < Math.max(0.8, r * 0.3) + inside.getBbWidth() * 0.5) {
+				// inside the pitch-black middle: blind (besides the damage)
+				inside.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 60, 0, false, false, true), p);
+			}
 			if (dist < 0.4) {
 				continue;
 			}

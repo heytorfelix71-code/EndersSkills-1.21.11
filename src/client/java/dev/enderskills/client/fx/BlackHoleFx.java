@@ -17,8 +17,17 @@ import net.minecraft.world.phys.Vec3;
 public final class BlackHoleFx {
 	/** Disk colors from the inner edge to the outer one: white, gold, sky blue, blue-violet, violet, deep indigo. */
 	private static final int[] STOPS = {0xFFFFFF, 0xFFE8B0, 0x9AD8FF, 0x7A78FF, 0xB24CFF, 0x3A1A8C};
-	/** Below the last level: the same hole, all in purples (white, lilac, violet, purple, deep purple, indigo). */
-	private static final int[] PURPLE = {0xFFFFFF, 0xF0C8FF, 0xC88CFF, 0xA05CFF, 0x7A2CE0, 0x2A0A6C};
+	/** Below the last level: the colors made from the skill's color (purple unless changed in the settings), from white to deep. */
+	private static int[] palette(int rgb) {
+		return new int[] {0xFFFFFF, mix(rgb, 0xFFFFFF, 0.7), mix(rgb, 0xFFFFFF, 0.35), rgb & 0xFFFFFF, mix(rgb, 0x000000, 0.35), mix(rgb, 0x000000, 0.65)};
+	}
+
+	private static int mix(int a, int b, double f) {
+		int r = (int) ((a >> 16 & 255) * (1 - f) + (b >> 16 & 255) * f);
+		int g = (int) ((a >> 8 & 255) * (1 - f) + (b >> 8 & 255) * f);
+		int bl = (int) ((a & 255) * (1 - f) + (b & 255) * f);
+		return r << 16 | g << 8 | bl;
+	}
 	/** The colors of the hole being drawn (draw() runs on the render thread only). */
 	private static int[] stops = STOPS;
 
@@ -131,22 +140,22 @@ public final class BlackHoleFx {
 	/**
 	 * @param glow   additive colored quads (RenderTypes.lightning)
 	 * @param dark   opaque black quads, replayed before the glow (RenderTypes.debugQuads)
-	 * @param galaxy the purple galaxy texture (FxDraw.galaxy), for the hole below the last level
-	 * @param top    the last level: the black and white hole; otherwise the same hole in purples, with a galaxy for a horizon and in the disk
+	 * @param tint   the skill's color (purple by default): the whole hole is drawn in its shades
+	 * @param top    the last level: the hole keeps its original colors (black and white with shader packs)
 	 * @param radius the radius of the whole hole (the accretion disk reaches it)
 	 */
-	public static void draw(VertexConsumer glow, VertexConsumer dark, VertexConsumer galaxy, boolean top, Matrix4f m, double cx, double cy, double cz,
+	public static void draw(VertexConsumer glow, VertexConsumer dark, int tint, boolean top, Matrix4f m, double cx, double cy, double cz,
 			double radius, double time, float fade, float grow) {
-		stops = top ? STOPS : PURPLE;
+		stops = top ? STOPS : palette(tint);
 		try {
-			drawHole(glow, dark, galaxy, top, m, cx, cy, cz, radius, time, fade, grow);
+			drawHole(glow, dark, m, cx, cy, cz, radius, time, fade, grow);
 		} finally {
 			stops = STOPS;
 		}
 	}
 
-	private static void drawHole(VertexConsumer glow, VertexConsumer dark, VertexConsumer galaxy, boolean top, Matrix4f m, double cx, double cy,
-			double cz, double radius, double time, float fade, float grow) {
+	private static void drawHole(VertexConsumer glow, VertexConsumer dark, Matrix4f m, double cx, double cy, double cz, double radius, double time,
+			float fade, float grow) {
 		double core = Math.max(0.8, radius * 0.3) * grow * (1 + 0.015 * Math.sin(time * 0.3));
 		if (core < 0.05 || fade <= 0.01F) {
 			return;
@@ -175,16 +184,11 @@ public final class BlackHoleFx {
 
 		// 1. the event horizon: perfectly black, inside a huge faint aura of sky blue, violet and gold that swells like breathing
 		double breath = 1.0 + 0.06 * Math.sin(time * 0.11);
-		if (top) {
-			FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28);
-		} else {
-			// the purple hole: its horizon is a ball of galaxy
-			FxDraw.texSphere(galaxy, m, cx, cy, cz, core, 0xFFFFFFFF, 24, 1F, 0F);
-		}
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 7.0 * breath, FxDraw.argb(0x5A3CFF, 0.008F * a), 14);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.4 * breath, FxDraw.argb(0x7FA8FF, 0.014F * a), 16);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.7, FxDraw.argb(0xB48CFF, 0.022F * a), 16);
-		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.7, FxDraw.argb(0xFFE6A8, 0.03F * a), 16);
+		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28); // pitch black, solid: nothing shows through
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 7.0 * breath, FxDraw.argb(grad(0.9), 0.008F * a), 14);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.4 * breath, FxDraw.argb(grad(0.45), 0.014F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.7, FxDraw.argb(grad(0.75), 0.022F * a), 16);
+		FxDraw.sphere(glow, m, cx, cy, cz, core * 1.7, FxDraw.argb(grad(0.08), 0.03F * a), 16);
 
 		// 2. the accretion disk: a thick, wide band of light that spins faster at the inside, with spiral arms and fine filaments, much
 		// brighter on the side that comes towards you, hidden behind the horizon when the hole is in front of it. Three thin layers give it body.
@@ -199,8 +203,28 @@ public final class BlackHoleFx {
 			return FxDraw.argb(grad(Math.pow(t, 0.75)), (float) Math.min(1.0, light * 1.3) * a);
 		};
 		annulus(glow, m, c, u, v, inner, outer, 34, 140, axis, core * 1.02, diskShade);
-		if (!top) {
-			annulus(galaxy, m, c, u, v, inner, outer, 34, 140, axis, core * 1.02, diskShade); // the galaxy shows through the purple disk
+		// the same swirl seen face-on from wherever you look (above, below, the sides): a whirlpool always turned towards you, so the
+		// hole looks like a 3D whirl from every side and not a flat plate seen edge-on
+		annulus(glow, m, c, right, up, inner, outer * 0.75, 26, 120, null, 0, (t, ang) -> {
+			double spin = time * 0.05 / (0.15 + t);
+			double arms = 0.5 + 0.5 * Math.sin((ang + spin) * 2 + Math.pow(t, 0.5) * 16);
+			double light = (0.2 + 0.5 * arms * arms) * Math.pow(1 - t, 1.1) + 0.4 * Math.pow(1 - t, 8);
+			return FxDraw.argb(grad(Math.pow(t, 0.75)), (float) Math.min(1.0, light * 0.8) * a);
+		});
+
+		// little cube rocks (about 20 tiny asteroids) tumbling around the hole, each on its own tilted orbit
+		for (int i = 0; i < 20; i++) {
+			double base = frac(i * 0.6180339);
+			double rad = core * (1.6 + 2.4 * base);
+			double ang = i * 2.399963 + time * 0.02 / (0.3 + base);
+			double incl = (frac(i * 0.381966) - 0.5) * 1.2; // each orbit leans a little
+			Vec3 ou = u;
+			Vec3 ov = v.scale(Math.cos(incl)).add(n.scale(Math.sin(incl)));
+			Vec3 rock = c.add(ou.scale(Math.cos(ang) * rad)).add(ov.scale(Math.sin(ang) * rad));
+			double size = core * (0.035 + 0.04 * frac(i * 0.7548776));
+			int shade = 0x2A + (int) (0x28 * frac(i * 0.5698403));
+			FxDraw.cube(dark, m, rock.x, rock.y, rock.z, size, time * 0.05 * (1 + base) + i, time * 0.037 + i * 0.7,
+					0xFF000000 | shade << 16 | (shade - 4) << 8 | (shade + 6));
 		}
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 lift = n.scale(side * core * 0.07);

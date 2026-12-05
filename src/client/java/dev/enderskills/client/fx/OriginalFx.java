@@ -1180,7 +1180,7 @@ public final class OriginalFx {
 				Vec3 c = e.pos.add(0, 1, 0).subtract(cam);
 				// id 1: cast at the last level (black and white); below it the hole is purple
 				BlackHoleFx.draw(buffers.getBuffer(e.id == 1 ? RenderTypes.lightning() : FxDraw.glow()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
-						buffers.getBuffer(FxDraw.galaxy()), e.id == 1, m, c.x, c.y, c.z, r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
+						color("black_hole", 0x8A3CFF), e.id == 1, m, c.x, c.y, c.z, r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
 			}
 			case "gas_cloud" -> {
 				if (e.phase == CAST) {
