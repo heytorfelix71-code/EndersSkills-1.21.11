@@ -21,7 +21,10 @@ public final class EnderSkillsClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.PortalList.TYPE, (payload, context) -> PortalScreen.receive(payload));
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.VfxShape.TYPE, (payload, context) -> ShapeRenderer.add(payload));
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.HoleBlocks.TYPE, (payload, context) -> dev.enderskills.client.fx.HoleBlocksClient.receive(payload));
-		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> dev.enderskills.logic.Watchdog.clientTick(mc.isPaused()));
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			dev.enderskills.logic.Watchdog.clientTick(mc.isPaused());
+			dev.enderskills.logic.Potato.clientTick(mc.getFps(), mc.isPaused() || mc.screen != null, mc.level != null);
+		});
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.enderskills.client.fx.HoleBlocksClient::tick);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.HoleBlocksClient.reset());
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.SkillFx.TYPE, (payload, context) -> dev.enderskills.client.fx.OriginalFx.add(payload));

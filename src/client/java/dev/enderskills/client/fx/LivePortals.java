@@ -365,7 +365,7 @@ public final class LivePortals {
 		PREV = READY; // what was made last frame is what the portals inside this frame's views show
 		READY = old;
 		READY.clear();
-		if (broken || capturing != null || !EsSettings.get().livePortals || LINKS.isEmpty()) {
+		if (broken || capturing != null || !EsSettings.get().livePortals || dev.enderskills.logic.Potato.lite() || LINKS.isEmpty()) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();

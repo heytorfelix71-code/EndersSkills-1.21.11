@@ -50,7 +50,7 @@ public final class Vfx {
 	/** Particle count scaled by the global and the skill's particle settings, never above the cap. */
 	public static int n(int count) {
 		EsSettings s = EsSettings.get();
-		double k = s.vfxDensity * s.skillParticles.getOrDefault(skill, 1.0);
+		double k = s.vfxDensity * s.skillParticles.getOrDefault(skill, 1.0) * Potato.particles();
 		if (k <= 0) {
 			return 0;
 		}

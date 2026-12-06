@@ -980,6 +980,11 @@
   "enderskills.config.seamless_dimensions.desc": "Ao atravessar um portal para outra dimensão não aparece a tela de carregamento: você vê o novo lugar surgir à sua volta enquanto carrega (o outro lado fica carregado enquanto alguém está perto do portal, então é rápido).",
   "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",
   "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por quadro.",
-  "enderskills.config.live_portal_low_res_far": "Galáxia para portais longe",
+  "enderskills.config.potato_mode": "Modo leve (PC fraco)",
+  "enderskills.config.potato_mode.desc": "Deixa o mod mais leve para computadores fracos: sem visão ao vivo nos portais (fica a galáxia roxa), cerca de um terço das partículas, sem rastros. Auto: liga sozinho quando o jogo fica abaixo de 30 FPS por 10 segundos (avaliado de novo em cada mundo). Ligado: sempre. Desligado: nunca.",
+  "enderskills.config.potato_mode.auto": "Auto",
+  "enderskills.config.potato_mode.on": "Ligado",
+  "enderskills.config.potato_mode.off": "Desligado",
+  "enderskills.config.live_portal_low_res_far":"Galáxia para portais longe",
   "enderskills.config.live_portal_low_res_far.desc": "Um portal que aparece pequeno na tela (longe) mostra a imagem roxa de galáxia em vez da visão ao vivo, e nenhum mundo é desenhado para ele: mais leve para o jogo. De perto volta a visão ao vivo. Desligue para ter a visão ao vivo a qualquer distância."
 }

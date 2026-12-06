@@ -173,9 +173,10 @@ final class ShapeRenderer {
 				onPlayer(ctx, p, e.getValue(), cam, partial, now);
 			}
 		}
-		if ((cfg.vfxTrails && !TRAIL.isEmpty()) || (cfg.vfxVibrate && !VIBRATE.isEmpty())) {
+		boolean trails = cfg.vfxTrails && !dev.enderskills.logic.Potato.lite(); // light mode: no trails
+		if ((trails && !TRAIL.isEmpty()) || (cfg.vfxVibrate && !VIBRATE.isEmpty())) {
 			for (Map.Entry<Integer, long[]> e : TRAIL.entrySet()) {
-				if (cfg.vfxTrails && mc.level.getEntity(e.getKey()) instanceof AbstractClientPlayer p) {
+				if (trails && mc.level.getEntity(e.getKey()) instanceof AbstractClientPlayer p) {
 					trail(ctx, p, HISTORY.get(e.getKey()), (int) e.getValue()[1], cam, partial);
 				}
 			}

@@ -980,6 +980,11 @@
   "enderskills.config.seamless_dimensions.desc": "Going through a portal to another dimension shows no loading screen: you see the new place appear around you while it loads (the far end is kept loaded while someone is near the portal, so it is quick).",
   "enderskills.config.live_portal_count": "Live portals at once",
   "enderskills.config.live_portal_count.desc": "How many of the nearest portals show the live view at the same time (1 to 3). Each one draws the whole world once more per frame.",
-  "enderskills.config.live_portal_low_res_far": "Galaxy picture for far portals",
+  "enderskills.config.potato_mode": "Light mode (weak computers)",
+  "enderskills.config.potato_mode.desc": "Makes the mod lighter for weak computers: no live portal views (the purple galaxy picture instead), about a third of the particles, no trails. Auto: turns on by itself when the game stays under 30 FPS for 10 seconds (judged again in each world). On: always. Off: never.",
+  "enderskills.config.potato_mode.auto": "Auto",
+  "enderskills.config.potato_mode.on": "On",
+  "enderskills.config.potato_mode.off": "Off",
+  "enderskills.config.live_portal_low_res_far":"Galaxy picture for far portals",
   "enderskills.config.live_portal_low_res_far.desc": "A portal that looks small on the screen (far away) shows the purple galaxy picture instead of the live view, and no world is drawn for it: lighter on the game. Up close it shows the live view again. Switch off to keep the live view at any distance."
 }

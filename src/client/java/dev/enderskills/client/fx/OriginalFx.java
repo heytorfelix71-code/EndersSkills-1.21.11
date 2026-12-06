@@ -247,7 +247,7 @@ public final class OriginalFx {
 
 	private static int n(String skill, int count) {
 		EsSettings s = EsSettings.get();
-		double k = s.vfxDensity * s.skillParticles.getOrDefault(skill, 1.0);
+		double k = s.vfxDensity * s.skillParticles.getOrDefault(skill, 1.0) * dev.enderskills.logic.Potato.particles();
 		if (k <= 0) {
 			return 0;
 		}
@@ -1829,7 +1829,8 @@ public final class OriginalFx {
 			}
 		}
 		// little white sparks orbiting the portal, each with a short tail (like particles running around it)
-		int sparks = (int) Math.round(10 * Math.max(0.0, Math.min(1.0, dev.enderskills.data.EsSettings.get().portalParticleDensity)));
+		int sparks = (int) Math.round(10 * Math.max(0.0, Math.min(1.0, dev.enderskills.data.EsSettings.get().portalParticleDensity))
+				* dev.enderskills.logic.Potato.particles());
 		for (int k = 0; k < sparks; k++) {
 			double way = k % 2 == 0 ? 1.0 : -0.8;
 			double head = time * 0.06 * way + k * (Math.PI * 2 / sparks);
