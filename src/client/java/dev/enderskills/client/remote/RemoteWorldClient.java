@@ -70,6 +70,23 @@ public final class RemoteWorldClient {
 		return Math.abs(x - cx) <= 1 && Math.abs(z - cz) <= 1 && r.getChunkSource().hasChunk(x, z);
 	}
 
+	/** Why covers(at) is false, in words (for the log). */
+	public static String describe(net.minecraft.world.phys.Vec3 at) {
+		ClientLevel r = remote;
+		if (r == null) {
+			return dim == null ? "no remote world is open (is 'remote worlds' on? within 48 blocks?)" : "the remote world could not be made";
+		}
+		if (renderer == null) {
+			return renderDisabled ? "drawing other dimensions was switched off after an error (see above)" : "the remote world has no renderer (live portals off?)";
+		}
+		int x = net.minecraft.core.SectionPos.blockToSectionCoord(at.x);
+		int z = net.minecraft.core.SectionPos.blockToSectionCoord(at.z);
+		if (Math.abs(x - cx) > 1 || Math.abs(z - cz) > 1) {
+			return "the remote world open is another place (chunk " + cx + " " + cz + ", far end in chunk " + x + " " + z + ")";
+		}
+		return "the far end's chunk " + x + " " + z + " is not in the remote world yet";
+	}
+
 	/** Drawing the remote world failed: the live view of other dimensions is off until the game restarts (the galaxy shows instead). */
 	public static void disableRender(String what, Throwable e) {
 		renderDisabled = true;

@@ -109,6 +109,7 @@ public final class LivePortals {
 	private static boolean broken;
 	private static boolean loggedRemoteDraw;
 	private static boolean remoteNow;
+	private static String offReason;
 	private static long frame;
 	private static PerspectiveProjectionMatrixBuffer projection;
 	private static long shaderCheckAt;
@@ -297,6 +298,9 @@ public final class LivePortals {
 		float ty = 1F / Math.max(1.0E-4F, Math.abs(proj.m11()));
 		for (Link l : LINKS.values()) {
 			Long drawn = DRAWN.get(l.view);
+			if ((l.flags & SAME_DIM) == 0) {
+				explain(l, now, drawn); // step P4 test: why a portal to another dimension is (not) drawn live, in the log
+			}
 			if (!usable(l, now) || drawn == null || frame - drawn > 2) {
 				continue;
 			}
@@ -333,6 +337,30 @@ public final class LivePortals {
 		return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
 	}
 
+	/** Last reason written for each portal to another dimension, so the log gets one line per change (not one per frame). */
+	private static final Map<Integer, String> EXPLAINED = new HashMap<>();
+
+	private static void explain(Link l, long now, Long drawn) {
+		String why;
+		if ((l.flags & EXIT_KNOWN) == 0) {
+			why = "its far portal is not known to the server";
+		} else if ((l.flags & (OWN_FLAT | EXIT_FLAT)) != 0) {
+			why = "one of its ends lies flat (floor or ceiling)";
+		} else if (now - l.seen >= 3000) {
+			why = "no news from the server for 3 s";
+		} else if (!dev.enderskills.client.remote.RemoteWorldClient.covers(l.b)) {
+			why = dev.enderskills.client.remote.RemoteWorldClient.describe(l.b);
+		} else if (drawn == null || frame - drawn > 2) {
+			why = "its oval was not drawn lately (off the screen or too far)";
+		} else {
+			why = "ready";
+		}
+		if (!why.equals(EXPLAINED.put(l.view, why))) {
+			LOG.info("Ender Skills remote world: portal to another dimension (far end {} {} {}): {}", Math.round(l.b.x), Math.round(l.b.y),
+					Math.round(l.b.z), why);
+		}
+	}
+
 	private static Slot slot(int i, int w, int h) {
 		while (SLOTS.size() <= i) {
 			int k = SLOTS.size();
@@ -353,11 +381,24 @@ public final class LivePortals {
 		PREV = READY; // what was made last frame is what the portals inside this frame's views show
 		READY = old;
 		READY.clear();
-		if (broken || capturing != null || !EsSettings.get().livePortals || !dev.enderskills.logic.Quality.livePortals() || LINKS.isEmpty()) {
+		if (capturing != null || LINKS.isEmpty()) {
+			return;
+		}
+		String off = broken ? "live portals were switched off after an error"
+				: !EsSettings.get().livePortals ? "the option live portals is off"
+				: !dev.enderskills.logic.Quality.livePortals() ? "the graphics level is Low"
+				: shaderPackOn() ? "a shader pack is on" : null;
+		if (!java.util.Objects.equals(off, offReason)) {
+			offReason = off;
+			if (off != null) {
+				LOG.info("Ender Skills: live portals are not drawn now: {}", off);
+			}
+		}
+		if (off != null) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.level == null || mc.player == null || !camera.isInitialized() || levelRenderer.getCapturedFrustum() != null || shaderPackOn()) {
+		if (mc.level == null || mc.player == null || !camera.isInitialized() || levelRenderer.getCapturedFrustum() != null) {
 			return;
 		}
 		List<Link> pick = choose(camera, proj);
