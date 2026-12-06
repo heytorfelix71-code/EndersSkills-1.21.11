@@ -352,7 +352,7 @@ public final class Zones {
 				net.minecraft.world.level.ChunkPos exitChunk = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit()));
 				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 1);
 			}
-			double portalDensity = Math.max(0.0, Math.min(1.0, es.portalParticleDensity)) * Potato.particles();
+			double portalDensity = Math.max(0.0, Math.min(1.0, es.portalParticleDensity)) * Quality.particles();
 			int particleEvery = portalDensity <= 0.0 ? 0 : (int) Math.round(4.0 / portalDensity);
 			if (particleEvery > 0 && now % particleEvery == 0) { // few particles: they cost frames
 				z.level().sendParticles(z.exit() == null && z.radius() > 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.PORTAL,

@@ -405,7 +405,7 @@ public final class OffenseAbilities {
 		int ticksLeft = Math.max(1, span - age[0]);
 		int perTick = Math.max(Math.max(1, cfg.blackHoleBlocksPerTick), (int) Math.ceil(1.5 * Math.max(0, c.volume - c.removed) / ticksLeft));
 		boolean behind = c.round < maxRound;
-		carveStep(level, at, c, perTick, true, maxRound, behind ? CARVE_NANOS_BEHIND : CARVE_NANOS);
+		carveStep(level, at, c, perTick, true, maxRound, Quality.carveNanos(behind ? CARVE_NANOS_BEHIND : CARVE_NANOS));
 	}
 
 	/** One tick of carving; true when the crater is complete. Flying = the hole is still open (the blocks are shown flying into it). */
@@ -506,7 +506,7 @@ public final class OffenseAbilities {
 		int perTick = Math.max(1, dev.enderskills.data.EsSettings.get().blackHoleBlocksPerTick);
 		for (Iterator<Collapse> it = COLLAPSING.iterator(); it.hasNext();) {
 			Collapse k = it.next();
-			if (now > k.until() || carveStep(k.level(), k.at(), k.crater(), perTick, false, Integer.MAX_VALUE, CARVE_NANOS)) {
+			if (now > k.until() || carveStep(k.level(), k.at(), k.crater(), perTick, false, Integer.MAX_VALUE, Quality.carveNanos(CARVE_NANOS))) {
 				it.remove();
 			}
 		}
@@ -572,7 +572,7 @@ public final class OffenseAbilities {
 		int columns = 0;
 		int[] droplets = {0};
 		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
-		long stop = System.nanoTime() + CARVE_NANOS;
+		long stop = System.nanoTime() + Quality.carveNanos(CARVE_NANOS);
 		while (d.cursor < d.n && removed < limit && columns < 600 && System.nanoTime() < stop) {
 			int i = d.cursor++;
 			columns++;

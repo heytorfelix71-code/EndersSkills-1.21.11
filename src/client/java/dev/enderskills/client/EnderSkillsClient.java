@@ -23,7 +23,7 @@ public final class EnderSkillsClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.HoleBlocks.TYPE, (payload, context) -> dev.enderskills.client.fx.HoleBlocksClient.receive(payload));
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			dev.enderskills.logic.Watchdog.clientTick(mc.isPaused());
-			dev.enderskills.logic.Potato.clientTick(mc.getFps(), mc.isPaused() || mc.screen != null, mc.level != null);
+			dev.enderskills.logic.Quality.clientTick(mc.getFps(), mc.isPaused() || mc.screen != null, mc.level != null);
 		});
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.enderskills.client.fx.HoleBlocksClient::tick);
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.HoleBlocksClient.reset());

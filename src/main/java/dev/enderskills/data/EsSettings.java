@@ -228,11 +228,12 @@ public final class EsSettings {
 	/** A portal that is small on the screen (far away) gets its live view at half the resolution: it looks the same and costs about a quarter. */
 	public boolean livePortalLowResFar = true;
 	/**
-	 * Light mode for weak computers. AUTO: turns itself on while the game runs under about 30 FPS (and off again above about 50); ON:
-	 * always; OFF: never. While on: no live portal views (galaxy picture), far fewer particles, no trails.
+	 * Graphics level (see logic.Quality). LOW: galaxy portals, a third of the particles, no trails, slower crater digging. MEDIUM: one
+	 * live portal up close, 70% particles. HIGH: everything as set, faster crater digging. AUTO: picked from the computer, lowered when
+	 * the frame rate stays low.
 	 */
-	public enum Potato { AUTO, ON, OFF }
-	public Potato potatoMode = Potato.AUTO;
+	public enum Quality { AUTO, LOW, MEDIUM, HIGH }
+	public Quality quality = Quality.AUTO;
 	/** Not used any more (see dashTaps); kept so old config files still load. */
 	public boolean dashDoubleTap = true;
 	/** Dash (left Alt) and Warp (right Alt) fire after this many quick presses of their key: 1 to 3. */

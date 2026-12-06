@@ -980,11 +980,12 @@
   "enderskills.config.seamless_dimensions.desc": "Ao atravessar um portal para outra dimensão não aparece o ecrã de carregamento: vês o novo sítio surgir à tua volta enquanto carrega (o outro lado fica carregado enquanto alguém está perto do portal, por isso é rápido).",
   "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",
   "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por fotograma.",
-  "enderskills.config.potato_mode": "Modo leve (PC fraco)",
-  "enderskills.config.potato_mode.desc": "Deixa o mod mais leve para computadores fracos: sem visão ao vivo nos portais (fica a galáxia roxa), cerca de um terço das partículas, sem rastos. Auto: liga sozinho quando o jogo fica abaixo de 30 FPS durante 10 segundos (avaliado de novo em cada mundo). Ligado: sempre. Desligado: nunca.",
-  "enderskills.config.potato_mode.auto": "Auto",
-  "enderskills.config.potato_mode.on": "Ligado",
-  "enderskills.config.potato_mode.off": "Desligado",
+  "enderskills.config.quality": "Nível gráfico",
+  "enderskills.config.quality.desc": "Quanto o mod desenha, de acordo com o teu computador. Baixo: portais mostram a galáxia roxa com estrelas (sem visão ao vivo), um terço das partículas, sem rastos, o buraco negro escava com mais calma. Médio: visão ao vivo só no portal mais perto (os longe ficam com a galáxia), 70% das partículas. Alto: tudo como configurado, e o buraco negro escava mais depressa. Auto: escolhido pelo teu computador, e baixa sozinho se o jogo ficar lento (abaixo de 45 FPS no Alto, 30 no Médio) durante 10 segundos.",
+  "enderskills.config.quality.auto": "Auto",
+  "enderskills.config.quality.low": "Baixo (PC fraco)",
+  "enderskills.config.quality.medium": "Médio",
+  "enderskills.config.quality.high": "Alto",
   "enderskills.config.live_portal_low_res_far":"Galáxia para portais longe",
   "enderskills.config.live_portal_low_res_far.desc": "Um portal que aparece pequeno no ecrã (longe) mostra a imagem roxa de galáxia em vez da visão ao vivo, e nenhum mundo é desenhado para ele: mais leve para o jogo. De perto volta a visão ao vivo. Desliga para ter a visão ao vivo a qualquer distância."
 }

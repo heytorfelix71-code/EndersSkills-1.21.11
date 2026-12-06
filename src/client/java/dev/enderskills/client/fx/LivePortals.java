@@ -335,13 +335,13 @@ public final class LivePortals {
 			}
 			// small on the screen (far away): the usual galaxy picture, and no world is drawn for it at all (a low-resolution view
 			// looked pixelated, and still cost a whole world drawing)
-			if (EsSettings.get().livePortalLowResFar && half(l, cam, camera, proj)) {
+			if (dev.enderskills.logic.Quality.farGalaxy(EsSettings.get().livePortalLowResFar) && half(l, cam, camera, proj)) {
 				continue;
 			}
 			out.add(l);
 		}
 		out.sort((x, y) -> Double.compare(x.a.distanceToSqr(cam), y.a.distanceToSqr(cam)));
-		int max = Math.max(1, Math.min(3, EsSettings.get().livePortalCount));
+		int max = Math.max(1, Math.min(3, dev.enderskills.logic.Quality.livePortalMax(EsSettings.get().livePortalCount)));
 		return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
 	}
 
@@ -365,7 +365,7 @@ public final class LivePortals {
 		PREV = READY; // what was made last frame is what the portals inside this frame's views show
 		READY = old;
 		READY.clear();
-		if (broken || capturing != null || !EsSettings.get().livePortals || dev.enderskills.logic.Potato.lite() || LINKS.isEmpty()) {
+		if (broken || capturing != null || !EsSettings.get().livePortals || !dev.enderskills.logic.Quality.livePortals() || LINKS.isEmpty()) {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();

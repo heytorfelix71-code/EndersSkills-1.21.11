@@ -173,7 +173,7 @@ final class ShapeRenderer {
 				onPlayer(ctx, p, e.getValue(), cam, partial, now);
 			}
 		}
-		boolean trails = cfg.vfxTrails && !dev.enderskills.logic.Potato.lite(); // light mode: no trails
+		boolean trails = cfg.vfxTrails && dev.enderskills.logic.Quality.trails();
 		if ((trails && !TRAIL.isEmpty()) || (cfg.vfxVibrate && !VIBRATE.isEmpty())) {
 			for (Map.Entry<Integer, long[]> e : TRAIL.entrySet()) {
 				if (trails && mc.level.getEntity(e.getKey()) instanceof AbstractClientPlayer p) {
