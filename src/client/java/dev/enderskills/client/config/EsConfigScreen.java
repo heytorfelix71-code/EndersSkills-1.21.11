@@ -394,6 +394,7 @@ public final class EsConfigScreen {
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));
 				g.option(num("portal_particles", def.portalParticleDensity, 0, 1, () -> c.portalParticleDensity, v -> c.portalParticleDensity = v));
 				g.option(integer("live_portal_count", def.livePortalCount, 1, 3, () -> c.livePortalCount, v -> c.livePortalCount = v));
+				g.option(bool("live_portal_low_res_far", def.livePortalLowResFar, () -> c.livePortalLowResFar, v -> c.livePortalLowResFar = v));
 				g.option(bool("portal_always_open", def.portalAlwaysOpen, () -> c.portalAlwaysOpen, v -> c.portalAlwaysOpen = v));
 				g.option(integer("portal_close_start", def.portalAutoCloseStart, 1, 100000, () -> c.portalAutoCloseStart, v -> c.portalAutoCloseStart = v));
 				g.option(integer("portal_close_end", def.portalAutoCloseEnd, 1, 100000, () -> c.portalAutoCloseEnd, v -> c.portalAutoCloseEnd = v));

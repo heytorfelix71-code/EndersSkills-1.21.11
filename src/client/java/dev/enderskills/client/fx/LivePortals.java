@@ -60,15 +60,19 @@ public final class LivePortals {
 	private record View(Vec3 pos, float yaw, Vec3 planePoint, Vec3 planeNormal) {
 	}
 
-	/** One picture: a render target and the texture the oval samples it through. */
+	/**
+	 * One picture: a render target and the texture the oval samples it through. Each place has two, used every other frame: while one is
+	 * drawn, the portals seen inside it show the other (the picture of the frame before), so a portal inside a portal is a real mirror
+	 * tunnel without drawing the world even once more.
+	 */
 	private static final class Slot {
 		final TextureTarget target;
 		final Identifier id;
 		final LiveTexture texture = new LiveTexture();
 
-		Slot(int index, int w, int h) {
-			target = new TextureTarget("Ender Skills live portal " + index, w, h, true);
-			id = EnderSkills.id("live_portal/" + index);
+		Slot(String name, int w, int h) {
+			target = new TextureTarget("Ender Skills live portal " + name, w, h, true);
+			id = EnderSkills.id("live_portal/" + name);
 			Minecraft.getInstance().getTextureManager().register(id, texture);
 		}
 	}
@@ -96,7 +100,11 @@ public final class LivePortals {
 	private static final Map<Integer, Long> DRAWN = new HashMap<>();
 	private static final List<Slot> SLOTS = new ArrayList<>();
 	/** The pictures made this frame, by portal. */
-	private static final Map<Integer, Slot> READY = new HashMap<>();
+	private static Map<Integer, Slot> READY = new HashMap<>();
+	/** The pictures of the frame before, by portal: what the portals seen inside a portal's view show. */
+	private static Map<Integer, Slot> PREV = new HashMap<>();
+	/** Portals drawn at half the resolution now (small on the screen); changed only past a margin, so it never flickers. */
+	private static final java.util.Set<Integer> HALF = new java.util.HashSet<>();
 	private static RenderTarget capturing;
 	private static Vec3 hiddenExit;
 	private static boolean broken;
@@ -154,6 +162,8 @@ public final class LivePortals {
 		LINKS.clear();
 		DRAWN.clear();
 		READY.clear();
+		PREV.clear();
+		HALF.clear();
 		capturing = null;
 		hiddenExit = null;
 	}
@@ -175,13 +185,37 @@ public final class LivePortals {
 		}
 	}
 
-	/** The live picture for this portal this frame, or null (then the usual look). Never inside a portal's own view. */
+	/**
+	 * The live picture for this portal this frame, or null (then the usual look). Inside a portal's view: the picture of the frame before
+	 * (never the one being drawn), so portals seen through portals are live too, one inside the other, at no cost.
+	 */
 	public static Identifier texture(int view) {
-		if (capturing != null) {
-			return null;
+		Slot s = capturing != null ? PREV.get(view) : READY.get(view);
+		return s != null && s.target != capturing ? s.id : null;
+	}
+
+	/** True while the world is being drawn for a portal's view. */
+	public static boolean inView() {
+		return capturing != null;
+	}
+
+	/** Whether this portal looks small on the screen now (its oval under about a third of the screen's height). */
+	private static boolean half(Link l, Vec3 cam, Camera camera, Matrix4f proj) {
+		double ry = Math.max(1.1, Math.min(l.radius, 2.2));
+		Vec3 mid = l.a.add(0, ry + 0.02, 0).subtract(cam);
+		Matrix4f rot = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
+		float depth = -rot.transformPosition(new Vector3f((float) mid.x, (float) mid.y, (float) mid.z)).z;
+		if (depth <= 0.5F) {
+			HALF.remove(l.view);
+			return false; // right in front of you
 		}
-		Slot s = READY.get(view);
-		return s != null ? s.id : null;
+		double share = ry * Math.abs(proj.m11()) / depth; // the oval's height as a share of the screen's
+		if (share < 0.30) {
+			HALF.add(l.view);
+		} else if (share > 0.40) {
+			HALF.remove(l.view);
+		}
+		return HALF.contains(l.view);
 	}
 
 	private static boolean shaderPackOn() {
@@ -302,7 +336,8 @@ public final class LivePortals {
 
 	private static Slot slot(int i, int w, int h) {
 		while (SLOTS.size() <= i) {
-			SLOTS.add(new Slot(SLOTS.size(), w, h));
+			int k = SLOTS.size();
+			SLOTS.add(new Slot((k / 2) + ((k & 1) == 0 ? "a" : "b"), w, h));
 		}
 		Slot s = SLOTS.get(i);
 		if (s.target.width != w || s.target.height != h) {
@@ -315,6 +350,9 @@ public final class LivePortals {
 	public static void beforeLevel(GameRenderer gameRenderer, LevelRenderer levelRenderer, GraphicsResourceAllocator pool, DeltaTracker delta,
 			Camera camera, Matrix4f proj, Matrix4f cull, GpuBufferSlice fog, Vector4f fogColor, boolean sky) {
 		frame++;
+		Map<Integer, Slot> old = PREV;
+		PREV = READY; // what was made last frame is what the portals inside this frame's views show
+		READY = old;
 		READY.clear();
 		if (broken || capturing != null || !EsSettings.get().livePortals || LINKS.isEmpty()) {
 			return;
@@ -347,7 +385,10 @@ public final class LivePortals {
 				if (v == null) {
 					continue;
 				}
-				Slot s = slot(i, main.width, main.height);
+				// half the resolution for a portal small on the screen: the same look (it is a few hundred pixels at most), a quarter the cost
+				boolean half = EsSettings.get().livePortalLowResFar && half(l, pos0, camera, proj);
+				int div = half ? 2 : 1;
+				Slot s = slot(i * 2 + (int) (frame & 1), Math.max(1, main.width / div), Math.max(1, main.height / div));
 				access.enderskills$setRotation(v.yaw, pitch0);
 				access.enderskills$setPosition(v.pos);
 				access.enderskills$setDetached(true); // so you see yourself through it

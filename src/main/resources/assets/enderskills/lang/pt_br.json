@@ -979,5 +979,7 @@
   "enderskills.config.seamless_dimensions": "Sem tela de carregamento entre dimensões",
   "enderskills.config.seamless_dimensions.desc": "Ao atravessar um portal para outra dimensão não aparece a tela de carregamento: você vê o novo lugar surgir à sua volta enquanto carrega (o outro lado fica carregado enquanto alguém está perto do portal, então é rápido).",
   "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",
-  "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por quadro."
+  "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por quadro.",
+  "enderskills.config.live_portal_low_res_far": "Visão ao vivo leve para portais longe",
+  "enderskills.config.live_portal_low_res_far.desc": "Um portal que aparece pequeno na tela (longe) ganha a visão ao vivo em meia resolução: fica igual e custa cerca de um quarto. Portais vistos dentro de portais reaproveitam a imagem do quadro anterior, então o túnel de espelho não custa nada. Desligue se os portais longe parecerem errados."
 }

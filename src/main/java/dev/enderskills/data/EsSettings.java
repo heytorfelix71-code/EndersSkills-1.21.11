@@ -225,6 +225,8 @@ public final class EsSettings {
 	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
+	/** A portal that is small on the screen (far away) gets its live view at half the resolution: it looks the same and costs about a quarter. */
+	public boolean livePortalLowResFar = true;
 	/** Not used any more (see dashTaps); kept so old config files still load. */
 	public boolean dashDoubleTap = true;
 	/** Dash (left Alt) and Warp (right Alt) fire after this many quick presses of their key: 1 to 3. */

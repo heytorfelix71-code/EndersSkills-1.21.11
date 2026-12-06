@@ -9,9 +9,11 @@ in vec4 Color;
 
 out vec4 vertexColor;
 out vec2 texCoord0;
+out vec4 clipPos;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     vertexColor = Color;
     texCoord0 = UV0;
+    clipPos = gl_Position;
 }
