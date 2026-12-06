@@ -1124,6 +1124,9 @@ public final class OriginalFx {
 		if (mc.level == null || !enabled()) {
 			return;
 		}
+		if (LivePortals.inRemoteView()) {
+			return; // the view of another dimension: this world's effects (at this world's places) do not belong there
+		}
 		if (EFFECTS.isEmpty() && BOLTS.isEmpty() && FISTS.isEmpty() && ARCS.isEmpty() && SPRITES.isEmpty()) {
 			return; // nothing to draw: no work at all this frame (it used to set up its buffers every frame anyway)
 		}

@@ -8,6 +8,7 @@ import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -38,6 +39,12 @@ public final class RemoteWorldClient {
 	private static int failed;
 	private static boolean reported;
 	private static boolean broken;
+	/** The remote world's own renderer (step P4), and whether drawing it failed once (then never again until a restart). */
+	private static LevelRenderer renderer;
+	private static boolean renderDisabled;
+	/** The chunk the remote world is centered on. */
+	private static int cx;
+	private static int cz;
 
 	private RemoteWorldClient() {
 	}
@@ -45,6 +52,68 @@ public final class RemoteWorldClient {
 	/** The world of the other side, or null (none open, still building, or switched off after an error). */
 	public static ClientLevel level() {
 		return remote;
+	}
+
+	/** The renderer of the world of the other side, or null (none, live portals off, or switched off after an error). */
+	public static LevelRenderer renderer() {
+		return renderer;
+	}
+
+	/** True when the world of the other side is open around this spot (it is that portal's far end) and can be drawn. */
+	public static boolean covers(net.minecraft.world.phys.Vec3 at) {
+		ClientLevel r = remote;
+		if (r == null || renderer == null) {
+			return false;
+		}
+		int x = net.minecraft.core.SectionPos.blockToSectionCoord(at.x);
+		int z = net.minecraft.core.SectionPos.blockToSectionCoord(at.z);
+		return Math.abs(x - cx) <= 1 && Math.abs(z - cz) <= 1 && r.getChunkSource().hasChunk(x, z);
+	}
+
+	/** Drawing the remote world failed: the live view of other dimensions is off until the game restarts (the galaxy shows instead). */
+	public static void disableRender(String what, Throwable e) {
+		renderDisabled = true;
+		LOG.warn("Ender Skills remote world: {}; the live view of other dimensions is off until the game restarts (portals show the galaxy)", what, e);
+		LevelRenderer own = renderer;
+		renderer = null;
+		ClientLevel r = remote;
+		if (r != null) {
+			// the world keeps telling a renderer about changes: give it the normal one back before this one is freed
+			try {
+				((dev.enderskills.mixin.client.ClientLevelAccessor) r).enderskills$setLevelRenderer(Minecraft.getInstance().levelRenderer);
+			} catch (Throwable t) {
+				// nothing else to do: the world is dropped with the next view anyway
+			}
+		}
+		closeRenderer(own);
+	}
+
+	private static LevelRenderer newRenderer(Minecraft mc) {
+		try {
+			LevelRenderer r = new LevelRenderer(mc, mc.getEntityRenderDispatcher(), mc.getBlockEntityRenderDispatcher(), mc.renderBuffers(),
+					new net.minecraft.client.renderer.state.LevelRenderState(), mc.gameRenderer.getFeatureRenderDispatcher());
+			r.onResourceManagerReload(mc.getResourceManager()); // its sky
+			return r;
+		} catch (Throwable e) {
+			disableRender("could not make a renderer for the remote world", e);
+			return null;
+		}
+	}
+
+	private static void closeRenderer(LevelRenderer r) {
+		if (r == null) {
+			return;
+		}
+		try {
+			r.setLevel(null);
+		} catch (Throwable e) {
+			// freeing what it held: nothing else to do
+		}
+		try {
+			r.close();
+		} catch (Throwable e) {
+			// as above
+		}
 	}
 
 	public static void open(RemotePayloads.Open p) {
@@ -73,11 +142,26 @@ public final class RemoteWorldClient {
 			}
 			ClientLevel.ClientLevelData data = new ClientLevel.ClientLevelData(mc.level.getDifficulty(), mc.level.getLevelData().isHardcore(), false);
 			int view = p.radius() + 1;
-			// the remote world tells the normal level renderer about changed sections; it only rebuilds sections of the normal world, so
-			// at worst a section of this world is rebuilt once for nothing (the next step gives the remote world its own renderer)
-			remote = new ClientLevel(connection, data, p.dim(), type, view, view, mc.levelRenderer, false, p.hashedSeed(), p.seaLevel());
+			// step P4: the remote world gets its own level renderer (with Sodium, its own Sodium renderer too), so its changed sections
+			// are rebuilt there and the live portal can draw it. Without one (live portals off, or it failed) the normal renderer is told,
+			// which only rebuilds sections of the normal world: harmless
+			LevelRenderer own = renderDisabled || !dev.enderskills.data.EsSettings.get().livePortals ? null : newRenderer(mc);
+			remote = new ClientLevel(connection, data, p.dim(), type, view, view, own != null ? own : mc.levelRenderer, false, p.hashedSeed(),
+					p.seaLevel());
 			remote.getChunkSource().updateViewCenter(p.cx(), p.cz());
+			cx = p.cx();
+			cz = p.cz();
 			LOG.info("Ender Skills remote world: client world of {} created", p.dim().identifier());
+			if (own != null) {
+				try {
+					own.setLevel(remote);
+					renderer = own;
+					LOG.info("Ender Skills remote world: renderer of {} ready (live view through the portal)", p.dim().identifier());
+				} catch (Throwable e) {
+					disableRender("its renderer could not take the world of " + p.dim().identifier(), e);
+					closeRenderer(own);
+				}
+			}
 		} catch (Throwable e) {
 			fail("could not create the client world of " + p.dim().identifier(), e);
 		}
@@ -171,6 +255,9 @@ public final class RemoteWorldClient {
 	}
 
 	private static void drop() {
+		LevelRenderer own = renderer;
+		renderer = null;
+		closeRenderer(own);
 		ClientLevel r = remote;
 		remote = null;
 		if (r != null) {

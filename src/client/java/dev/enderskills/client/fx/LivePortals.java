@@ -40,7 +40,8 @@ import dev.enderskills.network.EsNetwork;
  * Live portals (experimental): before the game draws the world, it draws it once more for the nearest portal (or a few), seen from
  * behind the far portal as if you were looking through it, into a picture the size of the screen. The portal's oval then shows that
  * picture at the same spot of the screen, so it is a real window: depth, moving mobs, yourself from behind when the two ends face
- * each other (the "mirror"). Same dimension only, and not with a shader pack. Any error turns it off until the game restarts and the
+ * each other (the "mirror"). A portal to another dimension is drawn the same way from the remote world the server sends around its far
+ * end (step P4, with the option remote worlds on), by that world's own renderer. Not with a shader pack. Any error turns it off until the game restarts and the
  * portals go back to the picture traced by the server (or the galaxy).
  */
 public final class LivePortals {
@@ -108,6 +109,8 @@ public final class LivePortals {
 	private static RenderTarget capturing;
 	private static Vec3 hiddenExit;
 	private static boolean broken;
+	private static boolean loggedRemoteDraw;
+	private static boolean remoteNow;
 	private static long frame;
 	private static PerspectiveProjectionMatrixBuffer projection;
 	private static long shaderCheckAt;
@@ -199,6 +202,11 @@ public final class LivePortals {
 		return capturing != null;
 	}
 
+	/** True while another dimension (the remote world) is being drawn for a portal's view. */
+	public static boolean inRemoteView() {
+		return capturing != null && remoteNow;
+	}
+
 	/** Whether this portal looks small on the screen now (its oval under about a third of the screen's height). */
 	private static boolean half(Link l, Vec3 cam, Camera camera, Matrix4f proj) {
 		double ry = Math.max(1.1, Math.min(l.radius, 2.2));
@@ -246,7 +254,13 @@ public final class LivePortals {
 	}
 
 	private static boolean usable(Link l, long now) {
-		return (l.flags & SAME_DIM) != 0 && (l.flags & EXIT_KNOWN) != 0 && (l.flags & (OWN_FLAT | EXIT_FLAT)) == 0 && now - l.seen < 3000;
+		return ((l.flags & SAME_DIM) != 0 || remote(l)) && (l.flags & EXIT_KNOWN) != 0 && (l.flags & (OWN_FLAT | EXIT_FLAT)) == 0
+				&& now - l.seen < 3000;
+	}
+
+	/** A portal to another dimension whose far side is the remote world held now (step P4): drawn by that world's own renderer. */
+	private static boolean remote(Link l) {
+		return (l.flags & SAME_DIM) == 0 && dev.enderskills.client.remote.RemoteWorldClient.covers(l.b);
 	}
 
 	/** The camera behind the far portal: where you stand and look, carried from this portal to the other one (as you would come out). */
@@ -310,14 +324,15 @@ public final class LivePortals {
 			}
 			// the far side must be in the chunks your game has: beyond your render distance there is nothing to draw, and the portal
 			// would show an empty sky (it looked invisible). Then it keeps the usual picture, and no world is drawn for nothing
-			if (level == null || !level.getChunkSource().hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(l.b.x),
-					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z))) {
+			boolean other = (l.flags & SAME_DIM) == 0; // another dimension: its chunks were checked by remote(l) in usable(l)
+			if (!other && (level == null || !level.getChunkSource().hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(l.b.x),
+					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z)))) {
 				continue;
 			}
 			// the far side must also be well inside your render distance: past its edge only coarse far-terrain pictures (Voxy) are
 			// there, and the view looked pixelated. Then the usual galaxy picture
 			double reach = Math.max(1, Minecraft.getInstance().options.getEffectiveRenderDistance() - 2) * 16.0;
-			if (Math.abs(l.b.x - cam.x) > reach || Math.abs(l.b.z - cam.z) > reach) {
+			if (!other && (Math.abs(l.b.x - cam.x) > reach || Math.abs(l.b.z - cam.z) > reach)) {
 				continue;
 			}
 			double ry = Math.max(1.1, Math.min(l.radius, 2.2));
@@ -407,13 +422,32 @@ public final class LivePortals {
 					projection = new PerspectiveProjectionMatrixBuffer("enderskills live portal");
 				}
 				RenderSystem.setProjectionMatrix(projection.getBuffer(clipped), ProjectionType.PERSPECTIVE);
+				// the same dimension: the game's own renderer; another one: the remote world's own renderer (step P4)
+				boolean other = (l.flags & SAME_DIM) == 0;
+				LevelRenderer drawer = other ? dev.enderskills.client.remote.RemoteWorldClient.renderer() : levelRenderer;
+				if (drawer == null) {
+					continue;
+				}
 				capturing = s.target;
 				hiddenExit = l.b;
+				remoteNow = other;
 				try {
-					levelRenderer.renderLevel(pool, delta, false, camera, rot, clipped, cull, fog, fogColor, sky);
+					drawer.renderLevel(pool, delta, false, camera, rot, clipped, cull, fog, fogColor, sky);
+				} catch (Throwable t) {
+					if (!other) {
+						throw t;
+					}
+					// only the other dimension's view is given up: live portals in this dimension go on
+					dev.enderskills.client.remote.RemoteWorldClient.disableRender("drawing the remote world failed", t);
+					continue;
 				} finally {
 					capturing = null;
 					hiddenExit = null;
+					remoteNow = false;
+				}
+				if (other && !loggedRemoteDraw) {
+					loggedRemoteDraw = true;
+					LOG.info("Ender Skills remote world: drawn live through the portal for the first time");
 				}
 				s.texture.use(s.target);
 				READY.put(l.view, s);

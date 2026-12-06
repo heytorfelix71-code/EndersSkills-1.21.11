@@ -17,6 +17,7 @@
     "MinecraftLiveMixin",
     "ClientPacketListenerSeamlessMixin",
     "ClientPacketListenerAccessor",
+    "ClientLevelAccessor",
     "MinecraftAttackMixin"
   ],
   "injectors": {
