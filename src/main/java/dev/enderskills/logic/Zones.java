@@ -274,9 +274,14 @@ public final class Zones {
 	 * the live view of the portal shows). Two portals facing each other do not turn you at all.
 	 */
 	static float turnThrough(Zone a, Zone b, LivingEntity e) {
+		return turnThrough(a, b, e.position());
+	}
+
+	/** The same, for something coming from the point from (the side of portal a it enters by). */
+	static float turnThrough(Zone a, Zone b, Vec3 from) {
 		Vec3 na = a.normal();
 		Vec3 c = a.center();
-		double side = a.orient() == Zone.MOUNT ? 1.0 : ((e.getX() - c.x) * na.x + (e.getZ() - c.z) * na.z >= 0 ? 1.0 : -1.0);
+		double side = a.orient() == Zone.MOUNT ? 1.0 : ((from.x - c.x) * na.x + (from.z - c.z) * na.z >= 0 ? 1.0 : -1.0);
 		double out = b.orient() == Zone.MOUNT ? 1.0 : side;
 		double k = -side * out;
 		return net.minecraft.util.Mth.wrapDegrees((float) (b.yaw() + (k < 0 ? 180.0 : 0.0) - a.yaw()));
@@ -459,10 +464,88 @@ public final class Zones {
 					z.onUse().accept(used);
 				}
 			}
+			if (cfg.portalProjectiles && z.exit() != null && !flat) {
+				projectiles(z, now, c, n, rx, ry, insideNow);
+			}
 		}
 		INSIDE.clear();
 		INSIDE.addAll(insideNow);
 		INSIDE.addAll(RECENT.keySet());
+	}
+
+	/**
+	 * Arrows, tridents, snowballs, fireballs, pearls... that fly through a standing portal come out of the far one (also standing), at the
+	 * same spot of the oval and with the same speed, turned the way a player would be. A fast projectile moves up to a few blocks a tick,
+	 * so the test is whether its path since the last tick crossed the oval, not where it is now. Fishing hooks stay (their line would
+	 * snap).
+	 */
+	private static void projectiles(Zone z, int now, Vec3 c, Vec3 n, double rx, double ry, java.util.Set<UUID> insideNow) {
+		ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
+		Zone other = at(target, z.exit());
+		if (other == null || other.horizontal()) {
+			return;
+		}
+		double midY = c.y + ry + 0.02;
+		double tx = -n.z;
+		double tz = n.x;
+		AABB box = new AABB(c.x - rx - 6, c.y - 6, c.z - rx - 6, c.x + rx + 6, midY + ry + 6, c.z + rx + 6);
+		for (net.minecraft.world.entity.projectile.Projectile p : z.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
+				box, x -> x.isAlive() && !(x instanceof net.minecraft.world.entity.projectile.FishingHook))) {
+			UUID id = p.getUUID();
+			if (RECENT.containsKey(id)) {
+				insideNow.add(id);
+				continue;
+			}
+			Vec3 from = new Vec3(p.xo, p.yo, p.zo);
+			Vec3 to = p.position();
+			double before = (from.x - c.x) * n.x + (from.z - c.z) * n.z;
+			double after = (to.x - c.x) * n.x + (to.z - c.z) * n.z;
+			if (before == 0 || before * after > 0) {
+				continue; // did not cross the portal's plane this tick
+			}
+			if (z.orient() == Zone.MOUNT && before < 0) {
+				continue; // a portal on a wall is closed from behind
+			}
+			Vec3 hit = from.add(to.subtract(from).scale(before / (before - after)));
+			double lat = (hit.x - c.x) * tx + (hit.z - c.z) * tz;
+			double up = hit.y - midY;
+			if ((lat * lat) / (rx * rx) + (up * up) / (ry * ry) > 1.0) {
+				continue; // went past the oval, not through it
+			}
+			if (!target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()))) {
+				continue; // the far end is not loaded: it goes on its way here
+			}
+			float turned = turnThrough(z, other, from);
+			Vec3 motion = turn(p.getDeltaMovement(), turned);
+			// the same spot of the far oval (its size may differ: kept inside it), a little out of it along the flight
+			double orx = ovalRx(Math.max(0.5, other.radius()));
+			double ory = ovalRy(Math.max(0.5, other.radius()));
+			Vec3 nb = other.normal();
+			Vec3 off = turn(new Vec3(hit.x - c.x, 0, hit.z - c.z), turned);
+			double lb = Math.max(-orx * 0.9, Math.min(orx * 0.9, off.x * -nb.z + off.z * nb.x));
+			double ub = Math.max(-ory * 0.9, Math.min(ory * 0.9, up));
+			Vec3 oc = other.center();
+			Vec3 dir = motion.lengthSqr() > 1.0E-6 ? motion.normalize() : nb;
+			Vec3 out = new Vec3(oc.x - nb.z * lb, oc.y + ory + 0.02 + ub, oc.z + nb.x * lb).add(dir.scale(0.6));
+			RECENT.put(id, now + 4);
+			insideNow.add(id);
+			float yaw = p.getYRot() + turned;
+			if (target != z.level()) {
+				net.minecraft.world.entity.Entity moved = p.teleport(new net.minecraft.world.level.portal.TeleportTransition(target, out, motion, yaw,
+						p.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+				if (moved != null) {
+					RECENT.put(moved.getUUID(), now + 4);
+					moved.setDeltaMovement(motion);
+					moved.hurtMarked = true; // tell the clients the new speed
+				}
+			} else {
+				p.teleportTo(out.x, out.y, out.z);
+				p.setYRot(yaw);
+				p.yRotO = yaw;
+				p.setDeltaMovement(motion);
+				p.hurtMarked = true;
+			}
+		}
 	}
 
 	/**

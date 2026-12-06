@@ -218,6 +218,8 @@ public final class EsSettings {
 	public boolean portalActThrough = true;
 	/** Mobs go through the portals to other dimensions too (bosses never); within one dimension they always could. */
 	public boolean portalMobsCross = true;
+	/** Arrows, tridents, snowballs, fireballs and other projectiles fly through standing portals and come out of the far one. */
+	public boolean portalProjectiles = true;
 	/**
 	 * Mobs on the other side see you through the portal: hostile ones (zombies, piglins...) walk to it and come through, endermen teleport
 	 * into it. Keeps the far end running like a vanilla Nether portal does while you stand near.

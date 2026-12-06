@@ -393,6 +393,7 @@ public final class EsConfigScreen {
 						.build());
 				g.option(bool("portal_act_through", def.portalActThrough, () -> c.portalActThrough, v -> c.portalActThrough = v));
 				g.option(bool("portal_mobs_cross", def.portalMobsCross, () -> c.portalMobsCross, v -> c.portalMobsCross = v));
+				g.option(bool("portal_projectiles", def.portalProjectiles, () -> c.portalProjectiles, v -> c.portalProjectiles = v));
 				g.option(bool("portal_mobs_see", def.portalMobsSee, () -> c.portalMobsSee, v -> c.portalMobsSee = v));
 				g.option(bool("remote_worlds", def.remoteWorlds, () -> c.remoteWorlds, v -> c.remoteWorlds = v));
 				g.option(integer("remote_radius", def.remoteRadius, 1, 6, () -> c.remoteRadius, v -> c.remoteRadius = v));
