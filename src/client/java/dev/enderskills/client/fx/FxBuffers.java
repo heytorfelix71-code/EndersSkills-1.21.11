@@ -30,6 +30,12 @@ public final class FxBuffers implements MultiBufferSource {
 		int count;
 		private int at = -SIZE;
 
+		/** Empty again for a new frame (the array is kept: no new memory every frame). */
+		void reset() {
+			count = 0;
+			at = -SIZE;
+		}
+
 		private float[] cur() {
 			return data;
 		}
@@ -135,11 +141,30 @@ public final class FxBuffers implements MultiBufferSource {
 		}
 	}
 
+	/** The types used this frame, in the order they were first used (black shapes first, then the glowing ones). */
 	private final Map<RenderType, Recorder> recorders = new LinkedHashMap<>();
+	/** Every recorder this collector ever made, kept for the next frames (one instance per renderer, reused every frame). */
+	private final Map<RenderType, Recorder> pool = new java.util.HashMap<>();
 
 	@Override
 	public VertexConsumer getBuffer(RenderType type) {
-		return recorders.computeIfAbsent(type, t -> new Recorder());
+		Recorder r = recorders.get(type);
+		if (r == null) {
+			r = pool.computeIfAbsent(type, t -> new Recorder());
+			r.reset();
+			recorders.put(type, r);
+		}
+		return r;
+	}
+
+	/** Whether nothing at all was recorded this frame. */
+	public boolean empty() {
+		for (Recorder r : recorders.values()) {
+			if (r.count > 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** Sends everything recorded this frame to the game's submit queue. */

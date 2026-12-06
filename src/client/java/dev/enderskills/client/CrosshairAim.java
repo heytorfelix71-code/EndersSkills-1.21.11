@@ -49,6 +49,10 @@ public final class CrosshairAim {
 		if (!camera.isInitialized()) {
 			return;
 		}
+		if (mc.options.getCameraType() == CameraType.FIRST_PERSON && camera.position().distanceToSqr(p.getEyePosition()) < 0.01) {
+			clear(); // first person, camera at the eye: the crosshair is the look itself (no ray of 256 blocks every tick for nothing)
+			return;
+		}
 		Vec3 look = p.getViewVector(1.0F);
 		var l = camera.leftVector();
 		var u = camera.upVector();

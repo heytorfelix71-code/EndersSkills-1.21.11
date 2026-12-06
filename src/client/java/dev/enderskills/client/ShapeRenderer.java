@@ -51,6 +51,7 @@ final class ShapeRenderer {
 	static volatile Vec3 warpPreview;
 	/** Geometry of the frame being drawn (sent to the submit queue at the end). */
 	private static dev.enderskills.client.fx.FxBuffers frame = new dev.enderskills.client.fx.FxBuffers();
+	private static final dev.enderskills.client.fx.FxBuffers BUFFERS = new dev.enderskills.client.fx.FxBuffers();
 
 	private ShapeRenderer() {
 	}
@@ -128,7 +129,7 @@ final class ShapeRenderer {
 		if (mc.level == null) {
 			return;
 		}
-		dev.enderskills.client.fx.FxBuffers buffers = new dev.enderskills.client.fx.FxBuffers();
+		dev.enderskills.client.fx.FxBuffers buffers = BUFFERS; // reused every frame (no new memory per frame)
 		frame = buffers;
 		if (buffers == null) {
 			return;

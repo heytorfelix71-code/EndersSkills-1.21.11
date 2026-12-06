@@ -95,6 +95,8 @@ public final class OriginalFx {
 	}
 
 	private static final List<Fx> EFFECTS = new ArrayList<>();
+	/** Reused every frame (no new memory per frame). */
+	private static final FxBuffers BUFFERS = new FxBuffers();
 	private static final Map<Integer, Fx> BOLTS = new HashMap<>();
 	private static final List<Sprite> SPRITES = new ArrayList<>();
 	private static final List<Fist> FISTS = new ArrayList<>();
@@ -1122,7 +1124,10 @@ public final class OriginalFx {
 		if (mc.level == null || !enabled()) {
 			return;
 		}
-		FxBuffers buffers = new FxBuffers();
+		if (EFFECTS.isEmpty() && BOLTS.isEmpty() && FISTS.isEmpty() && ARCS.isEmpty() && SPRITES.isEmpty()) {
+			return; // nothing to draw: no work at all this frame (it used to set up its buffers every frame anyway)
+		}
+		FxBuffers buffers = BUFFERS;
 		if (buffers == null) {
 			return;
 		}
