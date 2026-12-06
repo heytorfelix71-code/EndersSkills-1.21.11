@@ -314,6 +314,12 @@ public final class LivePortals {
 					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z))) {
 				continue;
 			}
+			// the far side must also be well inside your render distance: past its edge only coarse far-terrain pictures (Voxy) are
+			// there, and the view looked pixelated. Then the usual galaxy picture
+			double reach = Math.max(1, Minecraft.getInstance().options.getEffectiveRenderDistance() - 2) * 16.0;
+			if (Math.abs(l.b.x - cam.x) > reach || Math.abs(l.b.z - cam.z) > reach) {
+				continue;
+			}
 			double ry = Math.max(1.1, Math.min(l.radius, 2.2));
 			double rx = Math.max(0.6, l.radius);
 			Vec3 mid = l.a.add(0, ry + 0.02, 0).subtract(cam);
@@ -325,6 +331,11 @@ public final class LivePortals {
 			float depth = -v.z;
 			float margin = (float) Math.max(rx, ry) * 1.2F;
 			if (depth < -margin || Math.abs(v.x) - margin > tx * Math.max(0F, depth) || Math.abs(v.y) - margin > ty * Math.max(0F, depth)) {
+				continue;
+			}
+			// small on the screen (far away): the usual galaxy picture, and no world is drawn for it at all (a low-resolution view
+			// looked pixelated, and still cost a whole world drawing)
+			if (EsSettings.get().livePortalLowResFar && half(l, cam, camera, proj)) {
 				continue;
 			}
 			out.add(l);
@@ -385,10 +396,7 @@ public final class LivePortals {
 				if (v == null) {
 					continue;
 				}
-				// half the resolution for a portal small on the screen: the same look (it is a few hundred pixels at most), a quarter the cost
-				boolean half = EsSettings.get().livePortalLowResFar && half(l, pos0, camera, proj);
-				int div = half ? 2 : 1;
-				Slot s = slot(i * 2 + (int) (frame & 1), Math.max(1, main.width / div), Math.max(1, main.height / div));
+				Slot s = slot(i * 2 + (int) (frame & 1), Math.max(1, main.width), Math.max(1, main.height));
 				access.enderskills$setRotation(v.yaw, pitch0);
 				access.enderskills$setPosition(v.pos);
 				access.enderskills$setDetached(true); // so you see yourself through it
