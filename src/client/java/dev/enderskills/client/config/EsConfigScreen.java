@@ -382,7 +382,7 @@ public final class EsConfigScreen {
 				g.option(num("unstable_reach", def.unstableReach, 0.1, 1, () -> c.unstableReach, v -> c.unstableReach = v));
 			}
 			case "portal" -> {
-				g.option(bool("portal_windows", def.portalWindows, () -> c.portalWindows, v -> c.portalWindows = v));
+				g.option(bool("portal_windows", def.portalTracedPicture, () -> c.portalTracedPicture, v -> c.portalTracedPicture = v));
 				g.option(bool("live_portals", def.livePortals, () -> c.livePortals, v -> c.livePortals = v));
 				g.option(bool("seamless_dimensions", def.seamlessDimensions, () -> c.seamlessDimensions, v -> c.seamlessDimensions = v));
 				g.option(bool("portal_3d", def.portal3d, () -> c.portal3d, v -> c.portal3d = v));

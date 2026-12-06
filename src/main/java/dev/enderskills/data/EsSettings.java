@@ -188,8 +188,12 @@ public final class EsSettings {
 	public int unstablePinLevel = 50;
 	/** Pick and load the Unstable Portal destination as soon as the portal opens (faster travel, but loads far chunks early). Off = only when someone steps in. */
 	public boolean unstablePreload = false;
-	/** Portals show what is on the other side (a small picture traced by the server from the exit, only while someone looks). */
-	public boolean portalWindows = true;
+	/**
+	 * Portals not shown live show a small, coarse picture of the other side traced by the server (only while someone looks). Off (the
+	 * default) = the purple galaxy, like the Unstable Portal: sharper, and no tracing work on the server. Renamed from portalWindows so
+	 * old config files, where it was on, start with the galaxy.
+	 */
+	public boolean portalTracedPicture = false;
 	/**
 	 * Portals show the other side live, drawn by your own game like a real window (depth, mobs moving, yourself from behind when the two
 	 * ends face each other). Experimental and heavy: the world is drawn once more per frame for each one. Same dimension only; it turns

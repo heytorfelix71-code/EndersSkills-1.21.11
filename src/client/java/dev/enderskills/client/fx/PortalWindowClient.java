@@ -41,7 +41,7 @@ public final class PortalWindowClient {
 	/** The texture showing the other side of this portal, or null (not received yet, or windows switched off). */
 	public static Identifier texture(int view) {
 		Window w = WINDOWS.get(view);
-		if (w == null || !w.ready || !EsSettings.get().portalWindows) {
+		if (w == null || !w.ready || !EsSettings.get().portalTracedPicture) {
 			return null;
 		}
 		w.lastSeen = clock;
@@ -51,7 +51,7 @@ public final class PortalWindowClient {
 	/** Called each tick for every portal close by (view id and the middle of its ring). */
 	static void want(int view, Vec3 center) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.player == null || !EsSettings.get().portalWindows || !ClientPlayNetworking.canSend(WindowPayloads.Request.TYPE)) {
+		if (mc.player == null || !EsSettings.get().portalTracedPicture || !ClientPlayNetworking.canSend(WindowPayloads.Request.TYPE)) {
 			return;
 		}
 		Vec3 eye = mc.gameRenderer.getMainCamera().position();
