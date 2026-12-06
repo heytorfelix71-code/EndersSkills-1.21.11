@@ -24,6 +24,21 @@ public final class WindowPayloads {
 		}
 	}
 
+	/**
+	 * "I am hitting through portal #view" (start = the click; otherwise the button is still held, mining). The server works out what
+	 * is hit from the player's own eyes and look: the client only says which portal and that the button is down.
+	 */
+	public record Reach(int view, boolean start) implements CustomPacketPayload {
+		public static final Type<Reach> TYPE = new Type<>(EnderSkills.id("portal_reach"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Reach> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, Reach::view, ByteBufCodecs.BOOL, Reach::start, Reach::new);
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** The picture: size x size pixels, RGB bytes, row by row from the top. */
 	public record Image(int view, int size, byte[] rgb) implements CustomPacketPayload {
 		public static final Type<Image> TYPE = new Type<>(EnderSkills.id("window_image"));

@@ -15,7 +15,9 @@
     "GameRendererAccessor",
     "GameRendererLiveMixin",
     "MinecraftLiveMixin",
-    "ClientPacketListenerSeamlessMixin"
+    "ClientPacketListenerSeamlessMixin",
+    "ClientPacketListenerAccessor",
+    "MinecraftAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 1

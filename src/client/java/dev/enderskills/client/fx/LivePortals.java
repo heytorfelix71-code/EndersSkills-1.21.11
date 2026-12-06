@@ -125,6 +125,31 @@ public final class LivePortals {
 				new Vec3(d.get(4), d.get(5), d.get(6)), d.get(7).floatValue(), d.get(8), p.flags(), System.currentTimeMillis()));
 	}
 
+	/**
+	 * The portal (of the Portal ability) a look meets first within max blocks: its view id in out[0] and the distance in out[1], or
+	 * false. The same oval test as the server's (Zones.ovalHit).
+	 */
+	public static boolean aimed(Vec3 eye, Vec3 dir, double max, double[] out) {
+		boolean found = false;
+		double best = max;
+		long now = System.currentTimeMillis();
+		for (Link l : LINKS.values()) {
+			if (now - l.seen > 3000) {
+				continue; // a portal no longer sent is gone
+			}
+			boolean flat = (l.flags & OWN_FLAT) != 0;
+			Vec3 n = flat ? new Vec3(0, 1, 0) : Vec3.directionFromRotation(0, l.aYaw);
+			double t = dev.enderskills.logic.Zones.ovalHit(l.a, n, flat, l.radius, eye, dir);
+			if (t >= 0 && t <= best) {
+				best = t;
+				out[0] = l.view;
+				out[1] = t;
+				found = true;
+			}
+		}
+		return found;
+	}
+
 	public static void reset() {
 		LINKS.clear();
 		DRAWN.clear();
@@ -234,24 +259,39 @@ public final class LivePortals {
 		return m;
 	}
 
-	private static List<Link> choose(Camera camera) {
+	private static List<Link> choose(Camera camera, Matrix4f proj) {
 		long now = System.currentTimeMillis();
 		Vec3 cam = camera.position();
-		Vec3 look = Vec3.directionFromRotation(camera.xRot(), camera.yRot());
 		double far = 96.0;
 		List<Link> out = new ArrayList<>();
 		LINKS.values().removeIf(l -> now - l.seen > 10_000);
+		net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
+		Matrix4f rot = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
+		float tx = 1F / Math.max(1.0E-4F, Math.abs(proj.m00()));
+		float ty = 1F / Math.max(1.0E-4F, Math.abs(proj.m11()));
 		for (Link l : LINKS.values()) {
 			Long drawn = DRAWN.get(l.view);
 			if (!usable(l, now) || drawn == null || frame - drawn > 2) {
 				continue;
 			}
+			// the far side must be in the chunks your game has: beyond your render distance there is nothing to draw, and the portal
+			// would show an empty sky (it looked invisible). Then it keeps the usual picture, and no world is drawn for nothing
+			if (level == null || !level.getChunkSource().hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(l.b.x),
+					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z))) {
+				continue;
+			}
 			double ry = Math.max(1.1, Math.min(l.radius, 2.2));
 			double rx = Math.max(0.6, l.radius);
 			Vec3 mid = l.a.add(0, ry + 0.02, 0).subtract(cam);
-			double dist = mid.length();
-			if (dist > far || mid.dot(look) < -Math.max(rx, ry) * 1.5) {
-				continue; // too far, or behind you
+			if (mid.length() > far) {
+				continue; // too far
+			}
+			// on the screen at all? (a portal beside or behind you is not drawn, so its view is not needed either)
+			Vector3f v = rot.transformPosition(new Vector3f((float) mid.x, (float) mid.y, (float) mid.z));
+			float depth = -v.z;
+			float margin = (float) Math.max(rx, ry) * 1.2F;
+			if (depth < -margin || Math.abs(v.x) - margin > tx * Math.max(0F, depth) || Math.abs(v.y) - margin > ty * Math.max(0F, depth)) {
+				continue;
 			}
 			out.add(l);
 		}
@@ -283,7 +323,7 @@ public final class LivePortals {
 		if (mc.level == null || mc.player == null || !camera.isInitialized() || levelRenderer.getCapturedFrustum() != null || shaderPackOn()) {
 			return;
 		}
-		List<Link> pick = choose(camera);
+		List<Link> pick = choose(camera, proj);
 		if (pick.isEmpty()) {
 			return;
 		}

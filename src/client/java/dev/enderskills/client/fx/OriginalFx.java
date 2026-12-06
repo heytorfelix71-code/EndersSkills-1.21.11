@@ -1627,7 +1627,7 @@ public final class OriginalFx {
 		// the body: a slab of galaxy with real thickness, the same picture on the top, the side wall and the bottom, a little see-through
 		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxyClear());
 		double rs = radius * Math.min(1.0, 0.4 + 0.6 * fade);
-		double thick = 0.14;
+		double thick = 0.07;
 		double yTop = cy + 0.012;
 		double yLow = yTop - thick;
 		int col = FxDraw.argb(0xFFFFFF, 0.78F * fade);

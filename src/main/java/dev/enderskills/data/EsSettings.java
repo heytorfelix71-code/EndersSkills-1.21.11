@@ -214,6 +214,15 @@ public final class EsSettings {
 	public int remoteRadius = 3;
 	/** Most remote chunks sent to one player each tick (more = faster, heavier on the connection). */
 	public int remoteChunksPerTick = 2;
+	/** Through the portal: hitting and mining with your hand reach what is on the other side (blocks broken there, mobs hit there). */
+	public boolean portalActThrough = true;
+	/** Mobs go through the portals to other dimensions too (bosses never); within one dimension they always could. */
+	public boolean portalMobsCross = true;
+	/**
+	 * Mobs on the other side see you through the portal: hostile ones (zombies, piglins...) walk to it and come through, endermen teleport
+	 * into it. Keeps the far end running like a vanilla Nether portal does while you stand near.
+	 */
+	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
 	/** Not used any more (see dashTaps); kept so old config files still load. */

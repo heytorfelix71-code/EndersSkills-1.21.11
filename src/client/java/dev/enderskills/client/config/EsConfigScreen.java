@@ -386,6 +386,9 @@ public final class EsConfigScreen {
 						.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.PortalHud.class)
 								.formatValue(v -> t("portal_hud." + v.name().toLowerCase())))
 						.build());
+				g.option(bool("portal_act_through", def.portalActThrough, () -> c.portalActThrough, v -> c.portalActThrough = v));
+				g.option(bool("portal_mobs_cross", def.portalMobsCross, () -> c.portalMobsCross, v -> c.portalMobsCross = v));
+				g.option(bool("portal_mobs_see", def.portalMobsSee, () -> c.portalMobsSee, v -> c.portalMobsSee = v));
 				g.option(bool("remote_worlds", def.remoteWorlds, () -> c.remoteWorlds, v -> c.remoteWorlds = v));
 				g.option(integer("remote_radius", def.remoteRadius, 1, 6, () -> c.remoteRadius, v -> c.remoteRadius = v));
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));

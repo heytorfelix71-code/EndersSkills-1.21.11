@@ -291,6 +291,8 @@ public final class OffenseAbilities {
 		int cursor;
 		int removed;
 		int budget;
+		/** Blocks the whole bowl may take (its columns' depths, at most the budget): what is paced over the hole's life. */
+		int volume;
 		int deepest;
 		/** The crater grows as a bowl, wider and deeper together: round r of rounds digs the bowl of that size. */
 		int round = 1;
@@ -307,6 +309,8 @@ public final class OffenseAbilities {
 
 	/** Most nanoseconds a tick of carving may take on the server (the light and the client drawing of the changes come on top). */
 	private static final long CARVE_NANOS = 3_000_000L;
+	/** When the crater is behind the hole's time: a little more, so it still reaches its full size when the hole closes. */
+	private static final long CARVE_NANOS_BEHIND = 7_000_000L;
 
 	/** Server stopping: no crater may keep a level of the old world. */
 	public static void clearCraters() {
@@ -377,7 +381,9 @@ public final class OffenseAbilities {
 			c.depth = new int[n];
 			c.e2 = new float[n];
 			c.dug = new int[n];
+			long vol = 0;
 			for (int i = 0; i < n; i++) {
+				vol += deps[i];
 				int k = (int) (order[i] & 0xFFFFFFFFL);
 				c.x[i] = xs[k];
 				c.z[i] = zs[k];
@@ -388,16 +394,23 @@ public final class OffenseAbilities {
 				c.e2[i] = (float) ((ddx * ddx + ddz * ddz) / (rc * rc));
 			}
 			c.n = n;
+			c.volume = (int) Math.min(c.budget, vol);
 			c.deepest = depthMax;
 			c.rounds = Math.max(4, Math.min(16, depthMax / 3));
 		}
-		// full speed from the first tick (before, the work was spread over the life of the hole, so it opened late and slowly)
-		carveStep(level, at, c, Math.max(1, cfg.blackHoleBlocksPerTick), true);
+		// the crater grows with the hole's life: the bowl that may be dug now follows the time gone, so it is at its full size when the
+		// hole closes (not done in the first seconds, nor left half dug); what this tick needs to keep up is dug, whatever the setting
+		int span = Math.max(1, age[1] - 6);
+		int maxRound = Math.max(1, Math.min(c.rounds, 1 + (int) ((long) c.rounds * age[0] / span)));
+		int ticksLeft = Math.max(1, span - age[0]);
+		int perTick = Math.max(Math.max(1, cfg.blackHoleBlocksPerTick), (int) Math.ceil(1.5 * Math.max(0, c.volume - c.removed) / ticksLeft));
+		boolean behind = c.round < maxRound;
+		carveStep(level, at, c, perTick, true, maxRound, behind ? CARVE_NANOS_BEHIND : CARVE_NANOS);
 	}
 
 	/** One tick of carving; true when the crater is complete. Flying = the hole is still open (the blocks are shown flying into it). */
-	private static boolean carveStep(ServerLevel level, Vec3 at, Crater c, int perTick, boolean flying) {
-		long stop = System.nanoTime() + CARVE_NANOS;
+	private static boolean carveStep(ServerLevel level, Vec3 at, Crater c, int perTick, boolean flying, int maxRound, long nanos) {
+		long stop = System.nanoTime() + nanos;
 		int done = 0;
 		int shown = 0;
 		List<Integer> pictures = new ArrayList<>();
@@ -407,6 +420,9 @@ public final class OffenseAbilities {
 		int sweeps = 0;
 		while (c.round <= c.rounds && done < perTick && c.removed < c.budget && System.nanoTime() < stop) {
 			if (c.cursor >= c.n) { // this size of bowl is done: the next, a little wider and deeper
+				if (c.round >= maxRound && c.round < c.rounds) {
+					break; // the next size when its time comes
+				}
 				c.cursor = 0;
 				c.round++;
 				if (++sweeps > 2) {
@@ -490,7 +506,7 @@ public final class OffenseAbilities {
 		int perTick = Math.max(1, dev.enderskills.data.EsSettings.get().blackHoleBlocksPerTick);
 		for (Iterator<Collapse> it = COLLAPSING.iterator(); it.hasNext();) {
 			Collapse k = it.next();
-			if (now > k.until() || carveStep(k.level(), k.at(), k.crater(), perTick, false)) {
+			if (now > k.until() || carveStep(k.level(), k.at(), k.crater(), perTick, false, Integer.MAX_VALUE, CARVE_NANOS)) {
 				it.remove();
 			}
 		}
@@ -862,7 +878,7 @@ public final class OffenseAbilities {
 				}
 				Fx.zoneId = top ? 1 : 0;
 				try {
-					zone(p, at, r, life, 20, ParticleTypes.REVERSE_PORTAL, e -> {
+					zone(p, at, r, total, 20, ParticleTypes.REVERSE_PORTAL, e -> { // the same life as the pull and the crater
 					});
 				} finally {
 					Fx.zoneId = 0;

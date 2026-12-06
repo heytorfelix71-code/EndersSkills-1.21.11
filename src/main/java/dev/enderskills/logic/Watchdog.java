@@ -49,6 +49,9 @@ public final class Watchdog {
 	public static void clientTick(boolean paused) {
 		clientBeat = System.nanoTime();
 		clientPaused = paused;
+		if (paused) {
+			serverBeat = clientBeat; // a paused game's server rests: coming back from the menu is not a stall (it reported 464 s once)
+		}
 	}
 
 	private static void watch() {

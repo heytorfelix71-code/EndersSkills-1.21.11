@@ -97,7 +97,13 @@ public final class RemoteViews {
 					close(p);
 					v = new View(far.dimension(), c, radius);
 					VIEWS.put(p.getUUID(), v);
-					ServerPlayNetworking.send(p, new RemotePayloads.Open(v.dim, c.x, c.z, radius));
+					java.util.Optional<ResourceKey<net.minecraft.world.level.dimension.DimensionType>> type = far.dimensionTypeRegistration().unwrapKey();
+					if (type.isEmpty()) {
+						VIEWS.remove(p.getUUID());
+						continue; // a dimension type that is not registered: the client could not build that world
+					}
+					ServerPlayNetworking.send(p, new RemotePayloads.Open(v.dim, type.get(), c.x, c.z, radius,
+							net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(far.getSeed()), far.getSeaLevel()));
 					far.getChunkSource().addTicketWithRadius(TicketType.PORTAL, c, radius + 1);
 				}
 			}
@@ -180,6 +186,11 @@ public final class RemoteViews {
 
 	private static void close(ServerPlayer p) {
 		View v = VIEWS.remove(p.getUUID());
+		if (v != null && !v.logged) {
+			// closed before everything was sent (the far end not loaded in time, or the player walked away): say how far it got
+			EnderSkills.LOGGER.info("Ender Skills remote world: view of {} closed after sending {} of {} chunks", v.dim.identifier(), v.sent.size(),
+					offsets(v.radius).length);
+		}
 		if (v != null && ServerPlayNetworking.canSend(p, RemotePayloads.Close.TYPE)) {
 			ServerPlayNetworking.send(p, new RemotePayloads.Close(v.dim));
 		}

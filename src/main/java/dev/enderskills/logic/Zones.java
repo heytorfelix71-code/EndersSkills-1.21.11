@@ -75,6 +75,48 @@ public final class Zones {
 		return Math.max(1.1, Math.min(r, 2.2));
 	}
 
+	/** The middle of the visible oval of a portal standing at c (or lying, for a flat one) facing n. The client draws it there. */
+	public static Vec3 ovalMiddle(Vec3 c, Vec3 n, boolean flat, double r) {
+		return flat ? c.add(0, n.y >= 0 ? 0.1 : -0.1, 0) : c.add(0, ovalRy(Math.max(0.5, r)) + 0.02, 0);
+	}
+
+	/**
+	 * How far along a look (eye, unit direction dir) it meets the visible oval of a portal, or -1 when it does not. The server and the
+	 * client use this same test (hitting through portals).
+	 */
+	public static double ovalHit(Vec3 c, Vec3 n, boolean flat, double r, Vec3 eye, Vec3 dir) {
+		double size = Math.max(0.5, r);
+		double rx = ovalRx(size);
+		double ry = ovalRy(size);
+		Vec3 mid = ovalMiddle(c, n, flat, r);
+		double den = dir.dot(n);
+		if (Math.abs(den) < 1.0E-4) {
+			return -1;
+		}
+		double t = mid.subtract(eye).dot(n) / den;
+		if (t <= 0) {
+			return -1;
+		}
+		Vec3 h = eye.add(dir.scale(t)).subtract(mid);
+		if (flat) {
+			double rr = Math.max(rx, ry);
+			return h.x * h.x + h.z * h.z <= rr * rr ? t : -1;
+		}
+		double lateral = h.x * -n.z + h.z * n.x;
+		return lateral * lateral / (rx * rx) + h.y * h.y / (ry * ry) <= 1.0 ? t : -1;
+	}
+
+	/** The open portals of the Portal ability (they have a far end): a copy, safe to go through while portals open and close. */
+	static List<Zone> linked() {
+		List<Zone> out = new ArrayList<>();
+		for (Zone z : ZONES) {
+			if (z.exit() != null && z.radius() > 0) {
+				out.add(z);
+			}
+		}
+		return out;
+	}
+
 	/** The nearest open portal of the Portal ability within reach of this player that leads to another dimension, or null. */
 	static Zone nearestOtherDimension(ServerPlayer p, double reach) {
 		Zone best = null;
@@ -361,8 +403,8 @@ public final class Zones {
 					continue;
 				}
 				ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
-				if (target != z.level() && !(e instanceof ServerPlayer)) {
-					continue; // only players cross dimensions
+				if (target != z.level() && !(e instanceof ServerPlayer) && !(cfg.portalMobsCross && e.canUsePortal(false))) {
+					continue; // to another dimension: players, and mobs when the option is on (never bosses)
 				}
 				Vec3 to;
 				float turned = 0F;
@@ -398,8 +440,16 @@ public final class Zones {
 				Vec3 motion = turned != 0F ? turn(e.getDeltaMovement(), turned) : e.getDeltaMovement();
 				if (e instanceof ServerPlayer traveller) {
 					sendPlayer(traveller, target, to, turned != 0F ? traveller.getYRot() + turned : traveller.getYRot());
+				} else if (target != z.level()) {
+					net.minecraft.world.entity.Entity moved = e.teleport(new net.minecraft.world.level.portal.TeleportTransition(target, to, motion,
+							e.getYRot() + turned, e.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+					if (moved != null) {
+						moved.resetFallDistance();
+						PortalMobs.arrived(moved, target);
+					}
 				} else {
 					e.teleportTo(to.x, to.y, to.z);
+					PortalMobs.arrived(e, target);
 				}
 				e.setDeltaMovement(motion);
 				e.resetFallDistance();

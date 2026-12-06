@@ -59,6 +59,7 @@ public final class EnderSkills implements ModInitializer {
 			dev.enderskills.logic.Parties.onLeave(handler.getPlayer());
 			dev.enderskills.logic.AbilityManager.forget(handler.getPlayer());
 			dev.enderskills.logic.RemoteViews.forget(handler.getPlayer());
+			dev.enderskills.logic.PortalReach.forget(handler.getPlayer());
 		});
 		// Black Hole blocks that flew in the hole while their chunk got unloaded (you went far away) come back from the save floating
 		// and still; fresh ones are not touched (they get their no-gravity flag after they are added)
@@ -98,6 +99,7 @@ public final class EnderSkills implements ModInitializer {
 			dev.enderskills.logic.PortalWindows.clear();
 			dev.enderskills.logic.FarJobs.clear();
 			dev.enderskills.logic.RemoteViews.clear();
+			dev.enderskills.logic.PortalReach.clear();
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
 				dev.enderskills.logic.EarthStructures.restoreAll());

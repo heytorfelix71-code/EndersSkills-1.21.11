@@ -19,12 +19,17 @@ public final class RemotePayloads {
 	private RemotePayloads() {
 	}
 
-	/** A remote view starts: chunks of this dimension around this chunk are coming. */
-	public record Open(ResourceKey<Level> dim, int cx, int cz, int radius) implements CustomPacketPayload {
+	/**
+	 * A remote view starts: chunks of this dimension around this chunk are coming. Also what the client needs to build a world of that
+	 * dimension: its dimension type, its sea level and the hashed seed (the same one vanilla sends when you enter a dimension).
+	 */
+	public record Open(ResourceKey<Level> dim, ResourceKey<net.minecraft.world.level.dimension.DimensionType> dimType, int cx, int cz, int radius,
+			long hashedSeed, int seaLevel) implements CustomPacketPayload {
 		public static final Type<Open> TYPE = new Type<>(EnderSkills.id("remote_open"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(
-				ResourceKey.streamCodec(Registries.DIMENSION), Open::dim, ByteBufCodecs.VAR_INT, Open::cx, ByteBufCodecs.VAR_INT, Open::cz,
-				ByteBufCodecs.VAR_INT, Open::radius, Open::new);
+				ResourceKey.streamCodec(Registries.DIMENSION), Open::dim, ResourceKey.streamCodec(Registries.DIMENSION_TYPE), Open::dimType,
+				ByteBufCodecs.VAR_INT, Open::cx, ByteBufCodecs.VAR_INT, Open::cz, ByteBufCodecs.VAR_INT, Open::radius,
+				ByteBufCodecs.LONG, Open::hashedSeed, ByteBufCodecs.VAR_INT, Open::seaLevel, Open::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
