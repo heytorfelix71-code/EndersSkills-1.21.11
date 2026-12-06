@@ -1179,7 +1179,7 @@ public final class OriginalFx {
 				}
 				Vec3 c = e.pos.add(0, 1, 0).subtract(cam);
 				// id 1: cast at the last level (black and white); below it the hole is purple
-				BlackHoleFx.draw(buffers.getBuffer(e.id == 1 ? RenderTypes.lightning() : FxDraw.glow()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
+				BlackHoleFx.draw(buffers.getBuffer(!FxDraw.compat() ? FxDraw.glowSoft() : e.id == 1 ? RenderTypes.lightning() : FxDraw.glow()), buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()),
 						color("black_hole", 0x8A3CFF), e.id == 1, m, c.x, c.y, c.z, r, time, f, (float) Math.min(1F, (e.age + partial) / 10F));
 			}
 			case "gas_cloud" -> {
@@ -1624,61 +1624,53 @@ public final class OriginalFx {
 		}
 		int seg = 32;
 		double spin = time * 0.01;
-		// solid purple body with real thickness (a type every shader pack draws, like the black hole core): top, bottom and side wall,
-		// so the platform is there even if the galaxy picture on top is not
-		VertexConsumer solid = buffers.getBuffer(FxDraw.dark());
+		// the body: a slab of galaxy with real thickness, the same picture on the top, the side wall and the bottom, a little see-through
+		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxyClear());
 		double rs = radius * Math.min(1.0, 0.4 + 0.6 * fade);
-		double thick = 0.09;
-		int top0 = 0xFF000000 | mixRgb(rim, 0x120826, 0.78);
-		int top1 = 0xFF000000 | mixRgb(rim, 0x120826, 0.45);
-		int wall = 0xFF000000 | mixRgb(rim, 0x120826, 0.25);
-		int under = 0xFF000000 | mixRgb(rim, 0x000000, 0.7);
+		double thick = 0.14;
+		double yTop = cy + 0.012;
+		double yLow = yTop - thick;
+		int col = FxDraw.argb(0xFFFFFF, 0.78F * fade);
+		int side = FxDraw.argb(mixRgb(0xFFFFFF, rim, 0.25), 0.78F * fade);
+		double cs = Math.cos(spin);
+		double sn = Math.sin(spin);
 		for (int i = 0; i < seg; i++) {
 			double a0 = Math.PI * 2 * i / seg;
 			double a1 = Math.PI * 2 * (i + 1) / seg;
-			double x0 = Math.cos(a0) * rs;
-			double z0 = Math.sin(a0) * rs;
-			double x1 = Math.cos(a1) * rs;
-			double z1 = Math.sin(a1) * rs;
-			solid.addVertex(m, (float) cx, (float) cy, (float) cz).setColor(top0);
-			solid.addVertex(m, (float) (cx + x0), (float) cy, (float) (cz + z0)).setColor(top1);
-			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(top1);
-			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(top1);
-			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(wall);
-			solid.addVertex(m, (float) (cx + x1), (float) (cy - thick), (float) (cz + z1)).setColor(wall);
-			solid.addVertex(m, (float) (cx + x1), (float) cy, (float) (cz + z1)).setColor(wall);
-			solid.addVertex(m, (float) (cx + x0), (float) cy, (float) (cz + z0)).setColor(wall);
-			solid.addVertex(m, (float) cx, (float) (cy - thick), (float) cz).setColor(under);
-			solid.addVertex(m, (float) (cx + x1), (float) (cy - thick), (float) (cz + z1)).setColor(under);
-			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(under);
-			solid.addVertex(m, (float) (cx + x0), (float) (cy - thick), (float) (cz + z0)).setColor(under);
-		}
-		// twinkling stars on the platform: tiny flat squares in the same plain type, turning slowly with the galaxy
-		for (int k = 0; k < 26; k++) {
-			double ang = k * 2.399963 + spin * 6.0;
-			double rad = rs * Math.sqrt((k + 0.5) / 26.0) * 0.94;
-			double tw = 0.5 + 0.5 * Math.sin(time * 0.17 + k * 1.9);
-			double s = 0.018 + 0.03 * tw * (k % 3 == 0 ? 1.4 : 1.0);
-			int sc = 0xFF000000 | (k % 4 == 0 ? 0xFFFFFF : k % 4 == 1 ? 0xE9D8FF : k % 4 == 2 ? 0xC8A0FF : 0xA8C8FF);
-			double sx = cx + Math.cos(ang) * rad;
-			double sz = cz + Math.sin(ang) * rad;
-			double sy = cy + 0.006;
-			solid.addVertex(m, (float) (sx - s), (float) sy, (float) (sz - s)).setColor(sc);
-			solid.addVertex(m, (float) (sx - s), (float) sy, (float) (sz + s)).setColor(sc);
-			solid.addVertex(m, (float) (sx + s), (float) sy, (float) (sz + s)).setColor(sc);
-			solid.addVertex(m, (float) (sx + s), (float) sy, (float) (sz - s)).setColor(sc);
-		}
-		VertexConsumer vc = buffers.getBuffer(FxDraw.galaxy());
-		int col = FxDraw.argb(0xFFFFFF, 0.92F * fade);
-		for (int i = 0; i < seg; i++) {
-			double a0 = Math.PI * 2 * i / seg;
-			double a1 = Math.PI * 2 * (i + 1) / seg;
-			double[][] p = {{0, 0}, {Math.cos(a0), Math.sin(a0)}, {Math.cos(a1), Math.sin(a1)}, {Math.cos(a1), Math.sin(a1)}};
-			for (double[] q : p) {
-				double u = 0.5 + 0.42 * (q[0] * Math.cos(spin) - q[1] * Math.sin(spin));
-				double v = 0.5 + 0.42 * (q[0] * Math.sin(spin) + q[1] * Math.cos(spin));
-				vc.addVertex(m, (float) (cx + q[0] * radius), (float) (cy + 0.012), (float) (cz + q[1] * radius)).setUv((float) u, (float) v).setColor(col);
-			}
+			double c0 = Math.cos(a0);
+			double s0 = Math.sin(a0);
+			double c1 = Math.cos(a1);
+			double s1 = Math.sin(a1);
+			// picture coordinates of the middle and of the edge (turning slowly with the galaxy); the bottom is its mirror
+			float um = 0.5F;
+			float vm = 0.5F;
+			float u0 = (float) (0.5 + 0.42 * (c0 * cs - s0 * sn));
+			float v0 = (float) (0.5 + 0.42 * (c0 * sn + s0 * cs));
+			float u1 = (float) (0.5 + 0.42 * (c1 * cs - s1 * sn));
+			float v1 = (float) (0.5 + 0.42 * (c1 * sn + s1 * cs));
+			float u0i = (float) (0.5 + 0.34 * (c0 * cs - s0 * sn));
+			float v0i = (float) (0.5 + 0.34 * (c0 * sn + s0 * cs));
+			float u1i = (float) (0.5 + 0.34 * (c1 * cs - s1 * sn));
+			float v1i = (float) (0.5 + 0.34 * (c1 * sn + s1 * cs));
+			float x0 = (float) (cx + c0 * rs);
+			float z0 = (float) (cz + s0 * rs);
+			float x1 = (float) (cx + c1 * rs);
+			float z1 = (float) (cz + s1 * rs);
+			// top
+			vc.addVertex(m, (float) cx, (float) yTop, (float) cz).setUv(um, vm).setColor(col);
+			vc.addVertex(m, x0, (float) yTop, z0).setUv(u0, v0).setColor(col);
+			vc.addVertex(m, x1, (float) yTop, z1).setUv(u1, v1).setColor(col);
+			vc.addVertex(m, x1, (float) yTop, z1).setUv(u1, v1).setColor(col);
+			// side wall: the outer ring of the picture
+			vc.addVertex(m, x0, (float) yLow, z0).setUv(u0i, v0i).setColor(side);
+			vc.addVertex(m, x1, (float) yLow, z1).setUv(u1i, v1i).setColor(side);
+			vc.addVertex(m, x1, (float) yTop, z1).setUv(u1, v1).setColor(side);
+			vc.addVertex(m, x0, (float) yTop, z0).setUv(u0, v0).setColor(side);
+			// bottom
+			vc.addVertex(m, (float) cx, (float) yLow, (float) cz).setUv(um, vm).setColor(col);
+			vc.addVertex(m, x1, (float) yLow, z1).setUv(1F - u1, v1).setColor(col);
+			vc.addVertex(m, x0, (float) yLow, z0).setUv(1F - u0, v0).setColor(col);
+			vc.addVertex(m, x0, (float) yLow, z0).setUv(1F - u0, v0).setColor(col);
 		}
 		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
 		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.2);

@@ -303,12 +303,12 @@ public final class Zones {
 			}
 			if (z.exit() != null && now % 60 == 0 && z.radius() > 0
 					&& z.level().getNearestPlayer(c.x, c.y, c.z, 32.0, false) != null) {
-				// the far end is loaded while someone is near, so arriving never waits and never drops you in the void: the exit's chunk at
-				// once, and the ones around it (the landing search looks up to 8 blocks away) without stopping the game
+				// the far end is loaded while someone is near, so arriving never waits and never drops you in the void: only the exit's chunk and
+				// its 8 neighbors (the landing search looks up to 8 blocks away). Before, 7x7 chunks were kept running, which in another
+				// dimension meant generating and ticking a whole area there for nothing
 				ServerLevel far = z.exitLevel() != null ? z.exitLevel() : z.level();
 				net.minecraft.world.level.ChunkPos exitChunk = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit()));
 				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 1);
-				far.getChunkSource().addTicketWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 3);
 			}
 			double portalDensity = Math.max(0.0, Math.min(1.0, es.portalParticleDensity));
 			int particleEvery = portalDensity <= 0.0 ? 0 : (int) Math.round(4.0 / portalDensity);
@@ -379,12 +379,20 @@ public final class Zones {
 						spot = spot.add(-nb.z * lateral, 0, nb.x * lateral);
 					}
 					to = safeArrival(target, e, spot);
+					if (to == null) {
+						insideNow.remove(id); // the far end is still loading: try again next tick
+						continue;
+					}
 				} else {
 					to = randomSpot(z, e);
 					if (to == null) {
 						continue;
 					}
 					to = safeArrival(target, e, to);
+					if (to == null) {
+						insideNow.remove(id);
+						continue;
+					}
 				}
 				RECENT.put(id, now + 6);
 				Vec3 motion = turned != 0F ? turn(e.getDeltaMovement(), turned) : e.getDeltaMovement();
@@ -463,12 +471,11 @@ public final class Zones {
 	 */
 	static Vec3 safeArrival(ServerLevel level, LivingEntity e, Vec3 at) {
 		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
-			// not loaded yet (a portal far from anyone, or a fast trip): load it now, so the landing is looked for on real blocks
-			// and you never drop into unloaded air
-			level.getChunk(net.minecraft.core.BlockPos.containing(at));
-			if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
-				return at;
-			}
+			// not loaded yet: ask for it without waiting (a synchronous load here froze the server while c2me was generating a
+			// new dimension); the caller waits a tick and tries again
+			level.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+					new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(at)), 1);
+			return null;
 		}
 		AABB base = e.getBoundingBox().move(at.subtract(e.position()));
 		double y = at.y;

@@ -169,9 +169,40 @@ public final class FxDraw {
 		return compat() ? RenderTypes.entityTranslucent(SOLID) : RenderTypes.lightning();
 	}
 
+	/**
+	 * Added light that does not write depth (Minecraft's lightning type does: where two glowing layers cross, the first one cut the
+	 * other along a line, the "scratches" across the Black Hole). Same shader and blending as lightning, so it looks the same.
+	 */
+	private static final RenderPipeline GLOW_SOFT = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(EnderSkills.id("pipeline/fx_glow_soft"))
+			.withVertexShader("core/rendertype_lightning")
+			.withFragmentShader("core/rendertype_lightning")
+			.withBlend(BlendFunction.LIGHTNING)
+			.withCull(false)
+			.withDepthWrite(false)
+			.withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+			.build());
+	private static RenderType glowSoftType;
+
+	/** Glowing layers that cross each other (the Black Hole); falls back to glow() with shader packs. */
+	public static RenderType glowSoft() {
+		if (compat()) {
+			return glow();
+		}
+		if (glowSoftType == null) {
+			glowSoftType = RenderTypeAccessor.enderskills$create("enderskills_glow_soft", RenderSetup.builder(GLOW_SOFT).sortOnUpload().createRenderSetup());
+		}
+		return glowSoftType;
+	}
+
 	/** The purple galaxy (portals, Hover's platform, the Black Hole): solid with shader packs, so it never turns invisible or white. */
 	public static RenderType galaxy() {
 		return compat() ? RenderTypes.entityCutoutNoCull(tex("galaxy")) : type("alpha/galaxy", ALPHA, tex("galaxy"));
+	}
+
+	/** The purple galaxy, a little see-through (Hover's platform): with shader packs Minecraft's own see-through entity type. */
+	public static RenderType galaxyClear() {
+		return compat() ? RenderTypes.entityTranslucent(tex("galaxy")) : type("alpha/galaxy", ALPHA, tex("galaxy"));
 	}
 
 	/** A live portal picture (see LivePortals). */

@@ -68,6 +68,11 @@ public final class EnderSkills implements ModInitializer {
 			}
 		});
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(srv -> dev.enderskills.logic.Vfx.quietly(() -> dev.enderskills.logic.AbilityManager.tick(srv)));
+		// a freeze leaves no crash report: the watchdog writes what every thread was doing into the log
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(srv -> dev.enderskills.logic.Watchdog.serverTick());
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(dev.enderskills.logic.Watchdog::serverStarted);
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.enderskills.logic.Watchdog.serverStopping());
+		dev.enderskills.logic.Watchdog.start();
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				dev.enderskills.logic.DefenseAbilities.allowDamage(entity, source) && dev.enderskills.logic.HurtTimer.allow(entity, source, amount));
 		net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((victim, source, base, taken, blocked) -> {

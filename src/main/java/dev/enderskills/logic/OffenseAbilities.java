@@ -283,10 +283,18 @@ public final class OffenseAbilities {
 		int[] z;
 		int[] top;
 		int[] depth;
+		/** How far each column is from the middle, as (distance / radius) squared. */
+		float[] e2;
+		/** How deep each column is dug already. */
+		int[] dug;
 		int n;
 		int cursor;
 		int removed;
 		int budget;
+		int deepest;
+		/** The crater grows as a bowl, wider and deeper together: round r of rounds digs the bowl of that size. */
+		int round = 1;
+		int rounds;
 	}
 
 	private static final java.util.Map<int[], Crater> CRATERS = new java.util.WeakHashMap<>();
@@ -320,7 +328,7 @@ public final class OffenseAbilities {
 		Crater c = CRATERS.get(age);
 		if (last) {
 			CRATERS.remove(age);
-			if (c != null && c.cursor < c.n && c.removed < c.budget && cfg.blackHoleCollapseSeconds > 0) {
+			if (c != null && c.round <= c.rounds && c.removed < c.budget && cfg.blackHoleCollapseSeconds > 0) {
 				COLLAPSING.add(new Collapse(c, level, at, now + (int) Math.round(20.0 * cfg.blackHoleCollapseSeconds)));
 			}
 			return;
@@ -367,19 +375,24 @@ public final class OffenseAbilities {
 			c.z = new int[n];
 			c.top = new int[n];
 			c.depth = new int[n];
+			c.e2 = new float[n];
+			c.dug = new int[n];
 			for (int i = 0; i < n; i++) {
 				int k = (int) (order[i] & 0xFFFFFFFFL);
 				c.x[i] = xs[k];
 				c.z[i] = zs[k];
 				c.top[i] = tops[k];
 				c.depth[i] = deps[k];
+				double ddx = xs[k] - Math.floor(at.x);
+				double ddz = zs[k] - Math.floor(at.z);
+				c.e2[i] = (float) ((ddx * ddx + ddz * ddz) / (rc * rc));
 			}
 			c.n = n;
+			c.deepest = depthMax;
+			c.rounds = Math.max(4, Math.min(16, depthMax / 3));
 		}
-		// spread what is left over about 80% of the life of the hole, never more than the per-tick limit (the rest collapses afterwards)
-		double ticksLeft = Math.max(1.0, age[1] * 0.8 - age[0]);
-		int perTick = (int) Math.min(Math.max(1, cfg.blackHoleBlocksPerTick), Math.max(20, Math.ceil((c.budget - c.removed) / ticksLeft)));
-		carveStep(level, at, c, perTick, true);
+		// full speed from the first tick (before, the work was spread over the life of the hole, so it opened late and slowly)
+		carveStep(level, at, c, Math.max(1, cfg.blackHoleBlocksPerTick), true);
 	}
 
 	/** One tick of carving; true when the crater is complete. Flying = the hole is still open (the blocks are shown flying into it). */
@@ -391,21 +404,34 @@ public final class OffenseAbilities {
 		net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
 		net.minecraft.world.level.block.state.BlockState air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 		int flags = net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
-		while (c.cursor < c.n && done < perTick && c.removed < c.budget && System.nanoTime() < stop) {
+		int sweeps = 0;
+		while (c.round <= c.rounds && done < perTick && c.removed < c.budget && System.nanoTime() < stop) {
+			if (c.cursor >= c.n) { // this size of bowl is done: the next, a little wider and deeper
+				c.cursor = 0;
+				c.round++;
+				if (++sweeps > 2) {
+					break; // nothing left to dig in these rounds (all columns blocked): go on next tick
+				}
+				continue;
+			}
 			int i = c.cursor++;
+			// the bowl of this round: (distance / radius)^2 + depth / deepest < t, so it widens and deepens together
+			double t = c.round / (double) c.rounds;
+			int target = c.round >= c.rounds ? c.depth[i] : Math.min(c.depth[i], (int) Math.ceil(c.deepest * (t - c.e2[i])));
+			if (target <= c.dug[i]) {
+				continue;
+			}
 			if (!level.hasChunk(c.x[i] >> 4, c.z[i] >> 4)) {
+				c.dug[i] = c.depth[i];
 				continue; // unloaded since: never loads chunks just to tear them
 			}
-			// grass, flowers, ferns, bushes and the like above the ground go too (the ground under them is being torn out: they would hang in the air)
-			for (int y = c.top[i] + 1; y <= c.top[i] + 4; y++) {
-				pos.set(c.x[i], y, c.z[i]);
-				net.minecraft.world.level.block.state.BlockState plant = level.getBlockState(pos);
-				if (!plant.isAir() && plant.getFluidState().isEmpty() && !plant.hasBlockEntity() && plant.getDestroySpeed(level, pos) >= 0
-						&& (plant.canBeReplaced() || plant.getCollisionShape(level, pos).isEmpty())) {
-					level.setBlock(pos, air, flags);
-				}
+			int from = c.dug[i];
+			c.dug[i] = target;
+			if (from == 0) {
+				// grass, flowers, ferns, bushes and the like above the ground go too (the ground under them is being torn out: they would hang in the air)
+				clearPlants(level, c.x[i], c.z[i], c.top[i], pos, air, flags);
 			}
-			for (int y = c.top[i]; y > c.top[i] - c.depth[i] && y >= level.getMinY(); y--) {
+			for (int y = c.top[i] - from; y > c.top[i] - target && y >= level.getMinY(); y--) {
 				pos.set(c.x[i], y, c.z[i]);
 				net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
 				if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || state.getBlock().getExplosionResistance() > 600.0F
@@ -429,15 +455,31 @@ public final class OffenseAbilities {
 			}
 		}
 		if (!pictures.isEmpty()) {
-			dev.enderskills.network.EsNetwork.HoleBlocks pk = new dev.enderskills.network.EsNetwork.HoleBlocks(at.x, at.y, at.z,
-					(float) Math.max(0.1, dev.enderskills.data.EsSettings.get().blackHoleSuctionSpeed), pictures);
-			for (ServerPlayer viewer : level.players()) {
-				if (viewer.distanceToSqr(at) < 160 * 160 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(viewer, dev.enderskills.network.EsNetwork.HoleBlocks.TYPE)) {
-					net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(viewer, pk);
-				}
+			sendHolePictures(level, at, pictures);
+		}
+		return c.round > c.rounds || c.removed >= c.budget;
+	}
+
+	private static void sendHolePictures(ServerLevel level, Vec3 at, List<Integer> pictures) {
+		dev.enderskills.network.EsNetwork.HoleBlocks pk = new dev.enderskills.network.EsNetwork.HoleBlocks(at.x, at.y, at.z,
+				(float) Math.max(0.1, dev.enderskills.data.EsSettings.get().blackHoleSuctionSpeed), pictures);
+		for (ServerPlayer viewer : level.players()) {
+			if (viewer.distanceToSqr(at) < 160 * 160 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(viewer, dev.enderskills.network.EsNetwork.HoleBlocks.TYPE)) {
+				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(viewer, pk);
 			}
 		}
-		return c.cursor >= c.n || c.removed >= c.budget;
+	}
+
+	private static void clearPlants(ServerLevel level, int x, int z, int top, net.minecraft.core.BlockPos.MutableBlockPos pos,
+			net.minecraft.world.level.block.state.BlockState air, int flags) {
+		for (int y = top + 1; y <= top + 4; y++) {
+			pos.set(x, y, z);
+			net.minecraft.world.level.block.state.BlockState plant = level.getBlockState(pos);
+			if (!plant.isAir() && plant.getFluidState().isEmpty() && !plant.hasBlockEntity() && plant.getDestroySpeed(level, pos) >= 0
+					&& (plant.canBeReplaced() || plant.getCollisionShape(level, pos).isEmpty())) {
+				level.setBlock(pos, air, flags);
+			}
+		}
 	}
 
 	/** The craters that keep collapsing after their hole closed. */

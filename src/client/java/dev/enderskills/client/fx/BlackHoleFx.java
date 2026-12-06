@@ -196,7 +196,7 @@ public final class BlackHoleFx {
 		double outer = core * 8.6;
 		Shade diskShade = (t, ang) -> {
 			double spin = time * 0.05 / (0.15 + t); // the inside turns faster than the outside
-			double filaments = 0.5 + 0.5 * Math.sin(t * 160 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.16);
+			double filaments = 0.5 + 0.5 * Math.sin(t * 30 + 2.5 * Math.sin((ang + spin) * 2) - time * 0.16);
 			double arms = 0.5 + 0.5 * Math.sin((ang + spin) * 2 + Math.pow(t, 0.5) * 16); // two spiral arms
 			double doppler = 0.38 + 0.62 * (0.5 + 0.5 * Math.cos(ang - 0.7));
 			double light = (0.25 + 0.30 * filaments + 0.45 * arms * arms) * doppler * Math.pow(1 - t, 0.75) + 0.6 * Math.pow(1 - t, 8);
@@ -249,7 +249,7 @@ public final class BlackHoleFx {
 				(t, ang) -> FxDraw.argb(0x8FC0FF, (float) (0.32 * Math.pow(1 - t, 1.5)) * a));
 		Shade bent = (t, ang) -> {
 			double doppler = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 0.7));
-			double filaments = 0.6 + 0.4 * Math.sin(t * 60 + ang * 4 - time * 0.2);
+			double filaments = 0.6 + 0.4 * Math.sin(t * 14 + ang * 4 - time * 0.2);
 			return FxDraw.argb(grad(0.03 + 0.6 * t), (float) (Math.pow(1 - t, 1.25) * doppler * filaments * edge) * a);
 		};
 		arc(glow, m, c, major, minor, 0.0, Math.PI, 14, 120, ang -> core * 1.05, ang -> core * (1.8 + 1.2 * Math.sin(ang)), bent);
