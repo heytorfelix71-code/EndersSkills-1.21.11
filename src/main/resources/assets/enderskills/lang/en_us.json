@@ -966,6 +966,8 @@
   "enderskills.config.portal_act_through.desc": "On: aiming at a portal, your hand reaches the other side: you hit the mobs and break the blocks that are there (also in another dimension). Your normal reach counts from your eyes, through the portal.",
   "enderskills.config.portal_projectiles": "Projectiles go through portals",
   "enderskills.config.portal_projectiles.desc": "Arrows, tridents, snowballs, fireballs, ender pearls and other projectiles that fly into a standing portal come out of the far one, at the same spot and speed. Also to other dimensions.",
+  "enderskills.config.portal_vehicles": "Minecarts and boats go through portals",
+  "enderskills.config.portal_vehicles.desc": "Minecarts and boats that go into a standing portal come out of the far one with whoever rides them, at the same speed. Also to other dimensions.",
   "enderskills.config.portal_mobs_cross":"Mobs cross to other dimensions",
   "enderskills.config.portal_mobs_cross.desc": "On: mobs walking into a portal go through it even when it leads to another dimension (bosses never). Inside one dimension they always could.",
   "enderskills.config.portal_mobs_see": "Mobs see you through portals",

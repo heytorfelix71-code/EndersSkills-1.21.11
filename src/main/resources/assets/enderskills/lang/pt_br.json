@@ -966,6 +966,8 @@
   "enderskills.config.portal_act_through.desc": "Ligado: mirando num portal, sua mão alcança o outro lado: você bate nos mobs e quebra os blocos que estão lá (também em outra dimensão). Seu alcance normal conta a partir dos olhos, através do portal.",
   "enderskills.config.portal_projectiles": "Projéteis atravessam portais",
   "enderskills.config.portal_projectiles.desc": "Flechas, tridentes, bolas de neve, bolas de fogo, pérolas do End e outros projéteis que entram num portal em pé saem pelo outro, no mesmo ponto e na mesma velocidade. Também para outras dimensões.",
+  "enderskills.config.portal_vehicles": "Carrinhos e barcos atravessam portais",
+  "enderskills.config.portal_vehicles.desc": "Carrinhos de mina e barcos que entram num portal em pé saem pelo outro com quem estiver dentro, na mesma velocidade. Também para outras dimensões.",
   "enderskills.config.portal_mobs_cross":"Mobs atravessam para outras dimensões",
   "enderskills.config.portal_mobs_cross.desc": "Ligado: mobs que entram num portal atravessam mesmo quando ele leva a outra dimensão (chefes nunca). Dentro da mesma dimensão eles sempre puderam.",
   "enderskills.config.portal_mobs_see": "Mobs veem você pelos portais",
