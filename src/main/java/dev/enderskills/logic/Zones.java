@@ -381,6 +381,9 @@ public final class Zones {
 						if (!x.isAlive() || x.isSpectator()) {
 							return false;
 						}
+						if (cfg.portalVehicles && !flatF && x.getVehicle() instanceof net.minecraft.world.entity.vehicle.VehicleEntity) {
+							return false; // riding a minecart or a boat: it crosses with its vehicle (below)
+						}
 						if (flatF) {
 							// lying flat: you go through by stepping on it (floor) or by reaching it with your head (ceiling)
 							double dy = orient == Zone.FLOOR ? x.getY() - c.y : (x.getY() + x.getBbHeight()) - c.y;
@@ -465,7 +468,11 @@ public final class Zones {
 				}
 			}
 			if (cfg.portalProjectiles && z.exit() != null && !flat) {
-				projectiles(z, now, c, n, rx, ry, insideNow);
+				crossers(z, now, c, n, rx, ry, insideNow, net.minecraft.world.entity.projectile.Projectile.class,
+						x -> !(x instanceof net.minecraft.world.entity.projectile.FishingHook), false);
+			}
+			if (cfg.portalVehicles && z.exit() != null && !flat) {
+				crossers(z, now, c, n, rx, ry, insideNow, net.minecraft.world.entity.vehicle.VehicleEntity.class, x -> true, true);
 			}
 		}
 		INSIDE.clear();
@@ -474,12 +481,13 @@ public final class Zones {
 	}
 
 	/**
-	 * Arrows, tridents, snowballs, fireballs, pearls... that fly through a standing portal come out of the far one (also standing), at the
-	 * same spot of the oval and with the same speed, turned the way a player would be. A fast projectile moves up to a few blocks a tick,
-	 * so the test is whether its path since the last tick crossed the oval, not where it is now. Fishing hooks stay (their line would
-	 * snap).
+	 * Projectiles (arrows, tridents, snowballs, fireballs, pearls...) and vehicles (minecarts, boats, with whoever rides them) that go
+	 * through a standing portal come out of the far one (also standing), at the same spot of the oval and with the same speed, turned the
+	 * way a player would be. A fast one moves several blocks a tick, so the test is whether its path since the last tick crossed the oval,
+	 * not where it is now. Fishing hooks stay (their line would snap).
 	 */
-	private static void projectiles(Zone z, int now, Vec3 c, Vec3 n, double rx, double ry, java.util.Set<UUID> insideNow) {
+	private static <T extends net.minecraft.world.entity.Entity> void crossers(Zone z, int now, Vec3 c, Vec3 n, double rx, double ry,
+			java.util.Set<UUID> insideNow, Class<T> type, java.util.function.Predicate<T> which, boolean vehicle) {
 		ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
 		Zone other = at(target, z.exit());
 		if (other == null || other.horizontal()) {
@@ -489,8 +497,7 @@ public final class Zones {
 		double tx = -n.z;
 		double tz = n.x;
 		AABB box = new AABB(c.x - rx - 6, c.y - 6, c.z - rx - 6, c.x + rx + 6, midY + ry + 6, c.z + rx + 6);
-		for (net.minecraft.world.entity.projectile.Projectile p : z.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
-				box, x -> x.isAlive() && !(x instanceof net.minecraft.world.entity.projectile.FishingHook))) {
+		for (T p : z.level().getEntitiesOfClass(type, box, x -> x.isAlive() && !x.isPassenger() && which.test(x))) {
 			UUID id = p.getUUID();
 			if (RECENT.containsKey(id)) {
 				insideNow.add(id);
@@ -507,6 +514,9 @@ public final class Zones {
 				continue; // a portal on a wall is closed from behind
 			}
 			Vec3 hit = from.add(to.subtract(from).scale(before / (before - after)));
+			if (vehicle) {
+				hit = hit.add(0, p.getBbHeight() * 0.5, 0); // a vehicle goes through by its middle (its bottom is on the ground)
+			}
 			double lat = (hit.x - c.x) * tx + (hit.z - c.z) * tz;
 			double up = hit.y - midY;
 			if ((lat * lat) / (rx * rx) + (up * up) / (ry * ry) > 1.0) {
@@ -526,11 +536,20 @@ public final class Zones {
 			double ub = Math.max(-ory * 0.9, Math.min(ory * 0.9, up));
 			Vec3 oc = other.center();
 			Vec3 dir = motion.lengthSqr() > 1.0E-6 ? motion.normalize() : nb;
-			Vec3 out = new Vec3(oc.x - nb.z * lb, oc.y + ory + 0.02 + ub, oc.z + nb.x * lb).add(dir.scale(0.6));
-			RECENT.put(id, now + 4);
+			Vec3 flatDir = new Vec3(dir.x, 0, dir.z).lengthSqr() > 1.0E-6 ? new Vec3(dir.x, 0, dir.z).normalize() : nb;
+			Vec3 out = vehicle
+					// on the ground in front of the far portal, out of the oval by its own half width (never back into it)
+					? new Vec3(oc.x - nb.z * lb, oc.y + 0.05, oc.z + nb.x * lb).add(flatDir.scale(p.getBbWidth() * 0.5 + 0.6))
+					: new Vec3(oc.x - nb.z * lb, oc.y + ory + 0.02 + ub, oc.z + nb.x * lb).add(dir.scale(0.6));
+			RECENT.put(id, now + (vehicle ? 10 : 4));
 			insideNow.add(id);
+			for (net.minecraft.world.entity.Entity rider : p.getIndirectPassengers()) {
+				RECENT.put(rider.getUUID(), now + 10); // whoever rides it is not sent again by the portal on their own
+				insideNow.add(rider.getUUID());
+			}
 			float yaw = p.getYRot() + turned;
-			if (target != z.level()) {
+			if (target != z.level() || vehicle) {
+				// (a vehicle always this way: the game brings its passengers along, also to another dimension)
 				net.minecraft.world.entity.Entity moved = p.teleport(new net.minecraft.world.level.portal.TeleportTransition(target, out, motion, yaw,
 						p.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
 				if (moved != null) {
