@@ -58,11 +58,6 @@ public final class Quality {
 		return tier == Tier.HIGH ? setting : 1;
 	}
 
-	/** Far portals show the galaxy picture instead of the live view: always on MEDIUM, as set on HIGH. */
-	public static boolean farGalaxy(boolean setting) {
-		return tier != Tier.HIGH || setting;
-	}
-
 	/** Trails behind players: not on LOW. */
 	public static boolean trails() {
 		return tier != Tier.LOW;

@@ -233,7 +233,7 @@ public final class EsSettings {
 	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
-	/** A portal that is small on the screen (far away) gets its live view at half the resolution: it looks the same and costs about a quarter. */
+	/** Not used any more (1.73.0: a portal small on the screen keeps its live view); kept so old config files still load. */
 	public boolean livePortalLowResFar = true;
 	/**
 	 * Graphics level (see logic.Quality). LOW: galaxy portals, a third of the particles, no trails, slower crater digging. MEDIUM: one

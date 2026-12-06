@@ -348,8 +348,11 @@ public final class Zones {
 					sendLink(z, r);
 				}
 			}
+			// standby of a far exit: it is not kept loaded just because someone is around (that loaded a far-away place again and again,
+			// every few seconds); only when someone is right at the portal, about to go through. Arriving never needs it: when the exit
+			// is not loaded yet the crossing waits a tick for it (safeArrival)
 			if (z.exit() != null && now % 60 == 0 && z.radius() > 0
-					&& z.level().getNearestPlayer(c.x, c.y, c.z, 32.0, false) != null) {
+					&& z.level().getNearestPlayer(c.x, c.y, c.z, 8.0, false) != null) {
 				// the far end is loaded while someone is near, so arriving never waits and never drops you in the void: only the exit's chunk and
 				// its 8 neighbors (the landing search looks up to 8 blocks away). Before, 7x7 chunks were kept running, which in another
 				// dimension meant generating and ticking a whole area there for nothing

@@ -635,9 +635,12 @@ public final class AbilityManager {
 			return spot;
 		}
 		net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(spot.x - 0.3, 0, spot.z - 0.3, spot.x + 0.3, 2.0, spot.z + 0.3);
-		double y = spot.y;
+		double y = Math.max(level.getMinY() + 1, Math.min(level.getMaxY() - 2, spot.y));
 		boolean free = false;
-		for (int up = 0; up <= 12 && !free; up++) {
+		// typed coordinates often fall inside a hill or high in the air (a loaded Overworld spot failed with "no ground" while an
+		// unloaded Nether or End spot was taken as typed): look much further up and down before giving up, then use the ground of
+		// that column
+		for (int up = 0; up <= 64 && !free; up++) {
 			if (level.noCollision(box.move(0, y, 0))) {
 				free = true;
 			} else {
@@ -645,9 +648,9 @@ public final class AbilityManager {
 			}
 		}
 		if (!free) {
-			return null;
+			return surface(level, spot);
 		}
-		for (int i = 0; i < 64; i++) {
+		for (int i = 0; i < 640; i++) {
 			if (!level.noCollision(box.move(0, y - 0.25, 0))) {
 				// the real top of what is under it (a slab is half a block, not a whole step)
 				net.minecraft.world.phys.BlockHitResult ground = level.clip(new ClipContext(new Vec3(spot.x, y + 0.6, spot.z),
@@ -660,10 +663,20 @@ public final class AbilityManager {
 			}
 			y -= 0.5;
 			if (y < level.getMinY()) {
-				return null;
+				return surface(level, spot); // nothing under it at all (the void of the End): the ground of the column, if any
 			}
 		}
-		return null;
+		return surface(level, spot);
+	}
+
+	/** The top of the ground of a column (for a world with a roof, like the Nether, the roof does not count): null when there is none. */
+	private static Vec3 surface(ServerLevel level, Vec3 spot) {
+		if (level.dimensionType().hasCeiling()) {
+			return null;
+		}
+		int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				net.minecraft.util.Mth.floor(spot.x), net.minecraft.util.Mth.floor(spot.z));
+		return top > level.getMinY() ? new Vec3(spot.x, top, spot.z) : null;
 	}
 
 	public static void use(ServerPlayer player, String skill, float dx, float dz) {

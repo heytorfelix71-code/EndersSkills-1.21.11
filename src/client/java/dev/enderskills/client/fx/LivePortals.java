@@ -104,8 +104,6 @@ public final class LivePortals {
 	private static Map<Integer, Slot> READY = new HashMap<>();
 	/** The pictures of the frame before, by portal: what the portals seen inside a portal's view show. */
 	private static Map<Integer, Slot> PREV = new HashMap<>();
-	/** Portals drawn at half the resolution now (small on the screen); changed only past a margin, so it never flickers. */
-	private static final java.util.Set<Integer> HALF = new java.util.HashSet<>();
 	private static RenderTarget capturing;
 	private static Vec3 hiddenExit;
 	private static boolean broken;
@@ -166,7 +164,6 @@ public final class LivePortals {
 		DRAWN.clear();
 		READY.clear();
 		PREV.clear();
-		HALF.clear();
 		capturing = null;
 		hiddenExit = null;
 	}
@@ -205,25 +202,6 @@ public final class LivePortals {
 	/** True while another dimension (the remote world) is being drawn for a portal's view. */
 	public static boolean inRemoteView() {
 		return capturing != null && remoteNow;
-	}
-
-	/** Whether this portal looks small on the screen now (its oval under about a third of the screen's height). */
-	private static boolean half(Link l, Vec3 cam, Camera camera, Matrix4f proj) {
-		double ry = Math.max(1.1, Math.min(l.radius, 2.2));
-		Vec3 mid = l.a.add(0, ry + 0.02, 0).subtract(cam);
-		Matrix4f rot = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
-		float depth = -rot.transformPosition(new Vector3f((float) mid.x, (float) mid.y, (float) mid.z)).z;
-		if (depth <= 0.5F) {
-			HALF.remove(l.view);
-			return false; // right in front of you
-		}
-		double share = ry * Math.abs(proj.m11()) / depth; // the oval's height as a share of the screen's
-		if (share < 0.30) {
-			HALF.add(l.view);
-		} else if (share > 0.40) {
-			HALF.remove(l.view);
-		}
-		return HALF.contains(l.view);
 	}
 
 	private static boolean shaderPackOn() {
@@ -346,11 +324,6 @@ public final class LivePortals {
 			float depth = -v.z;
 			float margin = (float) Math.max(rx, ry) * 1.2F;
 			if (depth < -margin || Math.abs(v.x) - margin > tx * Math.max(0F, depth) || Math.abs(v.y) - margin > ty * Math.max(0F, depth)) {
-				continue;
-			}
-			// small on the screen (far away): the usual galaxy picture, and no world is drawn for it at all (a low-resolution view
-			// looked pixelated, and still cost a whole world drawing)
-			if (dev.enderskills.logic.Quality.farGalaxy(EsSettings.get().livePortalLowResFar) && half(l, cam, camera, proj)) {
 				continue;
 			}
 			out.add(l);
