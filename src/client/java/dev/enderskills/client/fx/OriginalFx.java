@@ -1230,7 +1230,7 @@ public final class OriginalFx {
 					double dir = face.y > 0 ? 1.0 : -1.0;
 					double rd = Math.max(rx, ry);
 					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-							rd, rd, 0.2, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+							rd, rd, 0.18, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 				} else {
 					if (normal && LivePortals.hidden(e.pos)) {
 						return; // the far portal, in its own live view: the camera stands right behind it
@@ -1248,7 +1248,7 @@ public final class OriginalFx {
 								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 					}
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
-							rx, ry, 0.2, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+							rx, ry, 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
 				}
 			}
 			case "black_raging_flame_ball" -> {
@@ -1728,46 +1728,69 @@ public final class OriginalFx {
 		int seg = 36;
 		double half = depth * 0.5;
 		boolean window = view != null;
-		VertexConsumer faces = buffers.getBuffer(live ? FxDraw.live(view) : window ? FxDraw.portalFace(view) : FxDraw.galaxy());
+		// a solid slab, like the Hover platform: a front face, a back face and the rim between them, all of galaxy. A standing portal has
+		// one open face (its front, toward n): only there the live view (or the traced picture) shows; its back is always closed galaxy
+		// (each buffer is asked for right before it is filled: asking for another kind of buffer may close the one asked before)
+		net.minecraft.client.renderer.rendertype.RenderType shown = live ? FxDraw.live(view) : window ? FxDraw.portalFace(view) : FxDraw.galaxy();
 		int col = FxDraw.argb(0xFFFFFF, 0.97F * fade);
-		// live: one face, right on the portal's plane (where the far view was cut), on the side you are on
-		int front = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0 ? 0 : 1;
-		// the 3D option: the faces bulge out (the live view stays flat: it is a picture of the screen cut at the portal's plane)
-		boolean bubble = dev.enderskills.data.EsSettings.get().portal3d && !live;
+		boolean camInFront = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0;
+		// the 3D option: the galaxy faces bulge out like a lens (never the open face showing the other side: that is a flat picture)
+		boolean bubble = dev.enderskills.data.EsSettings.get().portal3d;
 		int rings = bubble ? 6 : 1;
 		double bulge = bubble ? Math.min(rx, ry) * 0.45 : 0.0;
 		for (int side = 0; side < 2; side++) {
-			if (live && side != front) {
-				continue;
+			boolean open = side == 0 && (live || window);
+			if (open && live && !camInFront) {
+				open = false; // seen from behind: the closed back of the portal
 			}
-			double sign = live ? 0.0 : side == 0 ? 1.0 : -1.0;
+			VertexConsumer faces = buffers.getBuffer(open ? shown : FxDraw.galaxy());
+			double sign = side == 0 ? 1.0 : -1.0;
 			double mir = side == 0 ? 1.0 : -1.0;
-			for (int ring = 0; ring < rings; ring++) {
-			double rr0 = (double) ring / rings;
-			double rr1 = (double) (ring + 1) / rings;
-			for (int i = 0; i < seg; i++) {
-				double a0 = Math.PI * 2 * i / seg;
-				double a1 = Math.PI * 2 * (i + 1) / seg;
-				// rings of the oval (one when flat): in the 3D bubble each face bulges out, deepest in the middle, like a lens
-				double[][] pts = {{Math.cos(a0) * rr0, Math.sin(a0) * rr0, rr0}, {Math.cos(a0) * rr1, Math.sin(a0) * rr1, rr1},
-						{Math.cos(a1) * rr1, Math.sin(a1) * rr1, rr1}, {Math.cos(a1) * rr0, Math.sin(a1) * rr0, rr0}};
-				for (int pass = 0; pass < 2; pass++) { // both windings, so no face is ever culled
-					for (int k = 0; k < 4; k++) {
-						double[] q = pts[pass == 0 ? k : 3 - k];
-						double off = sign * (half + bulge * (1.0 - q[2] * q[2]));
-						Vec3 p = center.add(t.scale(q[0] * rx)).add(up.scale(q[1] * ry)).add(n.scale(off));
-						float u = (float) (0.5 - 0.5 * q[0] * mir);
-						float v = (float) (0.5 - 0.5 * q[1]);
-						if (!window) { // the galaxy drifts slowly
-							u = 0.5F + (u - 0.5F) * 0.84F + (float) (0.05 * Math.sin(time * 0.03));
-							v = 0.5F + (v - 0.5F) * 0.84F;
+			double lens = open ? 0.0 : bulge;
+			int ringsHere = open ? 1 : rings;
+			for (int ring = 0; ring < ringsHere; ring++) {
+				double rr0 = (double) ring / ringsHere;
+				double rr1 = (double) (ring + 1) / ringsHere;
+				for (int i = 0; i < seg; i++) {
+					double a0 = Math.PI * 2 * i / seg;
+					double a1 = Math.PI * 2 * (i + 1) / seg;
+					double[][] pts = {{Math.cos(a0) * rr0, Math.sin(a0) * rr0, rr0}, {Math.cos(a0) * rr1, Math.sin(a0) * rr1, rr1},
+							{Math.cos(a1) * rr1, Math.sin(a1) * rr1, rr1}, {Math.cos(a1) * rr0, Math.sin(a1) * rr0, rr0}};
+					for (int pass = 0; pass < 2; pass++) { // both windings, so no face is ever culled
+						for (int k = 0; k < 4; k++) {
+							double[] q = pts[pass == 0 ? k : 3 - k];
+							double off = sign * (half + lens * (1.0 - q[2] * q[2]));
+							Vec3 p = center.add(t.scale(q[0] * rx)).add(up.scale(q[1] * ry)).add(n.scale(off));
+							float u = (float) (0.5 - 0.5 * q[0] * mir);
+							float v = (float) (0.5 - 0.5 * q[1]);
+							if (!open) { // the galaxy drifts slowly
+								u = 0.5F + (u - 0.5F) * 0.84F + (float) (0.05 * Math.sin(time * 0.03));
+								v = 0.5F + (v - 0.5F) * 0.84F;
+							}
+							// live: the picture fully in the middle, the portal's color creeping in toward the rim
+							int c = open && live ? FxDraw.argb(rim, (q[0] == 0 && q[1] == 0 ? 1F : 0.72F) * fade) : col;
+							faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(c);
 						}
-						// live: the picture fully in the middle, the portal's color creeping in toward the rim
-						int c = live ? FxDraw.argb(rim, (q[0] == 0 && q[1] == 0 ? 1F : 0.72F) * fade) : col;
-						faces.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(u, v).setColor(c);
 					}
 				}
 			}
+		}
+		// the rim: the oval's edge as a band from the front face to the back one (its thickness, seen from the side)
+		VertexConsumer galaxy = buffers.getBuffer(FxDraw.galaxy());
+		for (int i = 0; i < seg; i++) {
+			double a0 = Math.PI * 2 * i / seg;
+			double a1 = Math.PI * 2 * (i + 1) / seg;
+			Vec3 e0 = center.add(t.scale(Math.cos(a0) * rx)).add(up.scale(Math.sin(a0) * ry));
+			Vec3 e1 = center.add(t.scale(Math.cos(a1) * rx)).add(up.scale(Math.sin(a1) * ry));
+			Vec3[] quad = {e0.add(n.scale(half)), e1.add(n.scale(half)), e1.add(n.scale(-half)), e0.add(n.scale(-half))};
+			float u0 = (float) i / seg;
+			float u1 = (float) (i + 1) / seg;
+			float[][] uv = {{u0, 0.45F}, {u1, 0.45F}, {u1, 0.55F}, {u0, 0.55F}};
+			for (int pass = 0; pass < 2; pass++) {
+				for (int k = 0; k < 4; k++) {
+					int j = pass == 0 ? k : 3 - k;
+					galaxy.addVertex(m, (float) quad[j].x, (float) quad[j].y, (float) quad[j].z).setUv(uv[j][0], uv[j][1]).setColor(col);
+				}
 			}
 		}
 		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());

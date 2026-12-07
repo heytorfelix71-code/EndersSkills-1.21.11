@@ -233,6 +233,15 @@ public final class EsSettings {
 	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
+	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal; farther it shows the galaxy. */
+	public int livePortalNear = 24;
+	/** Resolution of the live view, in percent of the screen's (lower = lighter on frames, blurrier picture). */
+	public int livePortalResolution = 50;
+	/**
+	 * Remote worlds also for two portals of the same dimension whose far end is beyond your view distance (up to this many blocks away):
+	 * only the chunks around the far portal are sent, never the way between. 0 = off.
+	 */
+	public int remoteSameDimension = 512;
 	/** Not used any more (1.73.0: a portal small on the screen keeps its live view); kept so old config files still load. */
 	public boolean livePortalLowResFar = true;
 	/**

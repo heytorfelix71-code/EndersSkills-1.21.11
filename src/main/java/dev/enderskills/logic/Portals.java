@@ -94,7 +94,7 @@ public final class Portals {
 
 	/** The first portal of a new pair (from aiming). */
 	public static void setWaiting(ServerPlayer p, ServerLevel level, Vec3 at) {
-		setWaiting(p, level, at, p.getYRot(), Zones.Zone.WALL);
+		setWaiting(p, level, at, net.minecraft.util.Mth.wrapDegrees(p.getYRot() + 180.0F), Zones.Zone.WALL);
 	}
 
 	/** The first portal of a new pair, sitting the way the surface it was aimed at asks (standing, on a floor, under a ceiling). */
@@ -113,7 +113,7 @@ public final class Portals {
 
 	/** Links the waiting portal with a new one: a new pair. Past the maximum the oldest pair closes. */
 	public static void link(ServerPlayer p, Vec3 second, int until) {
-		link(p, second, until, p.getYRot(), Zones.Zone.WALL);
+		link(p, second, until, net.minecraft.util.Mth.wrapDegrees(p.getYRot() + 180.0F), Zones.Zone.WALL);
 	}
 
 	public static void link(ServerPlayer p, Vec3 second, int until, float yaw2, int orient2) {

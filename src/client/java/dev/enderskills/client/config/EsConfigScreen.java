@@ -398,9 +398,12 @@ public final class EsConfigScreen {
 				g.option(bool("portal_mobs_see", def.portalMobsSee, () -> c.portalMobsSee, v -> c.portalMobsSee = v));
 				g.option(bool("remote_worlds", def.remoteWorlds, () -> c.remoteWorlds, v -> c.remoteWorlds = v));
 				g.option(integer("remote_radius", def.remoteRadius, 1, 6, () -> c.remoteRadius, v -> c.remoteRadius = v));
+				g.option(integer("remote_same_dimension", def.remoteSameDimension, 0, 1024, () -> c.remoteSameDimension, v -> c.remoteSameDimension = v));
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));
 				g.option(num("portal_particles", def.portalParticleDensity, 0, 1, () -> c.portalParticleDensity, v -> c.portalParticleDensity = v));
 				g.option(integer("live_portal_count", def.livePortalCount, 1, 3, () -> c.livePortalCount, v -> c.livePortalCount = v));
+				g.option(integer("live_portal_near", def.livePortalNear, 4, 96, () -> c.livePortalNear, v -> c.livePortalNear = v));
+				g.option(integer("live_portal_resolution", def.livePortalResolution, 25, 100, () -> c.livePortalResolution, v -> c.livePortalResolution = v));
 				g.option(bool("portal_always_open", def.portalAlwaysOpen, () -> c.portalAlwaysOpen, v -> c.portalAlwaysOpen = v));
 				g.option(integer("portal_close_start", def.portalAutoCloseStart, 1, 100000, () -> c.portalAutoCloseStart, v -> c.portalAutoCloseStart = v));
 				g.option(integer("portal_close_end", def.portalAutoCloseEnd, 1, 100000, () -> c.portalAutoCloseEnd, v -> c.portalAutoCloseEnd = v));

@@ -86,12 +86,12 @@ public final class RemoteViews {
 			}
 			View v = VIEWS.get(p.getUUID());
 			if (v == null || (now + p.getId()) % 5 == 0) { // which portal: looked up a few times a second, not every tick
-				Zones.Zone z = Zones.nearestOtherDimension(p, NEAR);
+				Zones.Zone z = Zones.nearestOtherDimension(p, NEAR, Math.max(0, cfg.remoteSameDimension));
 				if (z == null) {
 					close(p);
 					continue;
 				}
-				ServerLevel far = z.exitLevel();
+				ServerLevel far = z.exitLevel() != null ? z.exitLevel() : z.level();
 				ChunkPos c = new ChunkPos(BlockPos.containing(z.exit()));
 				if (v == null || !v.same(far.dimension(), c, radius)) {
 					close(p);

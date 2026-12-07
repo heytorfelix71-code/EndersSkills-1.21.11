@@ -99,6 +99,8 @@ public final class LivePortals {
 	private static final Map<Integer, Link> LINKS = new HashMap<>();
 	/** Portals whose oval was drawn lately (by frame), so only portals really around get a view. */
 	private static final Map<Integer, Long> DRAWN = new HashMap<>();
+	/** Portals chosen this frame whose far side is drawn from the remote world (another dimension, or this one beyond view distance). */
+	private static final java.util.Set<Integer> VIA_REMOTE = new java.util.HashSet<>();
 	private static final List<Slot> SLOTS = new ArrayList<>();
 	/** The pictures made this frame, by portal. */
 	private static Map<Integer, Slot> READY = new HashMap<>();
@@ -239,7 +241,7 @@ public final class LivePortals {
 
 	/** A portal to another dimension whose far side is the remote world held now (step P4): drawn by that world's own renderer. */
 	private static boolean remote(Link l) {
-		return (l.flags & SAME_DIM) == 0 && dev.enderskills.client.remote.RemoteWorldClient.covers(l.b);
+		return (l.flags & SAME_DIM) == 0 && dev.enderskills.client.remote.RemoteWorldClient.covers(l.b, false);
 	}
 
 	/** The camera behind the far portal: where you stand and look, carried from this portal to the other one (as you would come out). */
@@ -289,7 +291,9 @@ public final class LivePortals {
 	private static List<Link> choose(Camera camera, Matrix4f proj) {
 		long now = System.currentTimeMillis();
 		Vec3 cam = camera.position();
-		double far = 96.0;
+		// a mirror only up close: farther away the portal shows its galaxy and no world is drawn for it
+		double far = Math.max(4, Math.min(96, EsSettings.get().livePortalNear));
+		VIA_REMOTE.clear();
 		List<Link> out = new ArrayList<>();
 		LINKS.values().removeIf(l -> now - l.seen > 10_000);
 		net.minecraft.client.multiplayer.ClientLevel level = Minecraft.getInstance().level;
@@ -307,14 +311,13 @@ public final class LivePortals {
 			// the far side must be in the chunks your game has: beyond your render distance there is nothing to draw, and the portal
 			// would show an empty sky (it looked invisible). Then it keeps the usual picture, and no world is drawn for nothing
 			boolean other = (l.flags & SAME_DIM) == 0; // another dimension: its chunks were checked by remote(l) in usable(l)
-			if (!other && (level == null || !level.getChunkSource().hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(l.b.x),
-					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z)))) {
-				continue;
-			}
 			// the far side must also be well inside your render distance: past its edge only coarse far-terrain pictures (Voxy) are
-			// there, and the view looked pixelated. Then the usual galaxy picture
+			// there, and the view looked pixelated. Then the remote world of the far portal (only the place around it), or the galaxy
 			double reach = Math.max(1, Minecraft.getInstance().options.getEffectiveRenderDistance() - 2) * 16.0;
-			if (!other && (Math.abs(l.b.x - cam.x) > reach || Math.abs(l.b.z - cam.z) > reach)) {
+			boolean here = other || (level != null && level.getChunkSource().hasChunk(net.minecraft.core.SectionPos.blockToSectionCoord(l.b.x),
+					net.minecraft.core.SectionPos.blockToSectionCoord(l.b.z)) && Math.abs(l.b.x - cam.x) <= reach && Math.abs(l.b.z - cam.z) <= reach);
+			boolean viaRemote = other || !here;
+			if (!here && !dev.enderskills.client.remote.RemoteWorldClient.covers(l.b, true)) {
 				continue;
 			}
 			double ry = Math.max(1.1, Math.min(l.radius, 2.2));
@@ -331,6 +334,9 @@ public final class LivePortals {
 				continue;
 			}
 			out.add(l);
+			if (viaRemote) {
+				VIA_REMOTE.add(l.view);
+			}
 		}
 		out.sort((x, y) -> Double.compare(x.a.distanceToSqr(cam), y.a.distanceToSqr(cam)));
 		int max = Math.max(1, Math.min(3, dev.enderskills.logic.Quality.livePortalMax(EsSettings.get().livePortalCount)));
@@ -348,7 +354,7 @@ public final class LivePortals {
 			why = "one of its ends lies flat (floor or ceiling)";
 		} else if (now - l.seen >= 3000) {
 			why = "no news from the server for 3 s";
-		} else if (!dev.enderskills.client.remote.RemoteWorldClient.covers(l.b)) {
+		} else if (!dev.enderskills.client.remote.RemoteWorldClient.covers(l.b, false)) {
 			why = dev.enderskills.client.remote.RemoteWorldClient.describe(l.b);
 		} else if (drawn == null || frame - drawn > 2) {
 			why = "its oval was not drawn lately (off the screen or too far)";
@@ -425,7 +431,9 @@ public final class LivePortals {
 				if (v == null) {
 					continue;
 				}
-				Slot s = slot(i * 2 + (int) (frame & 1), Math.max(1, main.width), Math.max(1, main.height));
+				// a lighter picture: drawn at a part of the screen's resolution (the portal reads it by screen position, any size fits)
+				double scale = Math.max(25, Math.min(100, EsSettings.get().livePortalResolution)) / 100.0;
+				Slot s = slot(i * 2 + (int) (frame & 1), Math.max(1, (int) (main.width * scale)), Math.max(1, (int) (main.height * scale)));
 				access.enderskills$setRotation(v.yaw, pitch0);
 				access.enderskills$setPosition(v.pos);
 				access.enderskills$setDetached(true); // so you see yourself through it
@@ -437,7 +445,7 @@ public final class LivePortals {
 				}
 				RenderSystem.setProjectionMatrix(projection.getBuffer(clipped), ProjectionType.PERSPECTIVE);
 				// the same dimension: the game's own renderer; another one: the remote world's own renderer (step P4)
-				boolean other = (l.flags & SAME_DIM) == 0;
+				boolean other = VIA_REMOTE.contains(l.view);
 				LevelRenderer drawer = other ? dev.enderskills.client.remote.RemoteWorldClient.renderer() : levelRenderer;
 				if (drawer == null) {
 					continue;

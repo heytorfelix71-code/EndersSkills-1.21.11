@@ -578,7 +578,8 @@ public final class AbilityManager {
 				s.endurance -= cost;
 				s.lastUse = now;
 				s.dirty = true;
-				Portals.pair(player, level, entrance, destLevel, target, portalLife(player));
+				// the entrance faces you; the far one faces the way you look, so you come out walking on the same way
+				Portals.pair(player, level, entrance, destLevel, target, portalLife(player), facingBack(player), player.getYRot());
 			}
 			default -> Portals.sync(player);
 		}
@@ -597,6 +598,11 @@ public final class AbilityManager {
 	 * (a ceiling) lying under it, and the side of a wall puts it standing in front of the wall, turned to face away from it.
 	 * The spot is the real surface (a slab top is half a block), so the portal never sinks into the block.
 	 */
+	/** A standing portal put in front of you faces you: its one open face is the one you see (it is entered only from the front). */
+	static float facingBack(ServerPlayer player) {
+		return net.minecraft.util.Mth.wrapDegrees(player.getYRot() + 180.0F);
+	}
+
 	static Place portalPlace(ServerLevel level, ServerPlayer player, double range, double ringRadius) {
 		Vec3 eye = player.getEyePosition();
 		Vec3 end = eye.add(Aim.look(player).scale(range));
@@ -607,7 +613,7 @@ public final class AbilityManager {
 			if (face == net.minecraft.core.Direction.UP) {
 				// the ground: the portal stands up on it (portals only lie down under a ceiling)
 				Vec3 spot = portalSpot(level, loc.add(0, 0.3, 0));
-				return spot == null ? null : new Place(spot, player.getYRot(), Zones.Zone.WALL);
+				return spot == null ? null : new Place(spot, facingBack(player), Zones.Zone.WALL);
 			}
 			if (face == net.minecraft.core.Direction.DOWN) { // the underside of a block (a roof, a leaf): it lies there
 				return new Place(loc, player.getYRot(), Zones.Zone.CEILING);
@@ -627,7 +633,7 @@ public final class AbilityManager {
 			return new Place(new Vec3(mid.x, middle - ry - 0.02, mid.z), yaw, Zones.Zone.MOUNT);
 		}
 		Vec3 spot = portalSpot(level, aim(level, player, range));
-		return spot == null ? null : new Place(spot, player.getYRot(), Zones.Zone.WALL);
+		return spot == null ? null : new Place(spot, facingBack(player), Zones.Zone.WALL);
 	}
 
 	static Vec3 portalSpot(ServerLevel level, Vec3 spot) {

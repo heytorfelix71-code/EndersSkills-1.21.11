@@ -59,10 +59,17 @@ public final class RemoteWorldClient {
 		return renderer;
 	}
 
-	/** True when the world of the other side is open around this spot (it is that portal's far end) and can be drawn. */
-	public static boolean covers(net.minecraft.world.phys.Vec3 at) {
+	/**
+	 * True when the world of the other side is open around this spot (it is that portal's far end) and can be drawn; sameDim: a far
+	 * portal of the dimension you are in (beyond your view distance), else one of another dimension.
+	 */
+	public static boolean covers(net.minecraft.world.phys.Vec3 at, boolean sameDim) {
 		ClientLevel r = remote;
 		if (r == null || renderer == null) {
+			return false;
+		}
+		ClientLevel main = Minecraft.getInstance().level;
+		if (main == null || (r.dimension() == main.dimension()) != sameDim) {
 			return false;
 		}
 		int x = net.minecraft.core.SectionPos.blockToSectionCoord(at.x);
@@ -148,7 +155,8 @@ public final class RemoteWorldClient {
 		reported = false;
 		LOG.info("Ender Skills remote world: receiving {} around chunk [{}, {}] (radius {})", p.dim().identifier(), p.cx(), p.cz(), p.radius());
 		ClientPacketListener connection = mc.getConnection();
-		if (broken || connection == null || mc.level == null || mc.level.dimension() == p.dim()) {
+		// the same dimension too: a far portal of this dimension beyond your view distance (only the place around it is sent)
+		if (broken || connection == null || mc.level == null) {
 			return;
 		}
 		try {

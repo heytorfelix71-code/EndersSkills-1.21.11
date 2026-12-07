@@ -59,6 +59,11 @@ public final class Zones {
 			return orient == FLOOR ? new Vec3(0, 1, 0) : orient == CEILING ? new Vec3(0, -1, 0) : Vec3.directionFromRotation(0, yaw);
 		}
 
+		/** Standing portals (on the ground or on a wall) have one face: they are entered only from the side they face (normal()). */
+		public boolean oneSided() {
+			return !horizontal();
+		}
+
 		/** The horizontal way it is turned (where things come out toward). */
 		public Vec3 facing() {
 			return Vec3.directionFromRotation(0, yaw);
@@ -118,12 +123,24 @@ public final class Zones {
 	}
 
 	/** The nearest open portal of the Portal ability within reach of this player that leads to another dimension, or null. */
-	static Zone nearestOtherDimension(ServerPlayer p, double reach) {
+	/**
+	 * The nearest portal whose far end the player's game does not have: one to another dimension, or one of this dimension whose far end
+	 * is beyond the player's view distance and within sameDimMax blocks (0 = only other dimensions).
+	 */
+	static Zone nearestOtherDimension(ServerPlayer p, double reach, int sameDimMax) {
 		Zone best = null;
 		double bestD = reach * reach;
+		int view = Math.min(p.requestedViewDistance(), p.level().getServer().getPlayerList().getViewDistance());
+		double seen = Math.max(1, view - 2) * 16.0;
 		for (Zone z : ZONES) {
-			if (z.level() != p.level() || z.exit() == null || z.radius() <= 0 || z.exitLevel() == null || z.exitLevel() == z.level()) {
+			if (z.level() != p.level() || z.exit() == null || z.radius() <= 0 || z.horizontal()) {
 				continue;
+			}
+			if (z.exitLevel() == null || z.exitLevel() == z.level()) {
+				double far = Math.max(Math.abs(z.exit().x - p.getX()), Math.abs(z.exit().z - p.getZ()));
+				if (sameDimMax <= 0 || far <= seen || z.exit().distanceTo(z.center()) > sameDimMax) {
+					continue; // the player's game has that place already (or it is too far to be sent)
+				}
 			}
 			double d = z.center().distanceToSqr(p.position());
 			if (d < bestD) {
@@ -281,8 +298,8 @@ public final class Zones {
 	static float turnThrough(Zone a, Zone b, Vec3 from) {
 		Vec3 na = a.normal();
 		Vec3 c = a.center();
-		double side = a.orient() == Zone.MOUNT ? 1.0 : ((from.x - c.x) * na.x + (from.z - c.z) * na.z >= 0 ? 1.0 : -1.0);
-		double out = b.orient() == Zone.MOUNT ? 1.0 : side;
+		double side = a.oneSided() ? 1.0 : ((from.x - c.x) * na.x + (from.z - c.z) * na.z >= 0 ? 1.0 : -1.0);
+		double out = b.oneSided() ? 1.0 : side;
 		double k = -side * out;
 		return net.minecraft.util.Mth.wrapDegrees((float) (b.yaw() + (k < 0 ? 180.0 : 0.0) - a.yaw()));
 	}
@@ -293,8 +310,8 @@ public final class Zones {
 		Zone other = at(target, z.exit());
 		Vec3 c = z.center();
 		Vec3 b = other != null ? other.center() : z.exit();
-		int flags = (target == z.level() ? 1 : 0) | (z.orient() == Zone.MOUNT ? 2 : 0) | (z.horizontal() ? 4 : 0)
-				| (other != null && other.orient() == Zone.MOUNT ? 8 : 0) | (other != null && other.horizontal() ? 16 : 0) | (other != null ? 32 : 0);
+		int flags = (target == z.level() ? 1 : 0) | (z.oneSided() ? 2 : 0) | (z.horizontal() ? 4 : 0)
+				| (other != null && other.oneSided() ? 8 : 0) | (other != null && other.horizontal() ? 16 : 0) | (other != null ? 32 : 0);
 		dev.enderskills.network.EsNetwork.PortalLink link = new dev.enderskills.network.EsNetwork.PortalLink(System.identityHashCode(z), flags,
 				java.util.List.of(c.x, c.y, c.z, (double) z.yaw(), b.x, b.y, b.z, other != null ? (double) other.yaw() : 0.0, size));
 		for (ServerPlayer p : z.level().players()) {
@@ -400,6 +417,9 @@ public final class Zones {
 						double before = (x.xo - c.x) * n.x + (x.zo - c.z) * n.z;
 						// inside the slab, or went from one side to the other since last tick (a fast mover would skip the slab)
 						boolean through = Math.abs(sideNow) < 0.4 + x.getBbWidth() * 0.5 || (sideNow * before < 0 && Math.abs(before) < 4.0);
+						if (before < 0) {
+							return false; // from behind: a standing portal only takes what comes in by its front
+						}
 						return through && Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
 					})) {
 				UUID id = e.getUUID();
@@ -513,8 +533,8 @@ public final class Zones {
 			if (before == 0 || before * after > 0) {
 				continue; // did not cross the portal's plane this tick
 			}
-			if (z.orient() == Zone.MOUNT && before < 0) {
-				continue; // a portal on a wall is closed from behind
+			if (z.oneSided() && before < 0) {
+				continue; // a standing portal is closed from behind: only its front lets things through
 			}
 			Vec3 hit = from.add(to.subtract(from).scale(before / (before - after)));
 			if (vehicle) {
@@ -578,16 +598,9 @@ public final class Zones {
 	private static Vec3 exitSpot(Zone entrance, Zone other, LivingEntity e, dev.enderskills.data.EsSettings cfg) {
 		Vec3 base = entrance.exit();
 		if (other == null || !other.horizontal()) {
-			Vec3 n = entrance.normal();
+			// always out of the far portal's front (a standing portal has only one face)
 			double side = 1.0;
-			if (!entrance.horizontal() && entrance.orient() != Zone.MOUNT) {
-				Vec3 c = entrance.center();
-				side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
-			}
 			Vec3 on = other != null ? other.normal() : entrance.facing();
-			if (other != null && other.orient() == Zone.MOUNT) {
-				side = 1.0;
-			}
 			double out = other != null && other.orient() == Zone.MOUNT ? 1.1 : 0.9;
 			return base.add(on.x * out * side, 0, on.z * out * side);
 		}
