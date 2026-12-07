@@ -314,6 +314,16 @@ public final class Zones {
 		return net.minecraft.util.Mth.wrapDegrees((float) (b.yaw() + (k < 0 ? 180.0 : 0.0) - a.yaw()));
 	}
 
+	/** The turn for something that may come in by either side of portal a (a projectile): it always comes out of b's front when b is one-sided. */
+	static float turnEitherSide(Zone a, Zone b, Vec3 from) {
+		Vec3 na = a.normal();
+		Vec3 c = a.center();
+		double side = a.orient() == Zone.MOUNT ? 1.0 : ((from.x - c.x) * na.x + (from.z - c.z) * na.z >= 0 ? 1.0 : -1.0);
+		double out = b.oneSided() ? 1.0 : side;
+		double k = -side * out;
+		return net.minecraft.util.Mth.wrapDegrees((float) (b.yaw() + (k < 0 ? 180.0 : 0.0) - a.yaw()));
+	}
+
 	/** Tells the players around where this portal leads, so their game can show the other side live. */
 	private static void sendLink(Zone z, double size) {
 		ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
@@ -556,8 +566,10 @@ public final class Zones {
 			if (before == 0 || before * after > 0) {
 				continue; // did not cross the portal's plane this tick
 			}
-			if (z.oneSided() && before < 0) {
-				continue; // a standing portal is closed from behind: only its front lets things through
+			// vehicles enter a one-sided portal only by its front, like people. Arrows, tridents and the like by either side (a portal is
+			// also a shield: the enemy's arrows hit the back of the portal you face); only one on a wall is closed from behind (the wall)
+			if (before < 0 && (z.orient() == Zone.MOUNT || (vehicle && z.oneSided()))) {
+				continue;
 			}
 			Vec3 hit = from.add(to.subtract(from).scale(before / (before - after)));
 			if (vehicle) {
@@ -571,7 +583,7 @@ public final class Zones {
 			if (!target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()))) {
 				continue; // the far end is not loaded: it goes on its way here
 			}
-			float turned = turnThrough(z, other, from);
+			float turned = vehicle ? turnThrough(z, other, from) : turnEitherSide(z, other, from);
 			Vec3 motion = turn(p.getDeltaMovement(), turned);
 			// the same spot of the far oval (its size may differ: kept inside it), a little out of it along the flight
 			double orx = ovalRx(Math.max(0.5, other.radius()));
