@@ -59,9 +59,10 @@ public final class Zones {
 			return orient == FLOOR ? new Vec3(0, 1, 0) : orient == CEILING ? new Vec3(0, -1, 0) : Vec3.directionFromRotation(0, yaw);
 		}
 
-		/** Standing portals (on the ground or on a wall) have one face: they are entered only from the side they face (normal()). */
+		/** Standing portals (on the ground or on a wall) have one face: they are not entered from behind (an Unstable Portal is). */
 		public boolean oneSided() {
-			return orient == MOUNT || (!horizontal() && dev.enderskills.data.EsSettings.get().portalFrontOnly);
+			// an Unstable Portal (no exit) takes you by both sides, front and back
+			return orient == MOUNT || (!horizontal() && exit != null && dev.enderskills.data.EsSettings.get().portalFrontOnly);
 		}
 
 		/** The horizontal way it is turned (where things come out toward). */
@@ -443,7 +444,8 @@ public final class Zones {
 			final boolean flatF = flat;
 			final int orient = z.orient();
 			for (LivingEntity e : z.level().getEntitiesOfClass(LivingEntity.class,
-					new AABB(c.x - reach - 3, c.y - 3.0, c.z - reach - 3, c.x + reach + 3, c.y + (flat ? 3.0 : 2.5), c.z + reach + 3),
+					new AABB(c.x - (flat ? reach : rx) - 3, c.y - 3.0, c.z - (flat ? reach : rx) - 3, c.x + (flat ? reach : rx) + 3,
+							c.y + (flat ? 3.0 : 2 * ry + 3.0), c.z + (flat ? reach : rx) + 3),
 					x -> {
 						if (!x.isAlive() || x.isSpectator()) {
 							return false;
@@ -457,24 +459,35 @@ public final class Zones {
 							double dxz = Math.hypot(x.getX() - c.x, x.getZ() - c.z);
 							return dxz <= reach && dy > -0.6 && dy < 0.6;
 						}
-						if (x.getY() < c.y - 0.5 || x.getY() > c.y + 2.0) {
-							return false;
-						}
+						// a standing portal is a real body (the oval, with some thickness): you go through by walking into its face, by
+						// falling or jumping onto its top, or by walking into its edge from the side. What counts is your whole body
+						// (feet to head, and half your width), not only the spot you stand on
+						double half = x.getBbWidth() * 0.5;
+						double slab = 0.4 + half;
+						double ex = Math.max(0.3, rx * share) + half;
+						double ey = ry + 0.1;
+						double midY = c.y + cy;
+						boolean inOvalNow = bodyInOval(x.getX(), x.getY(), x.getZ(), x.getBbHeight(), c, midY, tx, tz, ex, ey);
 						double sideNow = (x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z;
 						long key = ((long) System.identityHashCode(z) << 32) | (x.getId() & 0xFFFFFFFFL);
 						double[] last = SIDES.put(key, new double[] {sideNow, now});
 						double before = last != null && now - last[1] <= 2 ? last[0] : (x.xo - c.x) * n.x + (x.zo - c.z) * n.z;
-						// only by the front: crossed its plane coming from the front since last tick (a fast mover skips the slab), or touching
-						// its front face while moving toward it. Someone who came round from behind and is now on the front side, walking
-						// away, is never taken (before, being in front inside the slab was enough, so walking through from behind still sent you)
-						if (!z.oneSided()) { // both sides open (option off): inside the slab, or went from one side to the other
-							return (Math.abs(sideNow) < 0.4 + x.getBbWidth() * 0.5 || (sideNow * before < 0 && Math.abs(before) < 4.0))
-									&& Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
+						if (!inOvalNow) {
+							return false;
 						}
+						boolean inSlab = Math.abs(sideNow) < slab;
+						if (!z.oneSided()) { // both sides open (an Unstable Portal, or the option off): inside it, or went from one side to the other
+							return inSlab || (sideNow * before < 0 && Math.abs(before) < 4.0);
+						}
+						// only by the front (and the top and the edges): crossed its plane coming from the front since last tick (a fast mover
+						// skips the slab), touching its front face while moving toward it, or came into it over the top or round the edge
+						// while on the front half. Someone who came round from behind and is now on the front side, walking away, is never
+						// taken, and neither is someone walking into its back
 						boolean crossed = before >= 0 && sideNow < 0 && before < 4.0;
-						boolean touching = sideNow >= 0 && sideNow < 0.4 + x.getBbWidth() * 0.5 && before > sideNow + 1.0E-3;
-						boolean through = crossed || touching;
-						return through && Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
+						boolean touching = sideNow >= 0 && sideNow < slab && before > sideNow + 1.0E-3;
+						boolean overEdge = inSlab && sideNow >= -0.05 && before >= -0.05
+								&& !bodyInOval(x.xo, x.yo, x.zo, x.getBbHeight(), c, midY, tx, tz, ex, ey);
+						return crossed || touching || overEdge;
 					})) {
 				UUID id = e.getUUID();
 				insideNow.add(id);
@@ -562,6 +575,9 @@ public final class Zones {
 			if (cfg.portalVehicles && z.exit() != null && !flat) {
 				crossers(z, now, c, n, rx, ry, insideNow, net.minecraft.world.entity.vehicle.VehicleEntity.class, x -> true, true);
 			}
+			if (cfg.portalProjectiles && z.exit() == null && !flat) {
+				vanish(z, c, n, rx, ry); // an Unstable Portal swallows what is shot through it: gone for good
+			}
 		}
 		INSIDE.clear();
 		INSIDE.addAll(insideNow);
@@ -609,7 +625,7 @@ public final class Zones {
 			}
 			double lat = (hit.x - c.x) * tx + (hit.z - c.z) * tz;
 			double up = hit.y - midY;
-			boolean inOval = (lat * lat) / (rx * rx) + (up * up) / (ry * ry) <= 1.0;
+			boolean inOval = inOval(lat, up, rx, ry, vehicle ? 0 : p.getBbWidth());
 			boolean farLoaded = target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()));
 			if (!vehicle && SHOT_LOGS < 40) { // evidence for "arrows only cross by one side": what each one that reached the plane did
 				SHOT_LOGS++;
@@ -623,6 +639,10 @@ public final class Zones {
 			}
 			if (!farLoaded) {
 				continue; // the far end is not loaded: it goes on its way here
+			}
+			if (!vehicle && !LOOPS.containsKey(id) && backAtShooter(p, now)) {
+				insideNow.add(id); // (only on its first crossing: one going round between two portals is not sent back)
+				continue;
 			}
 			float turned = vehicle ? turnThrough(z, other, from) : turnEitherSide(z, other, from);
 			Vec3 motion = turn(p.getDeltaMovement(), turned);
@@ -681,6 +701,105 @@ public final class Zones {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Whether a point of the portal's plane (lat across, up from the middle) is on the portal as it is seen: the oval plus its glowing
+	 * rim (drawn out to 1.2 times the oval), and a projectile counts as soon as its edge (half its width) touches it.
+	 */
+	/** Whether a body (feet at y, this tall) standing at x, z overlaps an oval of half sizes ex, ey around c (middle at midY). */
+	private static boolean bodyInOval(double x, double y, double z, double height, Vec3 c, double midY, double tx, double tz, double ex, double ey) {
+		double lat = (x - c.x) * tx + (z - c.z) * tz;
+		double up = Math.max(y, Math.min(y + height, midY)) - midY; // the point of the body nearest the oval's middle
+		return (lat * lat) / (ex * ex) + (up * up) / (ey * ey) <= 1.0;
+	}
+
+	private static boolean inOval(double lat, double up, double rx, double ry, double width) {
+		double ex = width > 0 ? rx * 1.2 + width * 0.5 : rx;
+		double ey = width > 0 ? ry * 1.2 + width * 0.5 : ry;
+		return (lat * lat) / (ex * ex) + (up * up) / (ey * ey) <= 1.0;
+	}
+
+	/** Projectiles shot through an Unstable Portal (by either side) are gone: removed from the game, with a puff where they went in. */
+	private static void vanish(Zone z, Vec3 c, Vec3 n, double rx, double ry) {
+		double midY = c.y + ry + 0.02;
+		double tx = -n.z;
+		double tz = n.x;
+		AABB box = new AABB(c.x - rx - 6, c.y - 6, c.z - rx - 6, c.x + rx + 6, midY + ry + 6, c.z + rx + 6);
+		for (net.minecraft.world.entity.projectile.Projectile p : z.level().getEntitiesOfClass(net.minecraft.world.entity.projectile.Projectile.class,
+				box, x -> x.isAlive() && !x.isPassenger() && !(x instanceof net.minecraft.world.entity.projectile.FishingHook))) {
+			Vec3 from = new Vec3(p.xo, p.yo, p.zo);
+			Vec3 to = p.position();
+			double before = (from.x - c.x) * n.x + (from.z - c.z) * n.z;
+			double after = (to.x - c.x) * n.x + (to.z - c.z) * n.z;
+			if (before == 0 || before * after > 0 || (before < 0 && z.orient() == Zone.MOUNT)) {
+				continue;
+			}
+			Vec3 hit = from.add(to.subtract(from).scale(before / (before - after)));
+			if (!inOval((hit.x - c.x) * tx + (hit.z - c.z) * tz, hit.y - midY, rx, ry, p.getBbWidth())) {
+				continue;
+			}
+			z.level().sendParticles(net.minecraft.core.particles.ParticleTypes.REVERSE_PORTAL, hit.x, hit.y, hit.z, 12, 0.15, 0.15, 0.15, 0.02);
+			p.discard();
+		}
+	}
+
+	/**
+	 * A projectile through a normal portal has a chance (portalShooterChance, 50%) of being turned on whoever shot it, wherever they are
+	 * (another place, another dimension): it is put a little away from them, in the open, flying at them at its own speed, so it hits
+	 * them the next moment like any shot. Nothing happens if the shooter is gone or there is no open spot by them.
+	 */
+	private static boolean backAtShooter(net.minecraft.world.entity.Entity p, int now) {
+		int chance = dev.enderskills.data.EsSettings.get().portalShooterChance;
+		if (chance <= 0 || !(p instanceof net.minecraft.world.entity.projectile.Projectile shot)
+				|| !(shot.getOwner() instanceof LivingEntity owner) || !owner.isAlive() || owner.isSpectator()
+				|| !(owner.level() instanceof ServerLevel ol) || p.getRandom().nextInt(100) >= chance) {
+			return false;
+		}
+		Vec3 aim = owner.getBoundingBox().getCenter();
+		Vec3 look = owner.getLookAngle();
+		Vec3[] spots = {aim.add(0, owner.getBbHeight() * 0.5 + 1.2, 0), owner.getEyePosition().add(look.scale(1.8)),
+				aim.add(1.6, 0, 0), aim.add(-1.6, 0, 0), aim.add(0, 0, 1.6), aim.add(0, 0, -1.6)};
+		Vec3 start = null;
+		for (Vec3 s : spots) {
+			if (ol.noCollision(p, p.getType().getDimensions().makeBoundingBox(s))
+					&& ol.clip(new net.minecraft.world.level.ClipContext(s, aim, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+							net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+				start = s;
+				break;
+			}
+		}
+		if (start == null) {
+			return false;
+		}
+		Vec3 motion = aim.subtract(start).normalize().scale(Math.max(1.2, p.getDeltaMovement().length()));
+		float yaw = (float) (Math.atan2(motion.x, motion.z) * (180.0 / Math.PI));
+		float pitch = (float) (Math.atan2(motion.y, motion.horizontalDistance()) * (180.0 / Math.PI));
+		((dev.enderskills.mixin.ProjectileAccessor) shot).enderskills$setLeftOwner(true); // it is far from them now: it may hit them
+		((dev.enderskills.mixin.ProjectileAccessor) shot).enderskills$setLeftOwnerChecked(true);
+		net.minecraft.world.entity.Entity moved = p;
+		if (ol != p.level()) {
+			moved = p.teleport(new net.minecraft.world.level.portal.TeleportTransition(ol, start, motion, yaw, pitch,
+					net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+			if (moved == null) {
+				return false;
+			}
+			if (moved instanceof dev.enderskills.mixin.ProjectileAccessor a) {
+				a.enderskills$setLeftOwner(true);
+				a.enderskills$setLeftOwnerChecked(true);
+			}
+		} else {
+			p.teleportTo(start.x, start.y, start.z);
+		}
+		moved.setYRot(yaw);
+		moved.setXRot(pitch);
+		moved.yRotO = yaw;
+		moved.xRotO = pitch;
+		moved.setDeltaMovement(motion);
+		moved.hurtMarked = true;
+		RECENT.put(moved.getUUID(), now + 20); // not taken by a portal next to the shooter on its way in
+		LOOPS.remove(p.getUUID());
+		return true;
 	}
 
 	/** Remembers a projectile that went through (for the loop between two facing portals); from its second crossing on it floats. */

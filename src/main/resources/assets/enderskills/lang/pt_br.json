@@ -970,6 +970,8 @@
   "enderskills.config.portal_projectiles.desc": "Flechas, tridentes, bolas de neve, bolas de fogo, pérolas do End e outros projéteis que entram num portal em pé saem pelo outro, no mesmo ponto e na mesma velocidade. Também para outras dimensões.",
   "enderskills.config.portal_projectile_loop": "Tiros sem fim entre portais",
   "enderskills.config.portal_projectile_loop.desc": "Uma flecha (ou qualquer projétil) que atravessa dois portais virados um para o outro fica dando voltas, reta e na mesma velocidade, até acertar alguém. Ela volta a cair normalmente 3 s depois de parar de passar por portais.",
+  "enderskills.config.portal_shooter_chance": "Tiro volta para o atirador (%)",
+  "enderskills.config.portal_shooter_chance.desc": "Chance de um projétil que atravessa um portal normal ser virado contra quem atirou, onde quer que esteja, e acertá-lo. 0 = nunca.",
   "enderskills.config.portal_vehicles": "Carrinhos e barcos atravessam portais",
   "enderskills.config.portal_vehicles.desc": "Carrinhos de mina e barcos que entram num portal em pé saem pelo outro com quem estiver dentro, na mesma velocidade. Também para outras dimensões.",
   "enderskills.config.live_portal_near": "Distância da visão ao vivo",

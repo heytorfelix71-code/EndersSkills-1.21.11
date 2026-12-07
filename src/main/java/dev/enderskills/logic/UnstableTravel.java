@@ -358,8 +358,9 @@ public final class UnstableTravel {
 		p.resetFallDistance();
 		Zones.flash(level, spot);
 		say(p, "enderskills.unstable.arrived", (long) spot.x, (long) spot.y, (long) spot.z, level.dimension().identifier().getPath());
-		boolean far = level != job.origin.level() || spot.distanceTo(job.origin.center()) >= Math.max(0, c.unstableReturnDistance);
-		if (far && job.wayBack) {
+		// the caster (and anyone not their enemy) always gets the way back, however far it went: when the far place took too long a
+		// nearer one is used, and that used to leave you with no portal back (it was only opened beyond unstableReturnDistance)
+		if (job.wayBack) {
 			openReturn(p, job, spot, server);
 		}
 	}
@@ -397,7 +398,7 @@ public final class UnstableTravel {
 					OWNERS.put(again, caster);
 				}
 			}
-		}).withYaw(p.getYRot());
+		}).withYaw((float) Math.toDegrees(Math.atan2(-(spot.x - at.x), spot.z - at.z))); // its front (the way in) faces you
 		Zones.add(self[0]);
 		Zones.flash(job.chosen.level, at);
 		if (pinned) {

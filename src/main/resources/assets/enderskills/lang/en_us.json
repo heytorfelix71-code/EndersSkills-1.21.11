@@ -970,6 +970,8 @@
   "enderskills.config.portal_projectiles.desc": "Arrows, tridents, snowballs, fireballs, ender pearls and other projectiles that fly into a standing portal come out of the far one, at the same spot and speed. Also to other dimensions.",
   "enderskills.config.portal_projectile_loop": "Endless shots between portals",
   "enderskills.config.portal_projectile_loop.desc": "An arrow (or any projectile) that goes through two portals facing each other keeps going round, straight and at the same speed, until it hits someone. It falls normally 3 s after it stops crossing portals.",
+  "enderskills.config.portal_shooter_chance": "Shots turn on their shooter (%)",
+  "enderskills.config.portal_shooter_chance.desc": "Chance that a projectile going through a normal portal is turned on whoever shot it, wherever they are, and hits them. 0 = never.",
   "enderskills.config.portal_vehicles": "Minecarts and boats go through portals",
   "enderskills.config.portal_vehicles.desc": "Minecarts and boats that go into a standing portal come out of the far one with whoever rides them, at the same speed. Also to other dimensions.",
   "enderskills.config.live_portal_near": "Live view distance",

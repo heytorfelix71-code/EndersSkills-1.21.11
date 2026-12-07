@@ -228,6 +228,8 @@ public final class EsSettings {
 	public boolean portalProjectiles = true;
 	/** A projectile that goes through two portals facing each other keeps going round (straight, same speed) until it hits someone. */
 	public boolean portalProjectileLoop = true;
+	/** Chance in percent that a projectile going through a normal portal is turned on whoever shot it, wherever they are (0 = never). */
+	public int portalShooterChance = 50;
 	/** Minecarts and boats go through standing portals with whoever rides them. */
 	public boolean portalVehicles = true;
 	/**
