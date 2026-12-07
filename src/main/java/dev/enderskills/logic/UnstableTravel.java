@@ -12,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
@@ -166,7 +165,7 @@ public final class UnstableTravel {
 			}
 		} else if (now % 200 == 0) {
 			for (Cand c : job.cands) {
-				c.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(c.cx, c.cz), 0);
+				c.level.getChunkSource().addTicketAndLoadWithRadius(ChunkTickets.PRELOAD, new ChunkPos(c.cx, c.cz), 0);
 			}
 		}
 	}
@@ -217,7 +216,7 @@ public final class UnstableTravel {
 			Cand cand = pickOne(server, rnd, job.origin, c);
 			if (cand != null) {
 				job.cands.add(cand);
-				cand.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(cand.cx, cand.cz), 0);
+				cand.level.getChunkSource().addTicketAndLoadWithRadius(ChunkTickets.PRELOAD, new ChunkPos(cand.cx, cand.cz), 0);
 			}
 		}
 		job.waited = 0;
@@ -314,7 +313,7 @@ public final class UnstableTravel {
 					Cand near = nearer(p, job.origin, 300.0, 1500.0);
 					if (near != null) {
 						job.cands.add(near);
-						near.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(near.cx, near.cz), 0);
+						near.level.getChunkSource().addTicketAndLoadWithRadius(ChunkTickets.PRELOAD, new ChunkPos(near.cx, near.cz), 0);
 					}
 				}
 			}

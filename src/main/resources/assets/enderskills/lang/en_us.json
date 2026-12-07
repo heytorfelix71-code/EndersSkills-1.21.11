@@ -978,6 +978,8 @@
   "enderskills.config.remote_same_dimension.desc": "Two portals of the same dimension whose far end is beyond your view distance (up to this many blocks apart) are shown live too: only the place around the far portal is sent, never the way between. 0 = off. Needs remote worlds on.",
   "enderskills.config.portal_seamless": "Crossing with no waiting",
   "enderskills.config.portal_seamless.desc": "When you arrive where the remote world already held the far side, its ground is put in place at once: short loading screen between dimensions, no empty world after a far jump. Needs remote worlds on.",
+  "enderskills.config.clean_stuck_chunks": "Free chunks stuck by Voxy World Gen",
+  "enderskills.config.clean_stuck_chunks.desc": "Voxy World Gen leaves the chunks it was generating force-loaded forever when the world closes mid-generation; they pile up and make the world heavier at every start. On = they are freed when the world opens and closes. Only acts with that mod installed.",
   "enderskills.config.portal_front_only": "Portals only from the front",
   "enderskills.config.portal_front_only.desc": "On: standing portals take things only through their front (the side you saw when you made them); from behind they are closed. Off: both sides, as before.",
   "enderskills.config.portal_mobs_cross":"Mobs cross to other dimensions",

@@ -3,7 +3,6 @@ package dev.enderskills.logic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.Mob;
@@ -54,7 +53,7 @@ public final class PortalMobs {
 				continue;
 			}
 			// the far end runs (its mobs move) while someone stands near, like the far side of a vanilla Nether portal
-			far.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(door)), 3);
+			far.getChunkSource().addTicketWithRadius(ChunkTickets.PRELOAD, new ChunkPos(BlockPos.containing(door)), 3);
 			Vec3 eyeOfDoor = door.add(0, 1.0, 0);
 			int sent = 0;
 			for (Mob m : far.getEntitiesOfClass(Mob.class, new AABB(door, door).inflate(LOOK, 8.0, LOOK),

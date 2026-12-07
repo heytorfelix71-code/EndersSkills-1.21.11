@@ -268,6 +268,8 @@ public final class Zones {
 	 * already updated when portals run, so it cannot tell where they came from: this can. Entries older than a second are dropped.
 	 */
 	private static final Map<Long, double[]> SIDES = new HashMap<>();
+	/** How many projectile crossings were written to the log this session (a few, to find out what happens). */
+	private static int SHOT_LOGS;
 
 	/** Moves a player, to another dimension when needed. */
 	/** No portal takes this one again until that server tick (after an unstable trip: 2 s). */
@@ -398,7 +400,7 @@ public final class Zones {
 				// dimension meant generating and ticking a whole area there for nothing
 				ServerLevel far = z.exitLevel() != null ? z.exitLevel() : z.level();
 				net.minecraft.world.level.ChunkPos exitChunk = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(z.exit()));
-				far.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL, exitChunk, 1);
+				far.getChunkSource().addTicketAndLoadWithRadius(dev.enderskills.logic.ChunkTickets.PRELOAD, exitChunk, 1);
 			}
 			double portalDensity = Math.max(0.0, Math.min(1.0, es.portalParticleDensity)) * Quality.particles();
 			int particleEvery = portalDensity <= 0.0 ? 0 : (int) Math.round(4.0 / portalDensity);
@@ -585,10 +587,19 @@ public final class Zones {
 			}
 			double lat = (hit.x - c.x) * tx + (hit.z - c.z) * tz;
 			double up = hit.y - midY;
-			if ((lat * lat) / (rx * rx) + (up * up) / (ry * ry) > 1.0) {
+			boolean inOval = (lat * lat) / (rx * rx) + (up * up) / (ry * ry) <= 1.0;
+			boolean farLoaded = target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()));
+			if (!vehicle && SHOT_LOGS < 40) { // evidence for "arrows only cross by one side": what each one that reached the plane did
+				SHOT_LOGS++;
+				dev.enderskills.EnderSkills.LOGGER.info("portal shot: {} from the {} (front faces {}), {}", p.getType().toShortString(),
+						before > 0 ? "FRONT" : "BACK", net.minecraft.core.Direction.getApproximateNearest(n.x, 0, n.z).getName(),
+						!inOval ? String.format(java.util.Locale.ROOT, "missed the oval (side %.2f, height %.2f of %.2f x %.2f)", lat, up, rx, ry)
+								: !farLoaded ? "far end not loaded" : "sent through");
+			}
+			if (!inOval) {
 				continue; // went past the oval, not through it
 			}
-			if (!target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()))) {
+			if (!farLoaded) {
 				continue; // the far end is not loaded: it goes on its way here
 			}
 			float turned = vehicle ? turnThrough(z, other, from) : turnEitherSide(z, other, from);
@@ -689,7 +700,7 @@ public final class Zones {
 		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
 			// not loaded yet: ask for it without waiting (a synchronous load here froze the server while c2me was generating a
 			// new dimension); the caller waits a tick and tries again
-			level.getChunkSource().addTicketAndLoadWithRadius(net.minecraft.server.level.TicketType.PORTAL,
+			level.getChunkSource().addTicketAndLoadWithRadius(dev.enderskills.logic.ChunkTickets.PRELOAD,
 					new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(at)), 1);
 			return null;
 		}

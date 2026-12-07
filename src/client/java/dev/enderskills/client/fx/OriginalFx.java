@@ -1238,10 +1238,13 @@ public final class OriginalFx {
 					if (normal) {
 						LivePortals.mark(e.id);
 					}
-					net.minecraft.resources.Identifier live = normal ? LivePortals.texture(e.id) : null;
-					net.minecraft.resources.Identifier view = live != null ? live : normal ? PortalWindowClient.texture(e.id) : null;
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
+					// a portal entered only by its front shows the other side only on its front: from behind (its back) it is the closed
+					// galaxy, never the traced picture of the other side (that picture used to show on both faces)
+					boolean back = normal && (cam.x - e.pos.x) * nrm.x + (cam.z - e.pos.z) * nrm.z < 0 && LivePortals.frontOnly(e.id);
+					net.minecraft.resources.Identifier live = normal && !back ? LivePortals.texture(e.id) : null;
+					net.minecraft.resources.Identifier view = live != null ? live : normal && !back ? PortalWindowClient.texture(e.id) : null;
 					if (live == null && f > 0.3F && PortalHud.active() && !LivePortals.inView()) {
 						// the guaranteed picture: drawn on the screen layer, where no shader pack can hide it
 						PortalHud.submit(e.pos.add(0, ry + 0.02, 0), new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0), rx, ry,

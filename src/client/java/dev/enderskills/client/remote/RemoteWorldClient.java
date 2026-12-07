@@ -132,7 +132,7 @@ public final class RemoteWorldClient {
 		try {
 			LevelRenderer r = new LevelRenderer(mc, mc.getEntityRenderDispatcher(), mc.getBlockEntityRenderDispatcher(), mc.renderBuffers(),
 					new net.minecraft.client.renderer.state.LevelRenderState(), mc.gameRenderer.getFeatureRenderDispatcher());
-			r.onResourceManagerReload(mc.getResourceManager()); // its sky
+			VoxyGuard.without(r, () -> r.onResourceManagerReload(mc.getResourceManager())); // its sky (Voxy kept off it)
 			return r;
 		} catch (Throwable e) {
 			disableRender("could not make a renderer for the remote world", e);
@@ -199,7 +199,8 @@ public final class RemoteWorldClient {
 			LOG.info("Ender Skills remote world: client world of {} created", p.dim().identifier());
 			if (own != null) {
 				try {
-					own.setLevel(remote);
+					LevelRenderer taking = own;
+					VoxyGuard.without(taking, () -> taking.setLevel(remote)); // Voxy stays on the normal renderer only
 					renderer = own;
 					LOG.info("Ender Skills remote world: renderer of {} ready (live view through the portal)", p.dim().identifier());
 				} catch (Throwable e) {

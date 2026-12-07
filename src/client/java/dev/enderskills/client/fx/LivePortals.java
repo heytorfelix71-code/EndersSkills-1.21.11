@@ -182,6 +182,12 @@ public final class LivePortals {
 		return hiddenExit != null && portalBase.distanceToSqr(hiddenExit) < 0.25;
 	}
 
+	/** This portal is entered only from its front (as its server said); not known yet = the local setting. */
+	public static boolean frontOnly(int view) {
+		Link l = LINKS.get(view);
+		return l != null ? (l.flags & OWN_MOUNT) != 0 : dev.enderskills.data.EsSettings.get().portalFrontOnly;
+	}
+
 	/** The oval of this portal is being drawn now (called by the portal's drawing). */
 	public static void mark(int view) {
 		if (capturing == null) {

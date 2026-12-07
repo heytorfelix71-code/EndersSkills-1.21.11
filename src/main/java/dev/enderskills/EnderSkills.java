@@ -49,6 +49,9 @@ public final class EnderSkills implements ModInitializer {
 		Progression.init();
 		EsNetwork.init();
 		dev.enderskills.logic.RemoteViews.init();
+		dev.enderskills.logic.ChunkTickets.init();
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> dev.enderskills.logic.ChunkTickets.sweep(server, "world start"));
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.enderskills.logic.ChunkTickets.sweep(server, "world stop"));
 
 		ServerPlayerEvents.JOIN.register(AttributeEffects::apply);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.enderskills.logic.Parties.onJoin(handler.getPlayer()));

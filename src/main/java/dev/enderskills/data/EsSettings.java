@@ -242,6 +242,11 @@ public final class EsSettings {
 	 * so the ground is there right away (short loading screen between dimensions, no empty world after a far jump). Off = as before.
 	 */
 	public boolean portalSeamless = true;
+	/**
+	 * Frees chunks that Voxy World Gen V2 leaves force-loaded in the save when the world closes in the middle of its generation
+	 * (they pile up and are all loaded again at every start). Only acts when that mod is installed. Off = leave them.
+	 */
+	public boolean cleanStuckChunks = true;
 	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal; farther it shows the galaxy. */
 	public int livePortalNear = 96;
 	/** Resolution of the live view, in percent of the screen's (lower = lighter on frames, blurrier picture). */

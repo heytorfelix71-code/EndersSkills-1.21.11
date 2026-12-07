@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -102,7 +101,7 @@ public final class PortalWindows {
 			ServerLevel far = zone.exitLevel() != null ? zone.exitLevel() : zone.level();
 			Integer last = TICKETED.get(view);
 			if (last == null || now - last > 200) { // the other side stays loaded around the exit only while someone looks
-				far.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(zone.exit())), 2);
+				far.getChunkSource().addTicketAndLoadWithRadius(ChunkTickets.PRELOAD, new ChunkPos(BlockPos.containing(zone.exit())), 2);
 				TICKETED.put(view, now);
 			}
 		}

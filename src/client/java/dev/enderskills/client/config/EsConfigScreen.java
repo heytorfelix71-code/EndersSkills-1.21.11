@@ -400,6 +400,7 @@ public final class EsConfigScreen {
 				g.option(bool("remote_worlds", def.remoteWorlds, () -> c.remoteWorlds, v -> c.remoteWorlds = v));
 				g.option(integer("remote_radius", def.remoteRadius, 1, 6, () -> c.remoteRadius, v -> c.remoteRadius = v));
 				g.option(bool("portal_seamless", def.portalSeamless, () -> c.portalSeamless, v -> c.portalSeamless = v));
+				g.option(bool("clean_stuck_chunks", def.cleanStuckChunks, () -> c.cleanStuckChunks, v -> c.cleanStuckChunks = v));
 				g.option(integer("remote_same_dimension", def.remoteSameDimension, 0, 1024, () -> c.remoteSameDimension, v -> c.remoteSameDimension = v));
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));
 				g.option(num("portal_particles", def.portalParticleDensity, 0, 1, () -> c.portalParticleDensity, v -> c.portalParticleDensity = v));

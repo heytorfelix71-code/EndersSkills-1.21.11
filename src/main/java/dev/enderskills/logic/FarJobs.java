@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
@@ -77,7 +76,7 @@ public final class FarJobs {
 						now.displayClientMessage(Component.translatable("enderskills.teleport.no_target"), true);
 						return;
 					}
-					level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(end)), 0);
+					level.getChunkSource().addTicketAndLoadWithRadius(ChunkTickets.PRELOAD, new ChunkPos(BlockPos.containing(end)), 0);
 					JOBS.put(id, new Job(level, end, groundOnly));
 				}));
 		return ASYNC;
