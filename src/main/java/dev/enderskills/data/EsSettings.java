@@ -232,7 +232,7 @@ public final class EsSettings {
 	 */
 	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
-	public int livePortalCount = 1;
+	public int livePortalCount = 2;
 	/** Standing portals are entered only from their front (off = from both sides, as before 1.75). Portals on walls are always one-sided. */
 	public boolean portalFrontOnly = true;
 	/**
@@ -241,14 +241,14 @@ public final class EsSettings {
 	 */
 	public boolean portalSeamless = true;
 	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal; farther it shows the galaxy. */
-	public int livePortalNear = 24;
+	public int livePortalNear = 96;
 	/** Resolution of the live view, in percent of the screen's (lower = lighter on frames, blurrier picture). */
 	public int livePortalResolution = 50;
 	/**
 	 * Remote worlds also for two portals of the same dimension whose far end is beyond your view distance (up to this many blocks away):
 	 * only the chunks around the far portal are sent, never the way between. 0 = off.
 	 */
-	public int remoteSameDimension = 512;
+	public int remoteSameDimension = 500;
 	/** Not used any more (1.73.0: a portal small on the screen keeps its live view); kept so old config files still load. */
 	public boolean livePortalLowResFar = true;
 	/**
@@ -794,6 +794,19 @@ public final class EsSettings {
 								read.blackHoleWaterPerTick = 400;
 							}
 							read.balanceVersion = 20;
+						}
+						if (read.balanceVersion < 21) {
+							// 1.76.2: both portals of a pair live while in sight (not only within 24 blocks), pairs up to 500 blocks apart
+							if (read.livePortalCount == 1) {
+								read.livePortalCount = 2;
+							}
+							if (read.livePortalNear == 24) {
+								read.livePortalNear = 96;
+							}
+							if (read.remoteSameDimension == 512) {
+								read.remoteSameDimension = 500;
+							}
+							read.balanceVersion = 21;
 						}
 						if (read.flamingRainBallShape == null) {
 							read.flamingRainBallShape = RainBallShape.ROUND;

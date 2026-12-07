@@ -293,7 +293,7 @@ public final class LivePortals {
 		long now = System.currentTimeMillis();
 		Vec3 cam = camera.position();
 		// a mirror only up close: farther away the portal shows its galaxy and no world is drawn for it
-		double far = Math.max(4, Math.min(96, EsSettings.get().livePortalNear));
+		double far = Math.max(4, Math.min(256, EsSettings.get().livePortalNear));
 		VIA_REMOTE.clear();
 		List<Link> out = new ArrayList<>();
 		LINKS.values().removeIf(l -> now - l.seen > 10_000);

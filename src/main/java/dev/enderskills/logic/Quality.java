@@ -55,7 +55,8 @@ public final class Quality {
 
 	/** How many portals may show the live view at once: the setting on HIGH, one on MEDIUM. */
 	public static int livePortalMax(int setting) {
-		return tier == Tier.HIGH ? setting : 1;
+		// MEDIUM: both ends of a pair at most (each live portal is one more drawing of the world)
+		return tier == Tier.HIGH ? setting : Math.min(setting, 2);
 	}
 
 	/** Trails behind players: not on LOW. */
