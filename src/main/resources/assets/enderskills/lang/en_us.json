@@ -696,6 +696,8 @@
   "enderskills.config.damage_passive": "Abilities hurt passive and neutral mobs",
   "enderskills.config.damage_passive.desc": "Off (like the original): abilities only hurt hostile mobs, or passive/neutral ones that are already aggressive. On: they hurt every mob that is not your ally.",
   "enderskills.shadows.exhausted": "The shadows are gone: no energy left",
+  "enderskills.config.unstable_mobs_far": "Throw mobs far too",
+  "enderskills.config.unstable_mobs_far.desc": "Mobs that touch an Unstable Portal are thrown far as well, with no way back. Bosses and your own pets never. Players fighting the portal's caster are thrown with no way back either. Off: mobs only hop a few blocks.",
   "enderskills.config.unstable_far": "Throw me very far",
   "enderskills.config.unstable_far.desc": "When you step into an Unstable Portal you are thrown far away (see the distances) instead of a few blocks.",
   "enderskills.config.unstable_min": "Shortest throw (blocks)",

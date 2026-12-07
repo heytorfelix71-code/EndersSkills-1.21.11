@@ -60,6 +60,8 @@ public final class UnstableTravel {
 		Cand chosen;
 		int waited;
 		int tries;
+		/** A portal back where you land (not for the caster's enemies). */
+		boolean wayBack = true;
 
 		Job(Zones.Zone origin) {
 			this.origin = origin;
@@ -75,6 +77,84 @@ public final class UnstableTravel {
 
 	/** Destinations picked ahead for the open unstable portals, so the way there is already loaded when someone steps in. */
 	private static final Map<Zones.Zone, Job> PREP = new java.util.IdentityHashMap<>();
+
+	/** Who opened each unstable portal (identity: a portal is one object for its whole life). */
+	private static final Map<Zones.Zone, UUID> OWNERS = new java.util.IdentityHashMap<>();
+
+	public static void owner(Zones.Zone zone, UUID caster) {
+		OWNERS.put(zone, caster);
+	}
+
+	/** A tamed animal of the portal's caster: it is not thrown far (it only hops, as before). */
+	static boolean ownedByCaster(net.minecraft.world.entity.LivingEntity e, Zones.Zone origin) {
+		UUID o = OWNERS.get(origin);
+		return o != null && e instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerReference() != null
+				&& o.equals(pet.getOwnerReference().getUUID());
+	}
+
+	/**
+	 * An enemy of the caster: on another scoreboard team, or fighting the caster in the last 20 seconds (hit them or was hit by them).
+	 * Enemies are thrown far like everyone, but get no portal back.
+	 */
+	private static boolean enemy(MinecraftServer server, Zones.Zone origin, ServerPlayer p) {
+		UUID o = OWNERS.get(origin);
+		if (o == null || o.equals(p.getUUID())) {
+			return false;
+		}
+		ServerPlayer caster = server.getPlayerList().getPlayer(o);
+		if (caster == null) {
+			return false;
+		}
+		if (caster.getTeam() != null && p.getTeam() != null && !caster.isAlliedTo(p)) {
+			return true;
+		}
+		return (caster.getLastHurtByMob() == p && caster.tickCount - caster.getLastHurtByMobTimestamp() < 400)
+				|| (p.getLastHurtByMob() == caster && p.tickCount - p.getLastHurtByMobTimestamp() < 400);
+	}
+
+	/**
+	 * A mob that touched the portal, thrown far at once: to the place the portal has ready (its far chunks, loading since it opened)
+	 * when it is loaded, else to a place among the chunks loaded now. Never a search of its own (a crowd of mobs would make the
+	 * server generate far land for each one). No way back. False when there is no place right now (it only hops then).
+	 */
+	static boolean throwMob(net.minecraft.world.entity.LivingEntity e, Zones.Zone origin) {
+		ServerLevel dest = null;
+		Vec3 spot = null;
+		Job ready = PREP.get(origin);
+		if (ready != null) {
+			for (Cand c : ready.cands) {
+				if (c.level.getChunkSource().getChunkNow(c.cx, c.cz) != null) {
+					spot = landing(e, c.level, c.x + e.getRandom().nextInt(9) - 4, c.z + e.getRandom().nextInt(9) - 4);
+					if (spot != null) {
+						dest = c.level;
+						break;
+					}
+				}
+			}
+		}
+		if (spot == null) {
+			int reach = Math.max(4, Math.min(origin.level().getServer().getPlayerList().getViewDistance(), 12) - 2) * 16;
+			for (int k = 0; k < 16 && spot == null; k++) {
+				Cand c = nearer(e, origin, 48.0, Math.max(64.0, reach));
+				if (c != null && c.level.getChunkSource().getChunkNow(c.cx, c.cz) != null) {
+					spot = landing(e, c.level, c.x, c.z);
+					dest = c.level;
+				}
+			}
+		}
+		if (spot == null) {
+			return false;
+		}
+		if (dest == e.level()) {
+			e.teleportTo(spot.x, spot.y, spot.z);
+		} else {
+			e.teleport(new net.minecraft.world.level.portal.TeleportTransition(dest, spot, Vec3.ZERO, e.getYRot(), e.getXRot(),
+					net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+		}
+		e.resetFallDistance();
+		Zones.flash(dest, spot);
+		return true;
+	}
 
 	/** Called every tick for an open unstable portal: picks its destination once and keeps its chunks loaded. */
 	static void prepare(MinecraftServer server, Zones.Zone zone, int now) {
@@ -95,6 +175,9 @@ public final class UnstableTravel {
 		if (!PREP.isEmpty()) {
 			PREP.keySet().removeIf(z -> !open.contains(z));
 		}
+		if (!OWNERS.isEmpty()) {
+			OWNERS.keySet().removeIf(z -> !open.contains(z));
+		}
 	}
 
 	public static boolean busy(UUID id) {
@@ -107,9 +190,12 @@ public final class UnstableTravel {
 
 	public static void start(ServerPlayer p, Zones.Zone origin) {
 		Job job = new Job(origin);
+		boolean back = !enemy(p.level().getServer(), origin, p);
+		job.wayBack = back;
 		Job ready = PREP.remove(origin);
 		if (ready != null) {
 			ready.waited = 0; // the destination was picked and its chunks loading since the portal opened
+			ready.wayBack = back;
 			JOBS.put(p.getUUID(), ready);
 			say(p, "enderskills.unstable.travel");
 			return;
@@ -178,7 +264,7 @@ public final class UnstableTravel {
 	}
 
 	/** A random place between min and max blocks from the portal, in its own dimension (inside the world border), or null. */
-	private static Cand nearer(ServerPlayer p, Zones.Zone origin, double min, double max) {
+	private static Cand nearer(net.minecraft.world.entity.LivingEntity p, Zones.Zone origin, double min, double max) {
 		ServerLevel level = origin.level();
 		double a = p.getRandom().nextDouble() * Math.PI * 2;
 		double d = min + p.getRandom().nextDouble() * Math.max(1.0, max - min);
@@ -274,7 +360,7 @@ public final class UnstableTravel {
 		Zones.flash(level, spot);
 		say(p, "enderskills.unstable.arrived", (long) spot.x, (long) spot.y, (long) spot.z, level.dimension().identifier().getPath());
 		boolean far = level != job.origin.level() || spot.distanceTo(job.origin.center()) >= Math.max(0, c.unstableReturnDistance);
-		if (far) {
+		if (far && job.wayBack) {
 			openReturn(p, job, spot, server);
 		}
 	}
@@ -304,8 +390,13 @@ public final class UnstableTravel {
 			if (pinned) {
 				Zones.Zone o = job.origin;
 				Zones.remove(o);
-				Zones.add(new Zones.Zone(o.level(), o.center(), o.radius(), server.getTickCount() + 20 * 15, o.exit(), o.displacement(),
-						o.exitLevel(), o.onUse()).withYaw(o.yaw()));
+				Zones.Zone again = new Zones.Zone(o.level(), o.center(), o.radius(), server.getTickCount() + 20 * 15, o.exit(), o.displacement(),
+						o.exitLevel(), o.onUse()).withYaw(o.yaw()).withOrient(o.orient());
+				Zones.add(again);
+				UUID caster = OWNERS.get(o);
+				if (caster != null) {
+					OWNERS.put(again, caster);
+				}
 			}
 		}).withYaw(p.getYRot());
 		Zones.add(self[0]);
@@ -319,7 +410,7 @@ public final class UnstableTravel {
 
 	// ---- a safe place to stand in the loaded destination chunk
 
-	private static Vec3 landing(ServerPlayer p, ServerLevel level, double x, double z) {
+	private static Vec3 landing(net.minecraft.world.entity.Entity p, ServerLevel level, double x, double z) {
 		// inside the loaded chunk only: reading its neighbors would generate them one by one
 		int bx = Math.max(((int) Math.floor(x) & ~15) + 3, Math.min(((int) Math.floor(x) & ~15) + 12, (int) Math.floor(x)));
 		int bz = Math.max(((int) Math.floor(z) & ~15) + 3, Math.min(((int) Math.floor(z) & ~15) + 12, (int) Math.floor(z)));
@@ -339,7 +430,7 @@ public final class UnstableTravel {
 		return null;
 	}
 
-	private static boolean safe(ServerPlayer p, ServerLevel level, Vec3 at) {
+	private static boolean safe(net.minecraft.world.entity.Entity p, ServerLevel level, Vec3 at) {
 		AABB box = p.getBoundingBox().move(at.subtract(p.position()));
 		if (!level.noCollision(p, box)) {
 			return false;
@@ -358,7 +449,7 @@ public final class UnstableTravel {
 		return !level.noCollision(p, below) || level.containsAnyLiquid(below.inflate(0, 0.01, 0));
 	}
 
-	private static Vec3 standing(ServerPlayer p, ServerLevel level, int x, int z) {
+	private static Vec3 standing(net.minecraft.world.entity.Entity p, ServerLevel level, int x, int z) {
 		int min = level.getMinY() + 1;
 		int max = level.getMaxY() - 2;
 		if (level.dimensionType().hasCeiling()) {
@@ -391,5 +482,6 @@ public final class UnstableTravel {
 	public static void clear() {
 		JOBS.clear();
 		PREP.clear();
+		OWNERS.clear();
 	}
 }

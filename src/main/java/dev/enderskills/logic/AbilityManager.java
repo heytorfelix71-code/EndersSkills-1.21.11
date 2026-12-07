@@ -923,9 +923,11 @@ public final class AbilityManager {
 				}
 				int pin = EsSettings.get().unstablePinLevel;
 				boolean pinned = pin > 0 && Progression.data(player).level(skill) >= Math.min(pin, SkillConfigs.maxLevel(skill));
-				Zones.add(new Zones.Zone(level, spot, value(player, skill, "SIZE") / 2.0,
+				Zones.Zone unstable = new Zones.Zone(level, spot, value(player, skill, "SIZE") / 2.0,
 						pinned ? now + UnstableTravel.PIN : now + (int) value(player, skill, "DURATION"),
-						null, value(player, skill, "DISPLACEMENT")).withYaw(place.yaw()).withOrient(place.orient()));
+						null, value(player, skill, "DISPLACEMENT")).withYaw(place.yaw()).withOrient(place.orient());
+				Zones.add(unstable);
+				UnstableTravel.owner(unstable, player.getUUID()); // its enemies and the mobs it throws get no way back
 				level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.8F, 0.8F);
 			}
 			case "portal" -> {

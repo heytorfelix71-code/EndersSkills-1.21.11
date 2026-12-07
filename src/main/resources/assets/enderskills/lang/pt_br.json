@@ -696,6 +696,8 @@
   "enderskills.config.damage_passive": "Habilidades dão dano em mobs pacíficos e neutros",
   "enderskills.config.damage_passive.desc": "Desligado (como o original): as habilidades só dão dano em mobs hostis, ou pacíficos/neutros que já estejam agressivos. Ligado: dão dano em todo mob que não seja seu aliado.",
   "enderskills.shadows.exhausted": "As sombras sumiram: sua energia acabou",
+  "enderskills.config.unstable_mobs_far": "Lançar mobs para longe também",
+  "enderskills.config.unstable_mobs_far.desc": "Mobs que tocam um Portal Instável também são lançados para longe, sem portal de volta. Chefes e os seus próprios pets nunca. Jogadores brigando com quem criou o portal também vão sem portal de volta. Desligado: mobs só pulam alguns blocos.",
   "enderskills.config.unstable_far": "Lançar para muito longe",
   "enderskills.config.unstable_far.desc": "Ao pisar num Portal Instável você é lançado muito longe (veja as distâncias) em vez de alguns blocos.",
   "enderskills.config.unstable_min": "Lançamento mínimo (blocos)",

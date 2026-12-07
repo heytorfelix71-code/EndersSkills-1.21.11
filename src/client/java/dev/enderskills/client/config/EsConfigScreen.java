@@ -369,6 +369,7 @@ public final class EsConfigScreen {
 			}
 			case "unstable_portal" -> {
 				g.option(bool("unstable_far", def.unstableFar, () -> c.unstableFar, v -> c.unstableFar = v));
+				g.option(bool("unstable_mobs_far", def.unstableMobsFar, () -> c.unstableMobsFar, v -> c.unstableMobsFar = v));
 				g.option(bool("unstable_preload", def.unstablePreload, () -> c.unstablePreload, v -> c.unstablePreload = v));
 				g.option(integer("unstable_candidates", def.unstableCandidates, 1, 8, () -> c.unstableCandidates, v -> c.unstableCandidates = v));
 				g.option(integer("unstable_pin", def.unstablePinLevel, 0, 50, () -> c.unstablePinLevel, v -> c.unstablePinLevel = v));

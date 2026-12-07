@@ -143,6 +143,8 @@ public final class EsSettings {
 	public double portalCeilingExit = 1.5;
 	/** Unstable Portal: how many far places are tried at once (the first one ready and safe is used). */
 	public int unstableCandidates = 3;
+	/** Mobs that touch an Unstable Portal are thrown far too (no way back for them); bosses and the caster's pets never. Off = a short hop. */
+	public boolean unstableMobsFar = true;
 	/** Largest radius of the ring of an Unstable Portal, in blocks (its size grows with the level, up to 4). */
 	public double unstableMaxRadius = 2.0;
 	// ---- Unstable Portal: it throws you ridiculously far, with a way back

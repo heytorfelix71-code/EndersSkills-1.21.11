@@ -460,7 +460,15 @@ public final class Zones {
 				if (z.exit() == null && cfg.unstableFar && e instanceof ServerPlayer thrown) {
 					RECENT.put(id, now + 40);
 					flash(z.level(), c);
-					UnstableTravel.start(thrown, z); // far away: a random place (or dimension), with a way back
+					UnstableTravel.start(thrown, z); // far away: a random place (or dimension), with a way back (not for the caster's enemies)
+					continue;
+				}
+				if (z.exit() == null && cfg.unstableFar && cfg.unstableMobsFar && !(e instanceof net.minecraft.world.entity.player.Player)
+						&& e.canUsePortal(false) && !e.isPassenger() && !e.isVehicle() && !UnstableTravel.ownedByCaster(e, z)
+						&& UnstableTravel.throwMob(e, z)) {
+					// a mob (never a boss, never the caster's own pet) is thrown far too, at once and with no way back
+					RECENT.put(id, now + 40);
+					flash(z.level(), c);
 					continue;
 				}
 				ServerLevel target = z.exitLevel() != null ? z.exitLevel() : z.level();
