@@ -160,7 +160,7 @@ public final class Environment {
 			while (b.cursor < b.offsets.length && done < perTick && System.nanoTime() < stop) {
 				int o = b.offsets[b.cursor++];
 				pos.set(b.center.getX() + ((o >> 20 & 1023) - 512), b.center.getY() + ((o >> 10 & 1023) - 512), b.center.getZ() + ((o & 1023) - 512));
-				if (!b.level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+				if (!ChunkTickets.ready(b.level, pos.getX() >> 4, pos.getZ() >> 4)) {
 					continue;
 				}
 				BlockState state = b.level.getBlockState(pos);

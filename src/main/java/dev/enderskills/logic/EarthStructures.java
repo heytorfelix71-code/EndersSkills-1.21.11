@@ -268,7 +268,7 @@ public final class EarthStructures {
 		for (Iterator<Map.Entry<BlockPos, BlockState>> it = s.placed.entrySet().iterator(); it.hasNext();) {
 			Map.Entry<BlockPos, BlockState> e = it.next();
 			BlockPos pos = e.getKey();
-			if (!s.level.hasChunkAt(pos)) {
+			if (!ChunkTickets.ready(s.level, pos)) {
 				continue; // far away and not loaded: kept to be put back as soon as the chunk is loaded
 			}
 			// same block counts (a grass block turns into dirt under the wall, doors/stairs change their state...)
@@ -356,7 +356,7 @@ public final class EarthStructures {
 			BlockPos p = queue.poll();
 			for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
 				BlockPos n = p.relative(dir);
-				if (seen.contains(n.asLong()) || !level.hasChunkAt(n) || !open(level, n)) {
+				if (seen.contains(n.asLong()) || !ChunkTickets.ready(level, n) || !open(level, n)) {
 					continue;
 				}
 				int dx = n.getX() - c.getX();
@@ -385,7 +385,7 @@ public final class EarthStructures {
 		BlockState solid = fallbackBlock();
 		for (Map.Entry<BlockPos, BlockState> e : s.placed.entrySet()) {
 			BlockPos pos = e.getKey();
-			if (!s.level.hasChunkAt(pos)) {
+			if (!ChunkTickets.ready(s.level, pos)) {
 				continue;
 			}
 			BlockState now = s.level.getBlockState(pos);

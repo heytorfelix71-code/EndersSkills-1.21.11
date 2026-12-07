@@ -626,7 +626,7 @@ public final class Zones {
 			double lat = (hit.x - c.x) * tx + (hit.z - c.z) * tz;
 			double up = hit.y - midY;
 			boolean inOval = inOval(lat, up, rx, ry, vehicle ? 0 : p.getBbWidth());
-			boolean farLoaded = target.hasChunkAt(net.minecraft.core.BlockPos.containing(other.center()));
+			boolean farLoaded = ChunkTickets.ready(target, net.minecraft.core.BlockPos.containing(other.center()));
 			if (!vehicle && SHOT_LOGS < 40) { // evidence for "arrows only cross by one side": what each one that reached the plane did
 				SHOT_LOGS++;
 				dev.enderskills.EnderSkills.LOGGER.info("portal shot: {} from the {} (front faces {}), {}", p.getType().toShortString(),
@@ -865,9 +865,18 @@ public final class Zones {
 	 * Only reads chunks that are loaded; the portals keep the far end loaded while someone stands near.
 	 */
 	static Vec3 safeArrival(ServerLevel level, LivingEntity e, Vec3 at) {
-		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(at))) {
-			// not loaded yet: ask for it without waiting (a synchronous load here froze the server while c2me was generating a
-			// new dimension); the caller waits a tick and tries again
+		net.minecraft.core.BlockPos bp = net.minecraft.core.BlockPos.containing(at);
+		boolean ready = ChunkTickets.ready(level, bp);
+		for (int dx = -4; dx <= 4 && ready; dx += 8) { // the landing search below looks up to 4 blocks around: those chunks too
+			for (int dz = -4; dz <= 4 && ready; dz += 8) {
+				ready = ChunkTickets.ready(level, (bp.getX() + dx) >> 4, (bp.getZ() + dz) >> 4);
+			}
+		}
+		if (!ready) {
+			// not loaded (or still being generated) yet: ask for it without waiting (a synchronous load here froze the server while c2me
+			// was generating a new dimension); the caller waits a tick and tries again. "Loaded" is ChunkTickets.ready, never
+			// hasChunkAt: that one said yes a tick after the request, while the End was still being generated, and the server then
+			// waited 15 s for it with the player standing there
 			level.getChunkSource().addTicketAndLoadWithRadius(dev.enderskills.logic.ChunkTickets.PRELOAD,
 					new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(at)), 1);
 			return null;
@@ -923,7 +932,7 @@ public final class Zones {
 					}
 					int bx = (int) Math.floor(at.x) + dx;
 					int bz = (int) Math.floor(at.z) + dz;
-					if (!level.hasChunkAt(new net.minecraft.core.BlockPos(bx, 0, bz))) {
+					if (!ChunkTickets.ready(level, new net.minecraft.core.BlockPos(bx, 0, bz))) {
 						continue;
 					}
 					int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);

@@ -123,7 +123,10 @@ public final class UnstableTravel {
 		if (ready != null) {
 			for (Cand c : ready.cands) {
 				if (c.level.getChunkSource().getChunkNow(c.cx, c.cz) != null) {
-					spot = landing(e, c.level, c.x + e.getRandom().nextInt(9) - 4, c.z + e.getRandom().nextInt(9) - 4);
+					// a few blocks from the player's spot, but inside the same (ready) chunk: the one next to it may still be generating
+					double mx = Math.max(c.cx * 16 + 3, Math.min(c.cx * 16 + 12, c.x + e.getRandom().nextInt(9) - 4));
+					double mz = Math.max(c.cz * 16 + 3, Math.min(c.cz * 16 + 12, c.z + e.getRandom().nextInt(9) - 4));
+					spot = landing(e, c.level, mx, mz);
 					if (spot != null) {
 						dest = c.level;
 						break;
@@ -371,7 +374,12 @@ public final class UnstableTravel {
 		Vec3 at = null;
 		int[][] offsets = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {4, 4}, {-4, -4}};
 		for (int[] o : offsets) {
-			Vec3 cand = standing(p, job.chosen.level, (int) Math.floor(spot.x) + o[0], (int) Math.floor(spot.z) + o[1]);
+			int x = (int) Math.floor(spot.x) + o[0];
+			int z = (int) Math.floor(spot.z) + o[1];
+			if (!ChunkTickets.ready(job.chosen.level, x >> 4, z >> 4)) {
+				continue; // the next chunk is not there yet: reading it would make the server wait for it to be generated
+			}
+			Vec3 cand = standing(p, job.chosen.level, x, z);
 			if (cand != null) {
 				at = cand;
 				break;

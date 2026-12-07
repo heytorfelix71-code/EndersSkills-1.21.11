@@ -360,7 +360,7 @@ public final class OffenseAbilities {
 					double d = Math.sqrt(dx * dx + dz * dz);
 					int bx = (int) Math.floor(at.x) + dx;
 					int bz = (int) Math.floor(at.z) + dz;
-					if (d > rc || !level.hasChunk(bx >> 4, bz >> 4)) {
+					if (d > rc || !ChunkTickets.ready(level, bx >> 4, bz >> 4)) {
 						continue; // never loads chunks just to tear them
 					}
 					xs[n] = bx;
@@ -437,7 +437,7 @@ public final class OffenseAbilities {
 			if (target <= c.dug[i]) {
 				continue;
 			}
-			if (!level.hasChunk(c.x[i] >> 4, c.z[i] >> 4)) {
+			if (!ChunkTickets.ready(level, c.x[i] >> 4, c.z[i] >> 4)) {
 				c.dug[i] = c.depth[i];
 				continue; // unloaded since: never loads chunks just to tear them
 			}
@@ -548,7 +548,7 @@ public final class OffenseAbilities {
 					double dist = Math.sqrt(dx * dx + dz * dz);
 					int bx = (int) Math.floor(at.x) + dx;
 					int bz = (int) Math.floor(at.z) + dz;
-					if (dist > rw || !level.hasChunk(bx >> 4, bz >> 4)) {
+					if (dist > rw || !ChunkTickets.ready(level, bx >> 4, bz >> 4)) {
 						continue; // never loads chunks just to empty them
 					}
 					xs[n] = bx;

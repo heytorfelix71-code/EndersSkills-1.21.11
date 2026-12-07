@@ -37,6 +37,21 @@ public final class ChunkTickets {
 
 	public static void init() {}
 
+	/**
+	 * Whether a chunk is really there: loaded AND finished. On the server, Level.hasChunk/hasChunkAt only say the chunk has been asked
+	 * for (its ticket level), not that it is done: right after a ticket is added they say yes while the chunk is still being generated,
+	 * and reading a block there (or putting someone there) then makes the server wait for the generation. Seen: a portal to the End
+	 * put the player there one tick after asking for the chunk, and the server stood still 15 s while the End's terrain was made.
+	 */
+	public static boolean ready(net.minecraft.world.level.Level level, int cx, int cz) {
+		return level instanceof ServerLevel s ? s.getChunkSource().getChunkNow(cx, cz) != null : level.hasChunk(cx, cz);
+	}
+
+	/** {@link #ready(net.minecraft.world.level.Level, int, int)} for the chunk holding pos. */
+	public static boolean ready(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+		return ready(level, pos.getX() >> 4, pos.getZ() >> 4);
+	}
+
 	/** On start (cleans what earlier sessions left) and on stop (before the final save writes them). */
 	public static void sweep(MinecraftServer server, String when) {
 		if (!EsSettings.get().cleanStuckChunks || !FabricLoader.getInstance().isModLoaded("voxyworldgenv2")) return;

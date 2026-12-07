@@ -637,7 +637,7 @@ public final class AbilityManager {
 	}
 
 	static Vec3 portalSpot(ServerLevel level, Vec3 spot) {
-		if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(spot))) {
+		if (!ChunkTickets.ready(level, net.minecraft.core.BlockPos.containing(spot))) {
 			return spot;
 		}
 		net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(spot.x - 0.3, 0, spot.z - 0.3, spot.x + 0.3, 2.0, spot.z + 0.3);

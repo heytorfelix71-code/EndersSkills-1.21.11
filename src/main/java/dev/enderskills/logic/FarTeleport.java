@@ -48,7 +48,7 @@ public final class FarTeleport {
 			double use = Math.min(d, dist);
 			Vec3 at = eye.add(dir.scale(use));
 			if (!level.getWorldBorder().isWithinBounds(BlockPos.containing(at.x, 0, at.z))
-					|| !level.hasChunk((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4)) {
+					|| !ChunkTickets.ready(level, (int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4)) {
 				return last;
 			}
 			last = use;

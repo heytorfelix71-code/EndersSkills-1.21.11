@@ -93,7 +93,7 @@ public final class WindFire {
 						continue;
 					}
 					BlockPos pos = mid.offset(dx, dy, dz);
-					if (!level.hasChunkAt(pos)) {
+					if (!ChunkTickets.ready(level, pos)) {
 						continue;
 					}
 					BlockState st = level.getBlockState(pos);

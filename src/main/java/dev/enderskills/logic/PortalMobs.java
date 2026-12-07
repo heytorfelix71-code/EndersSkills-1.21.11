@@ -49,7 +49,7 @@ public final class PortalMobs {
 			}
 			Zones.Zone other = Zones.zoneAt(far, z.exit());
 			Vec3 door = other != null ? other.center() : z.exit();
-			if (!far.hasChunkAt(BlockPos.containing(door))) {
+			if (!ChunkTickets.ready(far, BlockPos.containing(door))) {
 				continue;
 			}
 			// the far end runs (its mobs move) while someone stands near, like the far side of a vanilla Nether portal

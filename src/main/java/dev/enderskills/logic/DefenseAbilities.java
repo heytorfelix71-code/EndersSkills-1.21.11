@@ -737,7 +737,7 @@ public final class DefenseAbilities {
 		for (int dx = -r - 1; dx <= r + 1; dx++) {
 			for (int dz = -r - 1; dz <= r + 1; dz++) {
 				double d = Math.hypot(cx + dx + 0.5 - q.center.x, cz + dz + 0.5 - q.center.z);
-				if (d < lo || d >= hi || !level.hasChunk((cx + dx) >> 4, (cz + dz) >> 4)) {
+				if (d < lo || d >= hi || !ChunkTickets.ready(level, (cx + dx) >> 4, (cz + dz) >> 4)) {
 					continue;
 				}
 				int x = cx + dx;
@@ -1138,7 +1138,7 @@ public final class DefenseAbilities {
 			if (!over) {
 				fb.discard();
 			}
-			if (fb.level() instanceof ServerLevel lv && lv.isLoaded(l.pos()) && lv.getBlockState(l.pos()).isAir()) {
+			if (fb.level() instanceof ServerLevel lv && lv.isInWorldBounds(l.pos()) && ChunkTickets.ready(lv, l.pos()) && lv.getBlockState(l.pos()).isAir()) {
 				lv.setBlockAndUpdate(l.pos(), l.state());
 			}
 		}
