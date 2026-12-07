@@ -968,6 +968,8 @@
   "enderskills.config.portal_act_through.desc": "Ligado: a apontar para um portal, a tua mão alcança o outro lado: bates nos mobs e partes os blocos que lá estão (também noutra dimensão). O teu alcance normal conta a partir dos olhos, através do portal.",
   "enderskills.config.portal_projectiles": "Projéteis atravessam portais",
   "enderskills.config.portal_projectiles.desc": "Flechas, tridentes, bolas de neve, bolas de fogo, pérolas do End e outros projéteis que entram num portal em pé saem pelo outro, no mesmo ponto e à mesma velocidade. Também para outras dimensões.",
+  "enderskills.config.portal_projectile_loop": "Tiros sem fim entre portais",
+  "enderskills.config.portal_projectile_loop.desc": "Uma flecha (ou qualquer projétil) que atravessa dois portais virados um para o outro continua às voltas, a direito e à mesma velocidade, até acertar alguém. Volta a cair normalmente 3 s depois de deixar de passar por portais.",
   "enderskills.config.portal_vehicles": "Vagonetas e barcos atravessam portais",
   "enderskills.config.portal_vehicles.desc": "Vagonetas e barcos que entram num portal em pé saem pelo outro com quem estiver lá dentro, à mesma velocidade. Também para outras dimensões.",
   "enderskills.config.live_portal_near": "Distância da visão ao vivo",

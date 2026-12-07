@@ -226,6 +226,8 @@ public final class EsSettings {
 	public boolean portalMobsCross = true;
 	/** Arrows, tridents, snowballs, fireballs and other projectiles fly through standing portals and come out of the far one. */
 	public boolean portalProjectiles = true;
+	/** A projectile that goes through two portals facing each other keeps going round (straight, same speed) until it hits someone. */
+	public boolean portalProjectileLoop = true;
 	/** Minecarts and boats go through standing portals with whoever rides them. */
 	public boolean portalVehicles = true;
 	/**

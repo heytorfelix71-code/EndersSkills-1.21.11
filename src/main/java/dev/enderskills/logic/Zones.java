@@ -270,6 +270,16 @@ public final class Zones {
 	private static final Map<Long, double[]> SIDES = new HashMap<>();
 	/** How many projectile crossings were written to the log this session (a few, to find out what happens). */
 	private static int SHOT_LOGS;
+	/**
+	 * Projectiles going round and round between portals (two portals facing each other): the speed they had when they first went
+	 * through, when they last went through, and whether they floated already. From the second crossing on they fly straight and level at
+	 * that speed (no gravity, no slowing down), so they keep going through until they hit someone (or something); 3 s after their last
+	 * crossing (the portals closed, or it flew off) they fall normally again.
+	 */
+	private record Loop(net.minecraft.world.entity.Entity e, double speed, int last, boolean floated) {
+	}
+
+	private static final Map<UUID, Loop> LOOPS = new HashMap<>();
 
 	/** Moves a player, to another dimension when needed. */
 	/** No portal takes this one again until that server tick (after an unstable trip: 2 s). */
@@ -350,6 +360,18 @@ public final class Zones {
 	}
 
 	static void tick(int now) {
+		if (!LOOPS.isEmpty() && now % 10 == 0) {
+			LOOPS.values().removeIf(l -> {
+				if (l.e().isRemoved()) {
+					return true;
+				}
+				if (now - l.last() > 60) {
+					l.e().setNoGravity(l.floated()); // out of the loop: it falls as it did before
+					return true;
+				}
+				return false;
+			});
+		}
 		if (ZONES.isEmpty()) {
 			INSIDE.clear();
 			return;
@@ -604,6 +626,17 @@ public final class Zones {
 			}
 			float turned = vehicle ? turnThrough(z, other, from) : turnEitherSide(z, other, from);
 			Vec3 motion = turn(p.getDeltaMovement(), turned);
+			Loop was = vehicle ? null : LOOPS.get(id);
+			// went through a portal a moment ago and now through one again: two portals facing each other. It goes round at the speed it
+			// first had, straight and level, until it hits someone
+			boolean looping = was != null && now - was.last() <= 100 && dev.enderskills.data.EsSettings.get().portalProjectileLoop;
+			double speed = was != null ? was.speed() : p.getDeltaMovement().length();
+			if (looping) {
+				Vec3 level = new Vec3(motion.x, 0, motion.z);
+				if (level.lengthSqr() > 1.0E-6) {
+					motion = level.normalize().scale(speed);
+				}
+			}
 			// the same spot of the far oval (its size may differ: kept inside it), a little out of it along the flight
 			double orx = ovalRx(Math.max(0.5, other.radius()));
 			double ory = ovalRy(Math.max(0.5, other.radius()));
@@ -633,6 +666,9 @@ public final class Zones {
 					RECENT.put(moved.getUUID(), now + 4);
 					moved.setDeltaMovement(motion);
 					moved.hurtMarked = true; // tell the clients the new speed
+					if (!vehicle) {
+						loop(moved, id, was, looping, speed, now);
+					}
 				}
 			} else {
 				p.teleportTo(out.x, out.y, out.z);
@@ -640,8 +676,21 @@ public final class Zones {
 				p.yRotO = yaw;
 				p.setDeltaMovement(motion);
 				p.hurtMarked = true;
+				if (!vehicle) {
+					loop(p, id, was, looping, speed, now);
+				}
 			}
 		}
+	}
+
+	/** Remembers a projectile that went through (for the loop between two facing portals); from its second crossing on it floats. */
+	private static void loop(net.minecraft.world.entity.Entity e, UUID before, Loop was, boolean looping, double speed, int now) {
+		boolean floated = was != null ? was.floated() : e.isNoGravity();
+		if (looping) {
+			e.setNoGravity(true);
+		}
+		LOOPS.remove(before);
+		LOOPS.put(e.getUUID(), new Loop(e, speed, now, floated));
 	}
 
 	/**
