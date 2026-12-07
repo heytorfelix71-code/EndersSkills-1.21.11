@@ -48,6 +48,7 @@ public final class EnderSkills implements ModInitializer {
 		dev.enderskills.registry.ModEffects.init();
 		Progression.init();
 		EsNetwork.init();
+		dev.enderskills.logic.RemoteViews.init();
 
 		ServerPlayerEvents.JOIN.register(AttributeEffects::apply);
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> dev.enderskills.logic.Parties.onJoin(handler.getPlayer()));

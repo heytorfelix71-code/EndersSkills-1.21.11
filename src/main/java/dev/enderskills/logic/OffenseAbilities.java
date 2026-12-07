@@ -451,7 +451,7 @@ public final class OffenseAbilities {
 				pos.set(c.x[i], y, c.z[i]);
 				net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
 				if (state.isAir() || state.getDestroySpeed(level, pos) < 0 || state.getBlock().getExplosionResistance() > 600.0F
-						|| !state.getFluidState().isEmpty() || state.hasBlockEntity()
+						|| state.hasBlockEntity()
 						|| state.getBlock() instanceof dev.enderskills.block.AltarBlock) {
 					continue;
 				}
@@ -523,7 +523,7 @@ public final class OffenseAbilities {
 	private static final java.util.Map<int[], Drain> DRAINS = new java.util.WeakHashMap<>();
 
 	/**
-	 * The Black Hole takes the water around it: the columns near the middle first, a few hundred a tick, every water block in each column
+	 * The Black Hole takes the water and the lava around it: the columns near the middle first, a few hundred a tick, every water block in each column
 	 * (inside the pull) is removed with cheap block changes (no neighbor updates, so the water around doesn't rush back in while the hole
 	 * lasts) and a few droplets are shown streaming into the hole.
 	 */
@@ -587,9 +587,9 @@ public final class OffenseAbilities {
 			for (int y = top; y >= bottom; y--) {
 				pos.set(x, y, z);
 				net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
-				if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) {
+				if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)) {
 					seen = true;
-					if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
+					if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED)) {
 						// a waterlogged block (a slab, stairs, a fence...) keeps its shape, only the water goes
 						level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, false),
 								net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
@@ -603,7 +603,7 @@ public final class OffenseAbilities {
 						Vec3 to = at.subtract(x + 0.5, y + 0.5, z + 0.5);
 						double len = Math.max(0.5, to.length());
 						// count 0: the offset is the direction and the last number the speed (droplets streaming into the hole)
-						level.sendParticles(ParticleTypes.SPLASH, x + 0.5, y + 0.5, z + 0.5, 0, to.x / len, to.y / len, to.z / len, 0.9);
+						level.sendParticles(state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) ? ParticleTypes.SMOKE : ParticleTypes.SPLASH, x + 0.5, y + 0.5, z + 0.5, 0, to.x / len, to.y / len, to.z / len, 0.9);
 					}
 				} else if (seen) {
 					break; // the floor under the water

@@ -926,7 +926,7 @@ public final class AbilityManager {
 				Zones.add(new Zones.Zone(level, spot, value(player, skill, "SIZE") / 2.0,
 						pinned ? now + UnstableTravel.PIN : now + (int) value(player, skill, "DURATION"),
 						null, value(player, skill, "DISPLACEMENT")).withYaw(place.yaw()).withOrient(place.orient()));
-				level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.4F, 1.6F);
+				level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, dev.enderskills.logic.Vfx.vol() * 0.8F, 0.8F);
 			}
 			case "portal" -> {
 				// 1st use: a portal waiting for its partner; 2nd use: the partner, linked to it (a pair). 3rd and 4th: another pair...

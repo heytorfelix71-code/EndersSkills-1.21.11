@@ -110,6 +110,7 @@ public final class LivePortals {
 	private static Vec3 hiddenExit;
 	private static boolean broken;
 	private static boolean loggedRemoteDraw;
+	private static long statsAt;
 	private static boolean remoteNow;
 	private static String offReason;
 	private static long frame;
@@ -470,6 +471,12 @@ public final class LivePortals {
 				if (other && !loggedRemoteDraw) {
 					loggedRemoteDraw = true;
 					LOG.info("Ender Skills remote world: drawn live through the portal for the first time");
+					statsAt = System.currentTimeMillis() + 5000;
+				}
+				if (other && statsAt > 0 && System.currentTimeMillis() > statsAt) {
+					// what the far side's renderer really holds after a few seconds (sections built and drawn): tells whether its terrain is there
+					statsAt = 0;
+					LOG.info("Ender Skills remote world: far side after 5 s: {} | {}", drawer.getSectionStatistics(), drawer.getEntityStatistics());
 				}
 				s.texture.use(s.target);
 				READY.put(l.view, s);

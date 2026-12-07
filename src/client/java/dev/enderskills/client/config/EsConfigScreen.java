@@ -385,7 +385,7 @@ public final class EsConfigScreen {
 				g.option(bool("portal_windows", def.portalTracedPicture, () -> c.portalTracedPicture, v -> c.portalTracedPicture = v));
 				g.option(bool("live_portals", def.livePortals, () -> c.livePortals, v -> c.livePortals = v));
 				g.option(bool("seamless_dimensions", def.seamlessDimensions, () -> c.seamlessDimensions, v -> c.seamlessDimensions = v));
-				g.option(bool("portal_3d", def.portal3d, () -> c.portal3d, v -> c.portal3d = v));
+				g.option(bool("portal_front_only", def.portalFrontOnly, () -> c.portalFrontOnly, v -> c.portalFrontOnly = v));
 				g.option(Option.<EsSettings.PortalHud>createBuilder().name(t("portal_hud")).description(d("portal_hud"))
 						.binding(def.portalHud, () -> c.portalHud, v -> c.portalHud = v)
 						.controller(o -> dev.isxander.yacl3.api.controller.EnumControllerBuilder.create(o).enumClass(EsSettings.PortalHud.class)
@@ -398,6 +398,7 @@ public final class EsConfigScreen {
 				g.option(bool("portal_mobs_see", def.portalMobsSee, () -> c.portalMobsSee, v -> c.portalMobsSee = v));
 				g.option(bool("remote_worlds", def.remoteWorlds, () -> c.remoteWorlds, v -> c.remoteWorlds = v));
 				g.option(integer("remote_radius", def.remoteRadius, 1, 6, () -> c.remoteRadius, v -> c.remoteRadius = v));
+				g.option(bool("portal_seamless", def.portalSeamless, () -> c.portalSeamless, v -> c.portalSeamless = v));
 				g.option(integer("remote_same_dimension", def.remoteSameDimension, 0, 1024, () -> c.remoteSameDimension, v -> c.remoteSameDimension = v));
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));
 				g.option(num("portal_particles", def.portalParticleDensity, 0, 1, () -> c.portalParticleDensity, v -> c.portalParticleDensity = v));

@@ -204,7 +204,7 @@ public final class EsSettings {
 	public boolean seamlessDimensions = true;
 	/** Amount of particles around portals (server particles and the white sparks that turn around them): 1 = as before, 0 = none. */
 	public double portalParticleDensity = 0.5;
-	/** Portal shape: false = the flat oval (2D), true = a bubble with volume (each face bulges out like a lens, seen from any side). */
+	/** Not used any more (1.76.0: portals always have the Hover platform's solid body); kept so old config files still load. */
 	public boolean portal3d = false;
 	/** Guaranteed portal picture drawn on the screen layer (no shader pack can hide it): only with a shader pack, always, or never. */
 	public enum PortalHud { AUTO, ALWAYS, OFF }
@@ -233,6 +233,13 @@ public final class EsSettings {
 	public boolean portalMobsSee = true;
 	/** How many portals show the live view at the same time (the nearest ones); each one costs a whole extra drawing of the world. */
 	public int livePortalCount = 1;
+	/** Standing portals are entered only from their front (off = from both sides, as before 1.75). Portals on walls are always one-sided. */
+	public boolean portalFrontOnly = true;
+	/**
+	 * Crossing with no waiting (step P5): arriving where the remote world held the far side, its chunks are handed to the world at once,
+	 * so the ground is there right away (short loading screen between dimensions, no empty world after a far jump). Off = as before.
+	 */
+	public boolean portalSeamless = true;
 	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal; farther it shows the galaxy. */
 	public int livePortalNear = 24;
 	/** Resolution of the live view, in percent of the screen's (lower = lighter on frames, blurrier picture). */

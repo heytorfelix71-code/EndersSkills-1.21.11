@@ -61,7 +61,7 @@ public final class Zones {
 
 		/** Standing portals (on the ground or on a wall) have one face: they are entered only from the side they face (normal()). */
 		public boolean oneSided() {
-			return !horizontal();
+			return orient == MOUNT || (!horizontal() && dev.enderskills.data.EsSettings.get().portalFrontOnly);
 		}
 
 		/** The horizontal way it is turned (where things come out toward). */
@@ -127,11 +127,11 @@ public final class Zones {
 	 * The nearest portal whose far end the player's game does not have: one to another dimension, or one of this dimension whose far end
 	 * is beyond the player's view distance and within sameDimMax blocks (0 = only other dimensions).
 	 */
-	static Zone nearestOtherDimension(ServerPlayer p, double reach, int sameDimMax) {
+	static Zone nearestOtherDimension(ServerPlayer p, double reach, int sameDimMax, double slack) {
 		Zone best = null;
 		double bestD = reach * reach;
 		int view = Math.min(p.requestedViewDistance(), p.level().getServer().getPlayerList().getViewDistance());
-		double seen = Math.max(1, view - 2) * 16.0;
+		double seen = Math.max(1, view - 2) * 16.0 - slack;
 		for (Zone z : ZONES) {
 			if (z.level() != p.level() || z.exit() == null || z.radius() <= 0 || z.horizontal()) {
 				continue;
@@ -263,8 +263,18 @@ public final class Zones {
 
 	/** Entities that are standing inside a portal right now (they go through only when they step in). */
 	private static final java.util.Set<UUID> INSIDE = new java.util.HashSet<>();
+	/**
+	 * Which side of each standing portal everything near it was on last tick (key: portal and entity). A player's previous position is
+	 * already updated when portals run, so it cannot tell where they came from: this can. Entries older than a second are dropped.
+	 */
+	private static final Map<Long, double[]> SIDES = new HashMap<>();
 
 	/** Moves a player, to another dimension when needed. */
+	/** No portal takes this one again until that server tick (after an unstable trip: 2 s). */
+	static void rest(UUID id, int until) {
+		RECENT.merge(id, until, Math::max);
+	}
+
 	static void sendPlayer(ServerPlayer p, ServerLevel level, Vec3 at) {
 		sendPlayer(p, level, at, p.getYRot());
 	}
@@ -337,6 +347,9 @@ public final class Zones {
 			UnstableTravel.forgetClosed(unstableZones());
 		}
 		RECENT.values().removeIf(t -> t <= now);
+		if (now % 20 == 0) {
+			SIDES.values().removeIf(v -> now - v[1] > 20);
+		}
 		java.util.Set<UUID> insideNow = new java.util.HashSet<>();
 		for (Zone z : List.copyOf(ZONES)) {
 			Vfx.skill = z.exit() != null ? "portal" : "unstable_portal";
@@ -414,12 +427,19 @@ public final class Zones {
 							return false;
 						}
 						double sideNow = (x.getX() - c.x) * n.x + (x.getZ() - c.z) * n.z;
-						double before = (x.xo - c.x) * n.x + (x.zo - c.z) * n.z;
-						// inside the slab, or went from one side to the other since last tick (a fast mover would skip the slab)
-						boolean through = Math.abs(sideNow) < 0.4 + x.getBbWidth() * 0.5 || (sideNow * before < 0 && Math.abs(before) < 4.0);
-						if (before < 0) {
-							return false; // from behind: a standing portal only takes what comes in by its front
+						long key = ((long) System.identityHashCode(z) << 32) | (x.getId() & 0xFFFFFFFFL);
+						double[] last = SIDES.put(key, new double[] {sideNow, now});
+						double before = last != null && now - last[1] <= 2 ? last[0] : (x.xo - c.x) * n.x + (x.zo - c.z) * n.z;
+						// only by the front: crossed its plane coming from the front since last tick (a fast mover skips the slab), or touching
+						// its front face while moving toward it. Someone who came round from behind and is now on the front side, walking
+						// away, is never taken (before, being in front inside the slab was enough, so walking through from behind still sent you)
+						if (!z.oneSided()) { // both sides open (option off): inside the slab, or went from one side to the other
+							return (Math.abs(sideNow) < 0.4 + x.getBbWidth() * 0.5 || (sideNow * before < 0 && Math.abs(before) < 4.0))
+									&& Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
 						}
+						boolean crossed = before >= 0 && sideNow < 0 && before < 4.0;
+						boolean touching = sideNow >= 0 && sideNow < 0.4 + x.getBbWidth() * 0.5 && before > sideNow + 1.0E-3;
+						boolean through = crossed || touching;
 						return through && Math.abs((x.getX() - c.x) * tx + (x.getZ() - c.z) * tz) <= reach;
 					})) {
 				UUID id = e.getUUID();
@@ -467,7 +487,10 @@ public final class Zones {
 						continue;
 					}
 				}
-				RECENT.put(id, now + 6);
+				// coming out next to an Unstable Portal (the way back leads to one): 2 s before any portal takes you again, or the
+				// unstable one threw you off at once
+				Zone landedBy = z.exit() != null ? at(target, z.exit()) : null;
+				RECENT.put(id, now + (landedBy != null && landedBy.exit() == null ? 40 : 6));
 				Vec3 motion = turned != 0F ? turn(e.getDeltaMovement(), turned) : e.getDeltaMovement();
 				if (e instanceof ServerPlayer traveller) {
 					sendPlayer(traveller, target, to, turned != 0F ? traveller.getYRot() + turned : traveller.getYRot());
@@ -598,8 +621,13 @@ public final class Zones {
 	private static Vec3 exitSpot(Zone entrance, Zone other, LivingEntity e, dev.enderskills.data.EsSettings cfg) {
 		Vec3 base = entrance.exit();
 		if (other == null || !other.horizontal()) {
-			// always out of the far portal's front (a standing portal has only one face)
+			// out of the far portal's front (a one-sided portal has only one face); with both sides open, on the side you went in by
 			double side = 1.0;
+			if (!entrance.horizontal() && !entrance.oneSided() && (other == null || !other.oneSided())) {
+				Vec3 n = entrance.normal();
+				Vec3 c = entrance.center();
+				side = ((e.getX() - c.x) * n.x + (e.getZ() - c.z) * n.z) >= 0 ? 1.0 : -1.0;
+			}
 			Vec3 on = other != null ? other.normal() : entrance.facing();
 			double out = other != null && other.orient() == Zone.MOUNT ? 1.1 : 0.9;
 			return base.add(on.x * out * side, 0, on.z * out * side);

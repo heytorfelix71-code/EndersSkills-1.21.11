@@ -177,6 +177,16 @@ public final class UnstableTravel {
 		return new Cand(dest, x, z);
 	}
 
+	/** A random place between min and max blocks from the portal, in its own dimension (inside the world border), or null. */
+	private static Cand nearer(ServerPlayer p, Zones.Zone origin, double min, double max) {
+		ServerLevel level = origin.level();
+		double a = p.getRandom().nextDouble() * Math.PI * 2;
+		double d = min + p.getRandom().nextDouble() * Math.max(1.0, max - min);
+		double x = origin.center().x + Math.cos(a) * d;
+		double z = origin.center().z + Math.sin(a) * d;
+		return level.getWorldBorder().isWithinBounds(BlockPos.containing(x, 0, z)) ? new Cand(level, x, z) : null;
+	}
+
 	static void tick(MinecraftServer server) {
 		if (JOBS.isEmpty()) {
 			return;
@@ -210,6 +220,36 @@ public final class UnstableTravel {
 			if (done) {
 				continue;
 			}
+			// never a long wait: far places need new ground generated, which can queue behind world pre-generators (Voxy World Gen,
+			// C2ME) for minutes. After 3 s, nearer places (usually generated already) join the race; after 10 s, a place among the
+			// chunks loaded right now is taken at once
+			if (job.waited == 60) {
+				for (int k = 0; k < 2; k++) {
+					Cand near = nearer(p, job.origin, 300.0, 1500.0);
+					if (near != null) {
+						job.cands.add(near);
+						near.level.getChunkSource().addTicketAndLoadWithRadius(TicketType.PORTAL, new ChunkPos(near.cx, near.cz), 0);
+					}
+				}
+			}
+			if (job.waited >= 200) {
+				Cand here = null;
+				Vec3 spot = null;
+				int reach = Math.max(4, Math.min(p.level().getServer().getPlayerList().getViewDistance(), 12) - 2) * 16;
+				for (int k = 0; k < 24 && spot == null; k++) {
+					Cand c = nearer(p, job.origin, 48.0, Math.max(64.0, reach));
+					if (c != null && c.level.getChunkSource().getChunkNow(c.cx, c.cz) != null) {
+						here = c;
+						spot = landing(p, c.level, c.x, c.z);
+					}
+				}
+				if (spot != null) {
+					job.chosen = here;
+					it.remove();
+					arrive(p, job, spot, server);
+					continue;
+				}
+			}
 			if (job.cands.isEmpty()) {
 				if (++job.tries < 4 && pick(server, p.getRandom(), job)) {
 					continue; // every place was bad: another set
@@ -228,6 +268,7 @@ public final class UnstableTravel {
 	private static void arrive(ServerPlayer p, Job job, Vec3 spot, MinecraftServer server) {
 		EsSettings c = EsSettings.get();
 		ServerLevel level = job.chosen.level;
+		Zones.rest(p.getUUID(), server.getTickCount() + 40); // 2 s before a portal (the way back next to you) takes you again
 		Zones.sendPlayer(p, level, spot);
 		p.resetFallDistance();
 		Zones.flash(level, spot);

@@ -41,7 +41,20 @@ public final class RemoteWorldClient {
 	private static boolean broken;
 	/** The remote world's own renderer (step P4), and whether drawing it failed once (then never again until a restart). */
 	private static LevelRenderer renderer;
+	/** The renderer of the last remote world, kept (empty) for the next one: making a renderer is heavy and caused frame drops. */
+	private static LevelRenderer spare;
 	private static boolean renderDisabled;
+	/** The chunks of the remote world as the server sent them (to hand to the real world when you arrive: step P5). */
+	private static java.util.Map<Long, byte[]> raw = new java.util.HashMap<>();
+	/** The ones of the view closed last, for a few seconds (the server closes the view as you cross). */
+	private static java.util.Map<Long, byte[]> lastRaw = java.util.Map.of();
+	private static ResourceKey<Level> lastRawDim;
+	private static long lastRawAt;
+	/** Arrival (step P5): the chunks still to hand over to the world you arrived in, and for how many more ticks. */
+	private static java.util.Map<Long, byte[]> adopting;
+	private static int adoptTicks;
+	private static ClientLevel seenLevel;
+	private static net.minecraft.world.phys.Vec3 seenPos;
 	/** The chunk the remote world is centered on. */
 	private static int cx;
 	private static int cz;
@@ -110,6 +123,9 @@ public final class RemoteWorldClient {
 			}
 		}
 		closeRenderer(own);
+		LevelRenderer kept = spare;
+		spare = null;
+		closeRenderer(kept);
 	}
 
 	private static LevelRenderer newRenderer(Minecraft mc) {
@@ -170,7 +186,11 @@ public final class RemoteWorldClient {
 			// step P4: the remote world gets its own level renderer (with Sodium, its own Sodium renderer too), so its changed sections
 			// are rebuilt there and the live portal can draw it. Without one (live portals off, or it failed) the normal renderer is told,
 			// which only rebuilds sections of the normal world: harmless
-			LevelRenderer own = renderDisabled || !dev.enderskills.data.EsSettings.get().livePortals ? null : newRenderer(mc);
+			LevelRenderer own = null;
+			if (!renderDisabled && dev.enderskills.data.EsSettings.get().livePortals) {
+				own = spare != null ? spare : newRenderer(mc);
+				spare = null;
+			}
 			remote = new ClientLevel(connection, data, p.dim(), type, view, view, own != null ? own : mc.levelRenderer, false, p.hashedSeed(),
 					p.seaLevel());
 			remote.getChunkSource().updateViewCenter(p.cx(), p.cz());
@@ -223,6 +243,9 @@ public final class RemoteWorldClient {
 		}
 		if (packet != null) {
 			received++;
+			if (raw.size() < 400) {
+				raw.put(net.minecraft.world.level.ChunkPos.asLong(p.x(), p.z()), p.data());
+			}
 			if (remote != null) {
 				load(connection, packet);
 			}
@@ -262,8 +285,92 @@ public final class RemoteWorldClient {
 		}
 		if (p.dim() == dim) {
 			LOG.info("Ender Skills remote world: view of {} closed ({} chunks received)", dim.identifier(), received);
+			drop(); // (dim still set: the chunks are kept a few seconds for the arrival)
 			dim = null;
-			drop();
+		}
+	}
+
+	/**
+	 * Step P5, crossing with no waiting: when you arrive somewhere new (another dimension, or far away in this one) and the remote world
+	 * held that place, its chunks are handed to the real world right away (a few per tick), so the ground is there at once instead of
+	 * after the server sends it again (no long loading screen, no falling into an empty world). The server's own chunks still come and
+	 * simply replace these. Called every client tick.
+	 */
+	public static void clientTick() {
+		Minecraft mc = Minecraft.getInstance();
+		ClientLevel level = mc.level;
+		if (level == null || mc.player == null || mc.getConnection() == null) {
+			seenLevel = null;
+			adopting = null;
+			return;
+		}
+		net.minecraft.world.phys.Vec3 at = mc.player.position();
+		boolean arrived = level != seenLevel || (seenPos != null && at.distanceToSqr(seenPos) > 48.0 * 48.0);
+		seenLevel = level;
+		seenPos = at;
+		if (arrived && dev.enderskills.data.EsSettings.get().portalSeamless) {
+			java.util.Map<Long, byte[]> from = null;
+			if (dim == level.dimension() && near(raw, at)) {
+				from = raw;
+			} else if (lastRawDim == level.dimension() && System.currentTimeMillis() - lastRawAt < 10_000 && near(lastRaw, at)) {
+				from = lastRaw;
+			}
+			if (from != null && !from.isEmpty()) {
+				adopting = new java.util.HashMap<>(from);
+				adoptTicks = 100;
+				LOG.info("Ender Skills remote world: arrived in {}: handing {} chunks held for the far side to the world", level.dimension().identifier(),
+						adopting.size());
+			}
+		}
+		if (adopting != null) {
+			if (adoptTicks-- <= 0 || adopting.isEmpty()) {
+				adopting = null;
+			} else {
+				adopt(mc, level);
+			}
+		}
+	}
+
+	/** True when the player stands among these chunks. */
+	private static boolean near(java.util.Map<Long, byte[]> chunks, net.minecraft.world.phys.Vec3 at) {
+		return chunks.containsKey(net.minecraft.world.level.ChunkPos.asLong(net.minecraft.core.SectionPos.blockToSectionCoord(at.x),
+				net.minecraft.core.SectionPos.blockToSectionCoord(at.z)));
+	}
+
+	private static void adopt(Minecraft mc, ClientLevel level) {
+		ClientPacketListener connection = mc.getConnection();
+		int pcx = net.minecraft.core.SectionPos.blockToSectionCoord(mc.player.getX());
+		int pcz = net.minecraft.core.SectionPos.blockToSectionCoord(mc.player.getZ());
+		// the world's view centered on you now (the server sends the same in a moment): the chunks around you fit in it
+		level.getChunkSource().updateViewCenter(pcx, pcz);
+		int budget = 12; // a few per tick: never a hitch
+		boolean any = false;
+		for (java.util.Iterator<java.util.Map.Entry<Long, byte[]>> it = adopting.entrySet().iterator(); it.hasNext() && budget > 0;) {
+			java.util.Map.Entry<Long, byte[]> e = it.next();
+			int x = net.minecraft.world.level.ChunkPos.getX(e.getKey());
+			int z = net.minecraft.world.level.ChunkPos.getZ(e.getKey());
+			if (level.getChunkSource().hasChunk(x, z) || Math.max(Math.abs(x - pcx), Math.abs(z - pcz)) > 4) {
+				it.remove(); // the server's own came first (or it is not around you): nothing to do
+				continue;
+			}
+			RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(e.getValue()), connection.registryAccess());
+			try {
+				connection.handleLevelChunkWithLight(ClientboundLevelChunkWithLightPacket.STREAM_CODEC.decode(buf));
+				any = true;
+			} catch (Throwable t) {
+				it.remove(); // a bad one is just left to the server
+				continue;
+			} finally {
+				buf.release();
+			}
+			budget--;
+			it.remove();
+		}
+		if (any) {
+			for (int i = 0; i < 64; i++) { // its light, now (during a loading screen the world does not do it by itself)
+				level.pollLightUpdates();
+			}
+			level.getChunkSource().getLightEngine().runLightUpdates();
 		}
 	}
 
@@ -280,8 +387,23 @@ public final class RemoteWorldClient {
 	}
 
 	private static void drop() {
+		if (!raw.isEmpty() && dim != null) {
+			lastRaw = raw;
+			lastRawDim = dim;
+			lastRawAt = System.currentTimeMillis();
+		}
+		raw = new java.util.HashMap<>();
 		LevelRenderer own = renderer;
 		renderer = null;
+		if (own != null && !renderDisabled && spare == null) {
+			try {
+				own.setLevel(null); // emptied (its chunk meshes freed), kept for the next remote world
+				spare = own;
+				own = null;
+			} catch (Throwable e) {
+				// could not be emptied: freed below
+			}
+		}
 		closeRenderer(own);
 		ClientLevel r = remote;
 		remote = null;
@@ -295,9 +417,16 @@ public final class RemoteWorldClient {
 	}
 
 	public static void reset() {
+		lastRaw = java.util.Map.of();
+		lastRawDim = null;
+		adopting = null;
+		seenLevel = null;
 		dim = null;
 		received = 0;
 		failed = 0;
 		drop();
+		LevelRenderer kept = spare; // leaving the server: nothing kept
+		spare = null;
+		closeRenderer(kept);
 	}
 }

@@ -60,6 +60,18 @@ public final class RemoteViews {
 	}
 
 	private static final Map<UUID, View> VIEWS = new HashMap<>();
+	/**
+	 * Keeps the place around a far portal loaded (blocks and light, so it can be sent) without running it: no mobs, no growing, no
+	 * redstone there, so a player standing near a portal costs the server almost nothing. Expires 15 s after the last refresh.
+	 */
+	public static final TicketType VIEW_TICKET = net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE,
+			EnderSkills.id("remote_view"), new TicketType(300L, TicketType.FLAG_LOADING));
+	/** A view already open is kept while the player is within this distance of its portal (no opening and closing at the edge). */
+	private static final double KEEP = NEAR + 24.0;
+
+	/** Registers the ticket type (must happen while the game starts). */
+	public static void init() {
+	}
 	/** Chunk offsets around the center, nearest first. */
 	private static int[][] order = new int[0][];
 	private static int orderRadius = -1;
@@ -86,7 +98,16 @@ public final class RemoteViews {
 			}
 			View v = VIEWS.get(p.getUUID());
 			if (v == null || (now + p.getId()) % 5 == 0) { // which portal: looked up a few times a second, not every tick
-				Zones.Zone z = Zones.nearestOtherDimension(p, NEAR, Math.max(0, cfg.remoteSameDimension));
+				Zones.Zone z = Zones.nearestOtherDimension(p, NEAR, Math.max(0, cfg.remoteSameDimension), 0.0);
+				if (z == null && v != null) {
+					// the open view stays while you are still around its portal: walking along the edge of the distance opened and
+					// closed it again and again, and every opening rebuilt the whole picture on your game (frame drops)
+					Zones.Zone kept = Zones.nearestOtherDimension(p, KEEP, Math.max(0, cfg.remoteSameDimension), 48.0);
+					if (kept != null && v.same(kept.exitLevel() != null ? kept.exitLevel().dimension() : kept.level().dimension(),
+							new ChunkPos(BlockPos.containing(kept.exit())), radius)) {
+						z = kept;
+					}
+				}
 				if (z == null) {
 					close(p);
 					continue;
@@ -104,7 +125,7 @@ public final class RemoteViews {
 					}
 					ServerPlayNetworking.send(p, new RemotePayloads.Open(v.dim, type.get(), c.x, c.z, radius,
 							net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(far.getSeed()), far.getSeaLevel()));
-					far.getChunkSource().addTicketWithRadius(TicketType.PORTAL, c, radius + 1);
+					far.getChunkSource().addTicketWithRadius(VIEW_TICKET, c, radius);
 				}
 			}
 			ServerLevel far = server.getLevel(v.dim);
@@ -113,7 +134,7 @@ public final class RemoteViews {
 				continue;
 			}
 			if (now % 60 == 0) {
-				far.getChunkSource().addTicketWithRadius(TicketType.PORTAL, v.center, v.radius + 1); // kept loaded while near
+				far.getChunkSource().addTicketWithRadius(VIEW_TICKET, v.center, v.radius); // kept loaded (not running) while near
 			}
 			send(server, p, far, v, budget);
 		}

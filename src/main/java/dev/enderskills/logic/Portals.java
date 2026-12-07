@@ -107,7 +107,7 @@ public final class Portals {
 		Zones.add(marker);
 		m.waiting = new Waiting(level, at, marker, yaw, orient);
 		Zones.flash(level, at);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.PORTAL_AMBIENT, SoundSource.PLAYERS, Vfx.vol() * 0.5F, 1.4F);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, Vfx.vol() * 0.7F, 1.2F);
 		sync(p);
 	}
 
@@ -152,7 +152,7 @@ public final class Portals {
 		}
 		Zones.flash(levelA, a);
 		Zones.flash(levelB, b);
-		levelB.playSound(null, b.x, b.y, b.z, SoundEvents.PORTAL_TRIGGER, SoundSource.PLAYERS, Vfx.vol() * 0.4F, 1.6F);
+		levelB.playSound(null, b.x, b.y, b.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, Vfx.vol() * 0.8F, 0.8F);
 		sync(p);
 	}
 
@@ -173,7 +173,7 @@ public final class Portals {
 			Zones.remove(m.waiting.marker());
 			m.waiting = null;
 		}
-		p.level().playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, Vfx.vol() * 0.3F, 1.8F);
+		p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, Vfx.vol() * 0.6F, 1.2F);
 		sync(p);
 	}
 
