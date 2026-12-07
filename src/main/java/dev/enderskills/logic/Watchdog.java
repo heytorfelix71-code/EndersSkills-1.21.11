@@ -45,9 +45,13 @@ public final class Watchdog {
 		serverBeat = System.nanoTime();
 	}
 
-	/** Called by the client every tick; paused = the single-player game is paused (its server does not tick then). */
-	public static void clientTick(boolean paused) {
-		clientBeat = System.nanoTime();
+	/**
+	 * Called by the client every tick; paused = the single-player game is paused (its server does not tick then); inWorld = in a world
+	 * with no loading screen. Outside a world the game is only watched again once back in one: loading the game's resources at start
+	 * (or after F3+T) holds the ticks for a long time by design, and was reported as a freeze with a dump of every thread.
+	 */
+	public static void clientTick(boolean paused, boolean inWorld) {
+		clientBeat = inWorld ? System.nanoTime() : 0L;
 		clientPaused = paused;
 		if (paused) {
 			serverBeat = clientBeat; // a paused game's server rests: coming back from the menu is not a stall (it reported 464 s once)
