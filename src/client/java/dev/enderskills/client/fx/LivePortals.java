@@ -460,6 +460,8 @@ public final class LivePortals {
 				capturing = s.target;
 				hiddenExit = l.b;
 				remoteNow = other;
+				// Voxy would take this camera for the main world's far terrain (flicker, clashing requests): kept out while drawing
+				Object voxy = dev.enderskills.client.remote.VoxyGuard.hideMain(levelRenderer);
 				try {
 					drawer.renderLevel(pool, delta, false, camera, rot, clipped, cull, fog, fogColor, sky);
 				} catch (Throwable t) {
@@ -470,6 +472,7 @@ public final class LivePortals {
 					dev.enderskills.client.remote.RemoteWorldClient.disableRender("drawing the remote world failed", t);
 					continue;
 				} finally {
+					dev.enderskills.client.remote.VoxyGuard.restoreMain(levelRenderer, voxy);
 					capturing = null;
 					hiddenExit = null;
 					remoteNow = false;
