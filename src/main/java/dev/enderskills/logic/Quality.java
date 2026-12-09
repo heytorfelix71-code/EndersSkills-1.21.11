@@ -9,8 +9,8 @@ import dev.enderskills.data.EsSettings;
  * <p>The client sets the level every tick; in single player the game's own server (same program) reads it too. A dedicated server never
  * gets one, so there everything stays as configured ({@link #particles()} = 1, normal crater speed).
  *
- * <p>AUTO: starts from a guess by the computer (processor cores, memory Java may use), then drops one level when the frame rate stays low
- * for 10 seconds. It never climbs back up inside a world (the lighter level itself raises the frame rate, so it would go up and down
+ * <p>AUTO: starts from a guess by the computer (processor cores, memory Java may use), then drops from HIGH to MEDIUM when the frame rate stays low
+ * for 10 seconds (never to LOW, which only the player can choose). It never climbs back up inside a world (the lighter level itself raises the frame rate, so it would go up and down
  * forever); each world starts from the guess again.
  */
 public final class Quality {
@@ -20,9 +20,8 @@ public final class Quality {
 	private static final int WARMUP_TICKS = 600;
 	/** Ticks the frame rate must stay under the bar before AUTO drops a level. */
 	private static final int SLOW_TICKS = 200;
-	/** AUTO drops HIGH under this frame rate, and MEDIUM under {@link #MEDIUM_MIN_FPS}. */
+	/** AUTO drops HIGH to MEDIUM under this frame rate (it never drops below MEDIUM by itself). */
 	private static final int HIGH_MIN_FPS = 45;
-	private static final int MEDIUM_MIN_FPS = 30;
 	private static final Tier GUESS = guess();
 
 	/** null until a client has set it (dedicated server): then nothing is scaled. */
@@ -40,7 +39,7 @@ public final class Quality {
 		if (cores >= 8 && memGb >= 6) {
 			return Tier.HIGH;
 		}
-		return cores >= 4 && memGb >= 3 ? Tier.MEDIUM : Tier.LOW;
+		return cores >= 4 && memGb >= 3 ? Tier.MEDIUM : Tier.LOW; // a weak computer still starts on LOW; AUTO only ever drops from HIGH to MEDIUM
 	}
 
 	/** The level in use, or null on a dedicated server. */
@@ -89,11 +88,11 @@ public final class Quality {
 			autoTier = GUESS; // judged again in each world
 		} else if (warmup < WARMUP_TICKS) {
 			warmup++;
-		} else if (!paused && fps > 0 && autoTier != Tier.LOW) {
-			int min = autoTier == Tier.HIGH ? HIGH_MIN_FPS : MEDIUM_MIN_FPS;
+		} else if (!paused && fps > 0 && autoTier == Tier.HIGH) {
+			int min = HIGH_MIN_FPS;
 			slowTicks = fps < min ? slowTicks + 1 : 0;
 			if (slowTicks >= SLOW_TICKS) {
-				autoTier = autoTier == Tier.HIGH ? Tier.MEDIUM : Tier.LOW;
+				autoTier = Tier.MEDIUM; // AUTO never goes to LOW: that level switches the live portal views off, and a frame rate dip while terrain generates must not do that
 				slowTicks = 0;
 				dev.enderskills.EnderSkills.LOGGER.info("Ender Skills: graphics level lowered to {} (the game ran under {} FPS)", autoTier, min);
 			}
