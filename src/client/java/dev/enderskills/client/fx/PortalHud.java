@@ -27,7 +27,7 @@ import dev.enderskills.data.EsSettings;
 public final class PortalHud {
 	public static final Identifier GALAXY = EnderSkills.id("textures/fx/galaxy.png");
 
-	private record Item(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim) {
+	private record Item(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time) {
 	}
 
 	private static final List<Item> ITEMS = new ArrayList<>();
@@ -59,9 +59,9 @@ public final class PortalHud {
 	}
 
 	/** A standing portal to draw this frame; center is a world position, t the way along its width, up the way along its height. */
-	static void submit(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim) {
+	static void submit(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time) {
 		if (ITEMS.size() < 8) {
-			ITEMS.add(new Item(center, t, up, rx, ry, texture, rim));
+			ITEMS.add(new Item(center, t, up, rx, ry, texture, rim, riftSeed, time));
 		}
 	}
 
@@ -117,15 +117,31 @@ public final class PortalHud {
 	private static void draw(GuiGraphics g, Item it) {
 		int w = g.guiWidth();
 		int h = g.guiHeight();
-		int cols = 28;
+		// the outline: an oval, or the dimensional rift of the High level (the same corners the world faces use)
+		boolean rift = it.riftSeed != 0L;
+		double[] rad = rift ? Rift.radii(it.riftSeed, it.time) : null;
+		double reach = rift ? 1.2 : 1.0;
+		int cols = rift ? 34 : 28;
 		for (int i = 0; i < cols; i++) {
-			double x0 = -1.0 + 2.0 * i / cols;
-			double x1 = -1.0 + 2.0 * (i + 1) / cols;
+			double x0 = -reach + 2.0 * reach * i / cols;
+			double x1 = -reach + 2.0 * reach * (i + 1) / cols;
 			double xm = (x0 + x1) * 0.5;
-			double half = Math.sqrt(Math.max(0.0, 1.0 - xm * xm));
+			double low;
+			double high;
+			if (rift) {
+				double[] span = Rift.span(rad, xm);
+				if (span == null) {
+					continue;
+				}
+				low = span[0];
+				high = span[1];
+			} else {
+				high = Math.sqrt(Math.max(0.0, 1.0 - xm * xm));
+				low = -high;
+			}
 			Vec3 col = it.center.add(it.t.scale(xm * it.rx));
-			double[] top = project(col.add(it.up.scale(half * it.ry)), w, h);
-			double[] bottom = project(col.subtract(it.up.scale(half * it.ry)), w, h);
+			double[] top = project(col.add(it.up.scale(high * it.ry)), w, h);
+			double[] bottom = project(col.add(it.up.scale(low * it.ry)), w, h);
 			double[] l = project(it.center.add(it.t.scale(x0 * it.rx)), w, h);
 			double[] r = project(it.center.add(it.t.scale(x1 * it.rx)), w, h);
 			if (top == null || bottom == null || l == null || r == null) {
@@ -139,17 +155,21 @@ public final class PortalHud {
 			if (right < 0 || left > w || yBottom < 0 || yTop > h) {
 				continue;
 			}
-			float u0 = (float) (0.5 + 0.5 * x0);
-			float u1 = (float) (0.5 + 0.5 * x1);
+			float u0 = (float) Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * x0));
+			float u1 = (float) Math.max(0.0, Math.min(1.0, 0.5 + 0.5 * x1));
 			float uLeft = flipped ? 1F - u1 : u0;
 			float uRight = flipped ? 1F - u0 : u1;
-			g.blit(it.texture, left, yTop, right, yBottom, uLeft, uRight, (float) (0.5 - 0.5 * half), (float) (0.5 + 0.5 * half));
+			float vTop = (float) Math.max(0.0, Math.min(1.0, 0.5 - 0.5 * high));
+			float vBottom = (float) Math.max(0.0, Math.min(1.0, 0.5 - 0.5 * low));
+			g.blit(it.texture, left, yTop, right, yBottom, uLeft, uRight, vTop, vBottom);
 		}
 		// the glowing edge
 		int rim = 0xE6000000 | (it.rim & 0xFFFFFF);
-		for (int k = 0; k < 48; k++) {
-			double a = Math.PI * 2 * k / 48;
-			double[] p = project(it.center.add(it.t.scale(Math.cos(a) * it.rx)).add(it.up.scale(Math.sin(a) * it.ry)), w, h);
+		int dots = rift ? 96 : 48;
+		for (int k = 0; k < dots; k++) {
+			double a = Math.PI * 2 * k / dots;
+			double kk = rift ? Rift.radiusAt(rad, a) : 1.0;
+			double[] p = project(it.center.add(it.t.scale(Math.cos(a) * it.rx * kk)).add(it.up.scale(Math.sin(a) * it.ry * kk)), w, h);
 			if (p != null) {
 				int x = (int) p[0];
 				int y = (int) p[1];

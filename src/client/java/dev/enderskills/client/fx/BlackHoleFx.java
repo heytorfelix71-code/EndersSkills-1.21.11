@@ -16,7 +16,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BlackHoleFx {
 	/** Disk colors from the inner edge to the outer one: white, gold, sky blue, blue-violet, violet, deep indigo. */
-	private static final int[] STOPS = {0xFFFFFF, 0xFFE8B0, 0x9AD8FF, 0x7A78FF, 0xB24CFF, 0x3A1A8C};
+	private static final int[] STOPS = {purple(0xFFFFFF, 0.06), purple(0xFFE8B0, 0.16), purple(0x9AD8FF, 0.22), purple(0x7A78FF, 0.12), 0xB24CFF, 0x3A1A8C};
+	/** A faint touch of violet over a color (1.79.0): the disk keeps its colors but they lean a little purple. */
+	private static int purple(int rgb, double amount) {
+		int r = (int) ((rgb >> 16 & 255) * (1 - amount) + 0xA8 * amount);
+		int g = (int) ((rgb >> 8 & 255) * (1 - amount) + 0x50 * amount);
+		int b = (int) ((rgb & 255) * (1 - amount) + 0xFF * amount);
+		return r << 16 | g << 8 | b;
+	}
 	/** Below the last level: the colors made from the skill's color (purple unless changed in the settings), from white to deep. */
 	private static int[] palette(int rgb) {
 		return new int[] {0xFFFFFF, mix(rgb, 0xFFFFFF, 0.7), mix(rgb, 0xFFFFFF, 0.35), rgb & 0xFFFFFF, mix(rgb, 0x000000, 0.35), mix(rgb, 0x000000, 0.65)};

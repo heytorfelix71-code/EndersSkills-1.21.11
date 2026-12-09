@@ -1003,11 +1003,10 @@
   "enderskills.config.live_portal_count": "Live portals at once",
   "enderskills.config.live_portal_count.desc": "How many of the nearest portals show the live view at the same time (1 to 3). Each one draws the whole world once more per frame.",
   "enderskills.config.quality": "Graphics level",
-  "enderskills.config.quality.desc": "How much the mod draws, for your computer. Low: portals show the purple galaxy with its stars (no live view), a third of the particles, no trails, the black hole digs more gently. Medium: live view on the nearest portal up close, 70% of the particles. High: everything as set, and the black hole digs faster. Auto: picked from your computer, and lowered by itself if the game stays slow (under 45 FPS on High, 30 on Medium) for 10 seconds.",
-  "enderskills.config.quality.auto": "Auto",
-  "enderskills.config.quality.low": "Low (weak PC)",
+  "enderskills.config.quality.desc": "How much the mod draws. Low (default): portals show the purple galaxy with its stars (no live view), a third of the particles, no trails, the black hole digs more gently. Medium: round portals with a live view of the other side, 70% of the particles. High: portals become dimensional rifts, a jagged 3D shape that waves and changes shape, with the live view, everything as set, and the black hole digs faster. The level never changes by itself.",
+  "enderskills.config.quality.low": "Low (default)",
   "enderskills.config.quality.medium": "Medium",
-  "enderskills.config.quality.high": "High",
+  "enderskills.config.quality.high": "High (rifts)",
   "enderskills.config.live_portal_low_res_far":"Galaxy picture for far portals",
   "enderskills.config.live_portal_low_res_far.desc": "A portal that looks small on the screen (far away) shows the purple galaxy picture instead of the live view, and no world is drawn for it: lighter on the game. Up close it shows the live view again. Switch off to keep the live view at any distance."
 }

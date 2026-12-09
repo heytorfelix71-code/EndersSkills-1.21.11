@@ -263,12 +263,12 @@ public final class EsSettings {
 	/** Not used any more (1.73.0: a portal small on the screen keeps its live view); kept so old config files still load. */
 	public boolean livePortalLowResFar = true;
 	/**
-	 * Graphics level (see logic.Quality). LOW: galaxy portals, a third of the particles, no trails, slower crater digging. MEDIUM: one
-	 * live portal up close, 70% particles. HIGH: everything as set, faster crater digging. AUTO: picked from the computer, lowered when
-	 * the frame rate stays low.
+	 * Graphics level (see logic.Quality), LOW by default. LOW: portals show the purple galaxy (no live view), a third of the particles, no
+	 * trails, slower crater digging. MEDIUM: round portals with the live view of the other side, 70% particles. HIGH: dimensional rift
+	 * portals (jagged, waving, 3D) with the live view, everything as set, faster crater digging. (Old config files that say AUTO load as LOW.)
 	 */
-	public enum Quality { AUTO, LOW, MEDIUM, HIGH }
-	public Quality quality = Quality.AUTO;
+	public enum Quality { LOW, MEDIUM, HIGH }
+	public Quality quality = Quality.LOW;
 	/** Not used any more (see dashTaps); kept so old config files still load. */
 	public boolean dashDoubleTap = true;
 	/** Dash (left Alt) and Warp (right Alt) fire after this many quick presses of their key: 1 to 3. */
@@ -788,6 +788,9 @@ public final class EsSettings {
 						}
 						if (read.sentinelShape == null) {
 							read.sentinelShape = SentinelShape.ROUND;
+						}
+						if (read.quality == null) {
+							read.quality = Quality.LOW; // an old "AUTO" (removed in 1.79.0) or a missing value
 						}
 						if (read.balanceVersion < 19) {
 							// 1.50.0: the Fireball is a real 3D fireball with a fire trail by default

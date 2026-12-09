@@ -1230,7 +1230,7 @@ public final class OriginalFx {
 					double dir = face.y > 0 ? 1.0 : -1.0;
 					double rd = Math.max(rx, ry);
 					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-							rd, rd, 0.18, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+							rd, rd, 0.18, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e));
 				} else {
 					if (normal && LivePortals.hidden(e.pos)) {
 						return; // the far portal, in its own live view: the camera stands right behind it
@@ -1248,10 +1248,10 @@ public final class OriginalFx {
 					if (live == null && f > 0.3F && PortalHud.active() && !LivePortals.inView()) {
 						// the guaranteed picture: drawn on the screen layer, where no shader pack can hide it
 						PortalHud.submit(e.pos.add(0, ry + 0.02, 0), new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0), rx, ry,
-								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), time);
 					}
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
-							rx, ry, 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8);
+							rx, ry, riftSeed(e) != 0L ? 0.3 : 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e));
 				}
 			}
 			case "black_raging_flame_ball" -> {
@@ -1736,15 +1736,41 @@ public final class OriginalFx {
 		}
 	}
 
+	/** The seed of this portal's rift shape on the High graphics level, 0 for the plain oval on the other levels. */
+	private static long riftSeed(Fx e) {
+		return dev.enderskills.logic.Quality.rifts() ? (long) e.id * 0x9E3779B97FL + 7L : 0L;
+	}
+
+	private static float cl(double v) {
+		return (float) Math.max(0.02, Math.min(0.98, v));
+	}
+
 	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, Vec3 t, Vec3 up, double rx, double ry, double depth,
-			net.minecraft.resources.Identifier view, boolean live, float fade, double time, int rim) {
+			net.minecraft.resources.Identifier view, boolean live, float fade, double time, int rim, long riftSeed) {
 		if (fade <= 0.01F) {
 			return;
 		}
-		int seg = 36;
+		// the outline: an oval, or on the High level a dimensional rift (a jagged shard that waves and changes shape, its edge thicker
+		// and thinner as it goes, so it has real 3D relief). ox / oy are the corners (1 = the oval), hv the half thickness at each.
+		boolean rift = riftSeed != 0L;
+		double[] rad = rift ? Rift.radii(riftSeed, time) : null;
+		int seg = rift ? Rift.N : 36;
 		double half = depth * 0.5;
+		double[] ox = new double[seg + 1];
+		double[] oy = new double[seg + 1];
+		double[] hv = new double[seg + 1];
+		Vec3[] e = new Vec3[seg + 1];
+		for (int i = 0; i <= seg; i++) {
+			int k = i % seg;
+			double a = Math.PI * 2 * k / seg;
+			double r = rift ? rad[k] : 1.0;
+			ox[i] = Math.cos(a) * r;
+			oy[i] = Math.sin(a) * r;
+			hv[i] = rift ? half * (1.0 + 0.55 * Math.sin(time * 0.09 + k * 1.3)) : half;
+			e[i] = center.add(t.scale(ox[i] * rx)).add(up.scale(oy[i] * ry));
+		}
 		boolean window = view != null;
-		// the same body as Hover's platform (galaxyDisc), standing up as an oval: a slab with real depth, the same slowly turning galaxy on
+		// the same body as Hover's platform (galaxyDisc), standing up: a slab with real depth, the same slowly turning galaxy on
 		// the front, the back and the side wall around it. A one-sided portal's front shows the other side (live view or the traced
 		// picture) instead, only when you are in front of it; from behind it is the closed galaxy
 		boolean camInFront = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0;
@@ -1754,16 +1780,14 @@ public final class OriginalFx {
 			VertexConsumer pic = buffers.getBuffer(live ? FxDraw.live(view) : FxDraw.portalFace(view));
 			int colPic = FxDraw.argb(0xFFFFFF, 0.97F * fade);
 			for (int i = 0; i < seg; i++) {
-				double a0 = Math.PI * 2 * i / seg;
-				double a1 = Math.PI * 2 * (i + 1) / seg;
-				double[][] pts = {{0, 0}, {Math.cos(a0), Math.sin(a0)}, {Math.cos(a1), Math.sin(a1)}, {Math.cos(a1), Math.sin(a1)}};
+				double[][] pts = {{0, 0}, {ox[i], oy[i]}, {ox[i + 1], oy[i + 1]}, {ox[i + 1], oy[i + 1]}};
 				for (int pass = 0; pass < 2; pass++) {
 					for (int k = 0; k < 4; k++) {
 						double[] q = pts[pass == 0 ? k : 3 - k];
 						Vec3 p = center.add(t.scale(q[0] * rx)).add(up.scale(q[1] * ry)).add(n.scale(half + 0.002));
 						// live: the picture fully in the middle, the portal's color creeping in toward the rim
 						int c = live ? FxDraw.argb(rim, (q[0] == 0 && q[1] == 0 ? 1F : 0.72F) * fade) : colPic;
-						pic.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv((float) (0.5 - 0.5 * q[0]), (float) (0.5 - 0.5 * q[1])).setColor(c);
+						pic.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setUv(cl(0.5 - 0.5 * q[0]), cl(0.5 - 0.5 * q[1])).setColor(c);
 					}
 				}
 			}
@@ -1777,52 +1801,67 @@ public final class OriginalFx {
 		Vec3 front = n.scale(half);
 		Vec3 back = n.scale(-half);
 		for (int i = 0; i < seg; i++) {
-			double a0 = Math.PI * 2 * i / seg;
-			double a1 = Math.PI * 2 * (i + 1) / seg;
-			double c0 = Math.cos(a0);
-			double s0 = Math.sin(a0);
-			double c1 = Math.cos(a1);
-			double s1 = Math.sin(a1);
+			double c0 = ox[i];
+			double s0 = oy[i];
+			double c1 = ox[i + 1];
+			double s1 = oy[i + 1];
 			// picture coordinates as on the platform: the middle, the edge (turning slowly), and a ring a little inside for the side wall
-			float u0 = (float) (0.5 + 0.42 * (c0 * cs - s0 * sn));
-			float v0 = (float) (0.5 + 0.42 * (c0 * sn + s0 * cs));
-			float u1 = (float) (0.5 + 0.42 * (c1 * cs - s1 * sn));
-			float v1 = (float) (0.5 + 0.42 * (c1 * sn + s1 * cs));
-			float u0i = (float) (0.5 + 0.34 * (c0 * cs - s0 * sn));
-			float v0i = (float) (0.5 + 0.34 * (c0 * sn + s0 * cs));
-			float u1i = (float) (0.5 + 0.34 * (c1 * cs - s1 * sn));
-			float v1i = (float) (0.5 + 0.34 * (c1 * sn + s1 * cs));
-			Vec3 e0 = center.add(t.scale(c0 * rx)).add(up.scale(s0 * ry));
-			Vec3 e1 = center.add(t.scale(c1 * rx)).add(up.scale(s1 * ry));
-			if (!open) { // front face
-				quad(vc, m, center.add(front), e0.add(front), e1.add(front), e1.add(front), 0.5F, 0.5F, u0, v0, u1, v1, u1, v1, col);
+			float u0 = cl(0.5 + 0.42 * (c0 * cs - s0 * sn));
+			float v0 = cl(0.5 + 0.42 * (c0 * sn + s0 * cs));
+			float u1 = cl(0.5 + 0.42 * (c1 * cs - s1 * sn));
+			float v1 = cl(0.5 + 0.42 * (c1 * sn + s1 * cs));
+			float u0i = cl(0.5 + 0.34 * (c0 * cs - s0 * sn));
+			float v0i = cl(0.5 + 0.34 * (c0 * sn + s0 * cs));
+			float u1i = cl(0.5 + 0.34 * (c1 * cs - s1 * sn));
+			float v1i = cl(0.5 + 0.34 * (c1 * sn + s1 * cs));
+			Vec3 e0 = e[i];
+			Vec3 e1 = e[i + 1];
+			Vec3 f0 = n.scale(hv[i]);
+			Vec3 f1 = n.scale(hv[i + 1]);
+			if (!open) { // front face (the middle is a flat fan, the corners follow the wavy edge)
+				quad(vc, m, center.add(front), e0.add(f0), e1.add(f1), e1.add(f1), 0.5F, 0.5F, u0, v0, u1, v1, u1, v1, col);
 			}
 			// back face (the mirror of the picture, like the platform's bottom)
-			quad(vc, m, center.add(back), e1.add(back), e0.add(back), e0.add(back), 0.5F, 0.5F, 1F - u1, v1, 1F - u0, v0, 1F - u0, v0, col);
+			quad(vc, m, center.add(back), e1.subtract(f1), e0.subtract(f0), e0.subtract(f0), 0.5F, 0.5F, 1F - u1, v1, 1F - u0, v0, 1F - u0, v0, col);
 			// side wall: the outer ring of the picture, with a touch of the portal's color
-			quad(vc, m, e0.add(back), e1.add(back), e1.add(front), e0.add(front), u0i, v0i, u1i, v1i, u1, v1, u0, v0, sideCol);
+			quad(vc, m, e0.subtract(f0), e1.subtract(f1), e1.add(f1), e0.add(f0), u0i, v0i, u1i, v1i, u1, v1, u0, v0, sideCol);
 		}
 		VertexConsumer glow = buffers.getBuffer(FxDraw.glow());
 		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.15);
 		int in = FxDraw.argb(rim, pulse * fade);
 		int out = FxDraw.argb(rim, 0F);
 		for (int i = 0; i < seg; i++) {
-			double a0 = Math.PI * 2 * i / seg;
-			double a1 = Math.PI * 2 * (i + 1) / seg;
-			double c0 = Math.cos(a0);
-			double s0 = Math.sin(a0);
-			double c1 = Math.cos(a1);
-			double s1 = Math.sin(a1);
 			// the band around the edge, from the front face to the back one
-			Vec3 f0 = center.add(t.scale(c0 * rx)).add(up.scale(s0 * ry)).add(n.scale(half));
-			Vec3 f1 = center.add(t.scale(c1 * rx)).add(up.scale(s1 * ry)).add(n.scale(half));
-			Vec3 b0 = f0.subtract(n.scale(depth));
-			Vec3 b1 = f1.subtract(n.scale(depth));
+			Vec3 fa = e[i].add(n.scale(hv[i]));
+			Vec3 fb = e[i + 1].add(n.scale(hv[i + 1]));
+			Vec3 ba = e[i].subtract(n.scale(hv[i]));
+			Vec3 bb = e[i + 1].subtract(n.scale(hv[i + 1]));
 			int edge = FxDraw.argb(rim, Math.min(1F, pulse + 0.25F) * fade);
 			for (int pass = 0; pass < 2; pass++) {
-				Vec3[] q = pass == 0 ? new Vec3[] {f0, f1, b1, b0} : new Vec3[] {b0, b1, f1, f0};
+				Vec3[] q = pass == 0 ? new Vec3[] {fa, fb, bb, ba} : new Vec3[] {ba, bb, fb, fa};
 				for (Vec3 p : q) {
 					glow.addVertex(m, (float) p.x, (float) p.y, (float) p.z).setColor(edge);
+				}
+			}
+		}
+		if (rift) {
+			// the glow around the rift: a soft halo that fades out from the jagged edge, on both faces
+			int haloIn = FxDraw.argb(rim, Math.min(1F, pulse + 0.2F) * fade);
+			for (int side = 0; side < 2; side++) {
+				for (int i = 0; i < seg; i++) {
+					double s0 = side == 0 ? hv[i] : -hv[i];
+					double s1 = side == 0 ? hv[i + 1] : -hv[i + 1];
+					Vec3 a0 = e[i].add(n.scale(s0));
+					Vec3 a1 = e[i + 1].add(n.scale(s1));
+					Vec3 b0 = center.add(e[i].subtract(center).scale(1.32)).add(n.scale(s0));
+					Vec3 b1 = center.add(e[i + 1].subtract(center).scale(1.32)).add(n.scale(s1));
+					for (int pass = 0; pass < 2; pass++) {
+						Vec3[] q = pass == 0 ? new Vec3[] {a0, a1, b1, b0} : new Vec3[] {b0, b1, a1, a0};
+						int[] cq = pass == 0 ? new int[] {haloIn, haloIn, out, out} : new int[] {out, out, haloIn, haloIn};
+						for (int k = 0; k < 4; k++) {
+							glow.addVertex(m, (float) q[k].x, (float) q[k].y, (float) q[k].z).setColor(cq[k]);
+						}
+					}
 				}
 			}
 		}
@@ -1845,10 +1884,12 @@ public final class OriginalFx {
 					if (w0 < 0.18F && w1 < 0.18F) {
 						continue; // a gap between two streaks
 					}
-					Vec3 i0 = center.add(t.scale(Math.cos(a0) * rx * r0)).add(up.scale(Math.sin(a0) * ry * r0)).add(n.scale(off));
-					Vec3 i1 = center.add(t.scale(Math.cos(a1) * rx * r0)).add(up.scale(Math.sin(a1) * ry * r0)).add(n.scale(off));
-					Vec3 o0 = center.add(t.scale(Math.cos(a0) * rx * r1)).add(up.scale(Math.sin(a0) * ry * r1)).add(n.scale(off));
-					Vec3 o1 = center.add(t.scale(Math.cos(a1) * rx * r1)).add(up.scale(Math.sin(a1) * ry * r1)).add(n.scale(off));
+					double k0 = rift ? Rift.radiusAt(rad, a0) : 1.0;
+					double k1 = rift ? Rift.radiusAt(rad, a1) : 1.0;
+					Vec3 i0 = center.add(t.scale(Math.cos(a0) * rx * r0 * k0)).add(up.scale(Math.sin(a0) * ry * r0 * k0)).add(n.scale(off));
+					Vec3 i1 = center.add(t.scale(Math.cos(a1) * rx * r0 * k1)).add(up.scale(Math.sin(a1) * ry * r0 * k1)).add(n.scale(off));
+					Vec3 o0 = center.add(t.scale(Math.cos(a0) * rx * r1 * k0)).add(up.scale(Math.sin(a0) * ry * r1 * k0)).add(n.scale(off));
+					Vec3 o1 = center.add(t.scale(Math.cos(a1) * rx * r1 * k1)).add(up.scale(Math.sin(a1) * ry * r1 * k1)).add(n.scale(off));
 					int ci0 = FxDraw.argb(whiter(rim, w0), (0.35F + 0.65F * w0) * strength);
 					int ci1 = FxDraw.argb(whiter(rim, w1), (0.35F + 0.65F * w1) * strength);
 					int co0 = FxDraw.argb(rim, 0.25F * w0 * strength);
@@ -1874,7 +1915,8 @@ public final class OriginalFx {
 				double a = head - tail * 0.06 * way;
 				double s = 0.055 * (1.0 - tail * 0.17);
 				int sc = FxDraw.argb(0xFFFFFF, (1F - tail * 0.18F) * fade);
-				Vec3 p = center.add(t.scale(Math.cos(a) * rx * rr)).add(up.scale(Math.sin(a) * ry * rr));
+				double kk = rift ? Rift.radiusAt(rad, a) : 1.0;
+				Vec3 p = center.add(t.scale(Math.cos(a) * rx * rr * kk)).add(up.scale(Math.sin(a) * ry * rr * kk));
 				for (int side = 0; side < 2; side++) {
 					Vec3 c = p.add(n.scale((side == 0 ? half : -half) * 1.05));
 					Vec3[] q = {c.subtract(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).add(up.scale(s)),

@@ -1003,11 +1003,10 @@
   "enderskills.config.live_portal_count": "Portais ao vivo ao mesmo tempo",
   "enderskills.config.live_portal_count.desc": "Quantos dos portais mais próximos mostram a visão ao vivo ao mesmo tempo (1 a 3). Cada um desenha o mundo inteiro mais uma vez por quadro.",
   "enderskills.config.quality": "Nível gráfico",
-  "enderskills.config.quality.desc": "Quanto o mod desenha, de acordo com o seu computador. Baixo: portais mostram a galáxia roxa com estrelas (sem visão ao vivo), um terço das partículas, sem rastros, o buraco negro cava com mais calma. Médio: visão ao vivo só no portal mais perto, 70% das partículas. Alto: tudo como configurado, e o buraco negro cava mais rápido. Auto: escolhido pelo seu computador, e baixa sozinho se o jogo ficar lento (abaixo de 45 FPS no Alto, 30 no Médio) por 10 segundos.",
-  "enderskills.config.quality.auto": "Auto",
-  "enderskills.config.quality.low": "Baixo (PC fraco)",
+  "enderskills.config.quality.desc": "Quanto o mod desenha. Baixo (padrão): portais mostram a galáxia roxa com estrelas (sem visão ao vivo), um terço das partículas, sem rastros, o buraco negro cava com mais calma. Médio: portais redondos com visão ao vivo do outro lado, 70% das partículas. Alto: os portais viram fendas dimensionais, uma forma irregular em 3D que ondula e muda de formato, com visão ao vivo, tudo como configurado, e o buraco negro cava mais rápido. O nível nunca muda sozinho.",
+  "enderskills.config.quality.low": "Baixo (padrão)",
   "enderskills.config.quality.medium": "Médio",
-  "enderskills.config.quality.high": "Alto",
+  "enderskills.config.quality.high": "Alto (fendas)",
   "enderskills.config.live_portal_low_res_far":"Galáxia para portais longe",
   "enderskills.config.live_portal_low_res_far.desc": "Um portal que aparece pequeno na tela (longe) mostra a imagem roxa de galáxia em vez da visão ao vivo, e nenhum mundo é desenhado para ele: mais leve para o jogo. De perto volta a visão ao vivo. Desligue para ter a visão ao vivo a qualquer distância."
 }
