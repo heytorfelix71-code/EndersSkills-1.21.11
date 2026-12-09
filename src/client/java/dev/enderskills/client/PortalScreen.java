@@ -206,6 +206,14 @@ public class PortalScreen extends Screen {
 		return best;
 	}
 
+	/** " (N blocks)" after the nearest portal's line; shortened to " (Nm)" when the full text would run into the buttons. */
+	private String nearTag(double distance, String line) {
+		String n = Long.toString(Math.round(distance));
+		String full = " " + Component.translatable("enderskills.portals.near_dist", n).getString();
+		int room = (left + panelW - 8 - 170) - (left + 10) - 6;
+		return font.width(line + full) <= room ? full : " (" + n + "m)";
+	}
+
 	private void startEdit(int index, int id, int which, double px, double py, double pz) {
 		editId = id;
 		editWhich = which;
@@ -292,19 +300,22 @@ public class PortalScreen extends Screen {
 			}
 			boolean edA = editId == (int) p[0] && editWhich == 0;
 			boolean edB = editId == (int) p[0] && editWhich == 1;
-			g.drawString(font, "#" + (int) p[0] + "  A: " + pos(p[1], p[2], p[3]) + " [" + shortDim(dd[0]) + "]   (" + time(p[7]) + ")",
-					left + 10, rowY + 1, edA ? 0xFFFFE070 : near != null && near[0] == i && near[1] == 0 ? 0xFF8CFFA8 : 0xFFE0C8FF);
-			g.drawString(font, "      B: " + pos(p[4], p[5], p[6]) + " [" + shortDim(dd[1]) + "]", left + 10, rowY + 11,
-					edB ? 0xFFFFE070 : near != null && near[0] == i && near[1] == 1 ? 0xFF8CFFA8 : 0xFFE0C8FF);
+			boolean nearA = near != null && near[0] == i && near[1] == 0;
+			boolean nearB = near != null && near[0] == i && near[1] == 1;
+			String lineA = "#" + (int) p[0] + "  A: " + pos(p[1], p[2], p[3]) + " [" + shortDim(dd[0]) + "]   (" + time(p[7]) + ")";
+			String lineB = "      B: " + pos(p[4], p[5], p[6]) + " [" + shortDim(dd[1]) + "]";
+			if (nearA) {
+				lineA += nearTag(near[2], lineA);
+			}
+			if (nearB) {
+				lineB += nearTag(near[2], lineB);
+			}
+			g.drawString(font, lineA, left + 10, rowY + 1, edA ? 0xFFFFE070 : nearA ? 0xFF8CFFA8 : 0xFFE0C8FF);
+			g.drawString(font, lineB, left + 10, rowY + 11, edB ? 0xFFFFE070 : nearB ? 0xFF8CFFA8 : 0xFFE0C8FF);
 			rowY += ROW;
 		}
 		if (pairs.size() > shown) {
 			g.drawString(font, (scroll + 1) + "-" + (scroll + shown) + " / " + pairs.size(), left + panelW - 60, top + 7, 0xFF9A8AB0);
-		}
-		if (near != null && nearY > 0) {
-			double[] np = pairs.get((int) near[0]);
-			g.drawString(font, "#" + (int) np[0] + " " + (near[1] == 0 ? "A" : "B") + " - "
-					+ Component.translatable("enderskills.portals.nearest", Long.toString(Math.round(near[2]))).getString(), left + 10, nearY + 2, 0xFF8CFFA8);
 		}
 		if (waiting.length >= 3) {
 			g.drawString(font, Component.translatable("enderskills.portals.waiting", pos(waiting[0], waiting[1], waiting[2])), left + 10, waitY + 2,

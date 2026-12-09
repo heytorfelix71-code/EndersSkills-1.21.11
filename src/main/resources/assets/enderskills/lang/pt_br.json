@@ -638,7 +638,7 @@
   "enderskills.config.portal_close_delay.desc": "Quantos segundos um par de portais continua aberto depois que você o fecha no menu de portais, para não cortar uma viagem já começada (0 = fecha na hora).",
   "enderskills.portals.title": "Portais",
   "enderskills.portals.edit_nearest": "Editar o mais perto",
-  "enderskills.portals.nearest": "mais perto de você: %s blocos",
+  "enderskills.portals.near_dist": "(%s blocos)",
   "enderskills.portals.none": "Nenhum par aberto. Use o Portal duas vezes para abrir um.",
   "enderskills.portals.edit_a": "Editar A",
   "enderskills.portals.edit_b": "Editar B",

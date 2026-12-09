@@ -638,7 +638,7 @@
   "enderskills.config.portal_close_delay.desc": "How many seconds a portal pair stays open after you close it from the portal menu, so a trip already started is not cut off (0 = it shuts at once).",
   "enderskills.portals.title": "Portals",
   "enderskills.portals.edit_nearest": "Edit the nearest",
-  "enderskills.portals.nearest": "nearest to you: %s blocks",
+  "enderskills.portals.near_dist": "(%s blocks)",
   "enderskills.portals.none": "No pair open. Use Portal twice to open one.",
   "enderskills.portals.edit_a": "Edit A",
   "enderskills.portals.edit_b": "Edit B",
