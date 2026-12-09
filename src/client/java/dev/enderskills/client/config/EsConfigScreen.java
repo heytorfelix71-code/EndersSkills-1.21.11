@@ -407,7 +407,7 @@ public final class EsConfigScreen {
 				g.option(integer("remote_chunks_per_tick", def.remoteChunksPerTick, 1, 8, () -> c.remoteChunksPerTick, v -> c.remoteChunksPerTick = v));
 				g.option(num("portal_particles", def.portalParticleDensity, 0, 1, () -> c.portalParticleDensity, v -> c.portalParticleDensity = v));
 				g.option(integer("live_portal_count", def.livePortalCount, 1, 3, () -> c.livePortalCount, v -> c.livePortalCount = v));
-				g.option(integer("live_portal_near", def.livePortalNear, 4, 256, () -> c.livePortalNear, v -> c.livePortalNear = v));
+				g.option(integer("live_portal_near", def.livePortalNear, 4, 200, () -> c.livePortalNear, v -> c.livePortalNear = v));
 				g.option(integer("live_portal_resolution", def.livePortalResolution, 25, 100, () -> c.livePortalResolution, v -> c.livePortalResolution = v));
 				g.option(bool("portal_always_open", def.portalAlwaysOpen, () -> c.portalAlwaysOpen, v -> c.portalAlwaysOpen = v));
 				g.option(integer("portal_close_start", def.portalAutoCloseStart, 1, 100000, () -> c.portalAutoCloseStart, v -> c.portalAutoCloseStart = v));
@@ -416,6 +416,7 @@ public final class EsConfigScreen {
 				g.option(num("portal_range_max", def.portalRangeMax, 1, 30_000_000, () -> c.portalRangeMax, v -> c.portalRangeMax = v));
 				g.option(num("portal_aim_range", def.portalAimRange, 8, 1024, () -> c.portalAimRange, v -> c.portalAimRange = v));
 				g.option(integer("portal_max_pairs", def.portalMaxPairs, 1, 100, () -> c.portalMaxPairs, v -> c.portalMaxPairs = v));
+				g.option(slider("portal_close_delay", def.portalCloseDelay, 0, 10, () -> c.portalCloseDelay, v -> c.portalCloseDelay = v));
 				g.option(num("portal_reach", def.portalReach, 0.1, 1, () -> c.portalReach, v -> c.portalReach = v));
 				g.option(num("portal_floor_exit", def.portalFloorExit, 1, 10, () -> c.portalFloorExit, v -> c.portalFloorExit = v));
 				g.option(num("portal_ceiling_exit", def.portalCeilingExit, 0.5, 10, () -> c.portalCeilingExit, v -> c.portalCeilingExit = v));

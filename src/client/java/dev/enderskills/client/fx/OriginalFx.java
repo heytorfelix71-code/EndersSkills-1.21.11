@@ -1231,7 +1231,7 @@ public final class OriginalFx {
 					double dir = face.y > 0 ? 1.0 : -1.0;
 					double rd = Math.max(rx, ry);
 					portalSolid(buffers, m, e.pos.add(0, 0.1 * dir, 0).subtract(cam), new Vec3(0, dir, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1),
-							rd, rd, 0.18, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e));
+							rd, rd, 0.18, null, false, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), false);
 				} else {
 					if (normal && LivePortals.hidden(e.pos)) {
 						return; // the far portal, in its own live view: the camera stands right behind it
@@ -1241,18 +1241,28 @@ public final class OriginalFx {
 					}
 					double yawP = Math.atan2(-(e.to.x - e.pos.x), e.to.z - e.pos.z);
 					Vec3 nrm = new Vec3(-Math.sin(yawP), 0, Math.cos(yawP));
+					// mirror mode (the live view is available: not on Low, and within the mirror's range, 200 blocks at most): the portal is
+					// ONLY its front, the picture of the other side; its sides and its back are invisible. Farther away, or with mirrors off,
+					// it is the plain 3D galaxy portal.
+					boolean mirror = normal && LivePortals.mirrorMode(e.pos.add(0, ry, 0).distanceTo(cam));
+					if (mirror && (cam.x - e.pos.x) * nrm.x + (cam.z - e.pos.z) * nrm.z < 0) {
+						if (LivePortals.frontOnly(e.id)) {
+							return; // its back is invisible
+						}
+						nrm = nrm.scale(-1); // entered from both sides: the face you see is its front
+					}
 					// a portal entered only by its front shows the other side only on its front: from behind (its back) it is the closed
 					// galaxy, never the traced picture of the other side (that picture used to show on both faces)
 					boolean back = normal && (cam.x - e.pos.x) * nrm.x + (cam.z - e.pos.z) * nrm.z < 0 && LivePortals.frontOnly(e.id);
-					net.minecraft.resources.Identifier live = normal && !back ? LivePortals.texture(e.id) : null;
-					net.minecraft.resources.Identifier view = live != null ? live : normal && !back ? PortalWindowClient.texture(e.id) : null;
+					net.minecraft.resources.Identifier live = mirror && !back ? LivePortals.texture(e.id) : null;
+					net.minecraft.resources.Identifier view = live != null ? live : mirror && !back ? PortalWindowClient.texture(e.id) : null;
 					if (live == null && f > 0.3F && PortalHud.active() && !LivePortals.inView()) {
 						// the guaranteed picture: drawn on the screen layer, where no shader pack can hide it
 						PortalHud.submit(e.pos.add(0, ry + 0.02, 0), new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0), rx, ry,
 								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), time);
 					}
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
-							rx, ry, riftSeed(e) != 0L ? 0.3 : 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e));
+							rx, ry, riftSeed(e) != 0L ? 0.3 : 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), mirror);
 				}
 			}
 			case "black_raging_flame_ball" -> {
@@ -1747,7 +1757,7 @@ public final class OriginalFx {
 	}
 
 	private static void portalSolid(MultiBufferSource buffers, Matrix4f m, Vec3 center, Vec3 n, Vec3 t, Vec3 up, double rx, double ry, double depth,
-			net.minecraft.resources.Identifier view, boolean live, float fade, double time, int rim, long riftSeed) {
+			net.minecraft.resources.Identifier view, boolean live, float fade, double time, int rim, long riftSeed, boolean mirror) {
 		if (fade <= 0.01F) {
 			return;
 		}
@@ -1775,6 +1785,9 @@ public final class OriginalFx {
 		// the front, the back and the side wall around it. A one-sided portal's front shows the other side (live view or the traced
 		// picture) instead, only when you are in front of it; from behind it is the closed galaxy
 		boolean camInFront = -(center.x * n.x + center.y * n.y + center.z * n.z) >= 0;
+		if (mirror && !camInFront) {
+			return; // a mirror portal has no back
+		}
 		boolean open = (live && camInFront) || (window && !live);
 		if (open) {
 			// (each buffer is asked for right before it is filled: asking for another kind may close the one asked before)
@@ -1822,6 +1835,9 @@ public final class OriginalFx {
 			if (!open) { // front face (the middle is a flat fan, the corners follow the wavy edge)
 				quad(vc, m, center.add(front), e0.add(f0), e1.add(f1), e1.add(f1), 0.5F, 0.5F, u0, v0, u1, v1, u1, v1, col);
 			}
+			if (mirror) {
+				continue; // only the front: no back face, no side wall
+			}
 			// back face (the mirror of the picture, like the platform's bottom)
 			quad(vc, m, center.add(back), e1.subtract(f1), e0.subtract(f0), e0.subtract(f0), 0.5F, 0.5F, 1F - u1, v1, 1F - u0, v0, 1F - u0, v0, col);
 			// side wall: the outer ring of the picture, with a touch of the portal's color
@@ -1831,7 +1847,7 @@ public final class OriginalFx {
 		float pulse = 0.55F + 0.15F * (float) Math.sin(time * 0.15);
 		int in = FxDraw.argb(rim, pulse * fade);
 		int out = FxDraw.argb(rim, 0F);
-		for (int i = 0; i < seg; i++) {
+		for (int i = 0; i < seg && !mirror; i++) { // (a mirror portal has no side: no band around the edge)
 			// the band around the edge, from the front face to the back one
 			Vec3 fa = e[i].add(n.scale(hv[i]));
 			Vec3 fb = e[i + 1].add(n.scale(hv[i + 1]));
@@ -1848,7 +1864,7 @@ public final class OriginalFx {
 		if (rift) {
 			// the glow around the rift: a soft halo that fades out from the jagged edge, on both faces
 			int haloIn = FxDraw.argb(rim, Math.min(1F, pulse + 0.2F) * fade);
-			for (int side = 0; side < 2; side++) {
+			for (int side = 0; side < (mirror ? 1 : 2); side++) {
 				for (int i = 0; i < seg; i++) {
 					double s0 = side == 0 ? hv[i] : -hv[i];
 					double s1 = side == 0 ? hv[i + 1] : -hv[i + 1];
@@ -1869,7 +1885,7 @@ public final class OriginalFx {
 		// swirling streaks around the edge (three layers, the middle one the other way): only the bright parts are drawn, so the SHAPE
 		// itself turns around the middle; that shows even with shader packs that draw every glow plain white. The inside stays still.
 		int fine = 120;
-		for (int side = 0; side < 2; side++) {
+		for (int side = 0; side < (mirror ? 1 : 2); side++) {
 			double off = side == 0 ? half : -half;
 			for (int layer = 0; layer < 3; layer++) {
 				int arms = 3 + layer;
@@ -1918,7 +1934,7 @@ public final class OriginalFx {
 				int sc = FxDraw.argb(0xFFFFFF, (1F - tail * 0.18F) * fade);
 				double kk = rift ? Rift.radiusAt(rad, a) : 1.0;
 				Vec3 p = center.add(t.scale(Math.cos(a) * rx * rr * kk)).add(up.scale(Math.sin(a) * ry * rr * kk));
-				for (int side = 0; side < 2; side++) {
+				for (int side = 0; side < (mirror ? 1 : 2); side++) {
 					Vec3 c = p.add(n.scale((side == 0 ? half : -half) * 1.05));
 					Vec3[] q = {c.subtract(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).subtract(up.scale(s)), c.add(t.scale(s)).add(up.scale(s)),
 							c.subtract(t.scale(s)).add(up.scale(s))};

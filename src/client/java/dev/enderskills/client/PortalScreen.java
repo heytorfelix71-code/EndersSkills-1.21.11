@@ -44,6 +44,8 @@ public class PortalScreen extends Screen {
 	private int rowsTop;
 	private int shown;
 	private int waitY;
+	/** Row of the "nearest portal" line (0 = none). */
+	private int nearY;
 	private int bottomTop;
 
 	public PortalScreen() {
@@ -107,7 +109,7 @@ public class PortalScreen extends Screen {
 		left = width / 2 - panelW / 2;
 		top = 8;
 		rowsTop = top + 22;
-		int maxRows = Math.max(1, (height - top - 22 - 24 - 84 - 8) / ROW);
+		int maxRows = Math.max(1, (height - top - 22 - 24 - 84 - 8 - 22) / ROW);
 		scroll = Math.max(0, Math.min(scroll, pairs.size() - maxRows));
 		shown = Math.min(pairs.size() - scroll, maxRows);
 		int rowY = rowsTop;
@@ -127,6 +129,20 @@ public class PortalScreen extends Screen {
 			rowY += ROW;
 		}
 		waitY = rowsTop + Math.max(1, shown) * ROW + 2;
+		nearY = 0;
+		if (nearest() != null) {
+			// the portal closest to you (in the dimension you are in): one click edits it, to bring it where you are
+			nearY = waitY;
+			waitY += 22;
+			addRenderableWidget(Button.builder(Component.translatable("enderskills.portals.edit_nearest"), b -> {
+				double[] n = nearest();
+				if (n != null) {
+					double[] p = pairs.get((int) n[0]);
+					int w = (int) n[1];
+					startEdit((int) n[0], (int) p[0], w, p[1 + 3 * w], p[2 + 3 * w], p[3 + 3 * w]);
+				}
+			}).bounds(left + panelW - 8 - 130, nearY - 4, 130, 20).build());
+		}
 		if (waiting.length >= 3) {
 			addRenderableWidget(Button.builder(Component.translatable("enderskills.portals.cancel_wait"), b -> send(PortalAction.CANCEL_WAIT, 0, 0, 0, 0, 0, ""))
 					.bounds(left + panelW - 8 - 80, waitY - 4, 80, 20).build());
@@ -159,6 +175,35 @@ public class PortalScreen extends Screen {
 		}
 		addRenderableWidget(Button.builder(Component.translatable("enderskills.portals.close_all"), b -> send(PortalAction.CLOSE, -1, 0, 0, 0, 0, ""))
 				.bounds(cx + 52, bottomTop + 38, 100, 20).build());
+	}
+
+	/**
+	 * The editable portal closest to you in the dimension you are in: {index of its pair, 0 = A or 1 = B, distance in blocks}, or null when
+	 * none is in this dimension.
+	 */
+	private double[] nearest() {
+		Player pl = minecraft == null ? null : minecraft.player;
+		if (pl == null || minecraft.level == null) {
+			return null;
+		}
+		String here = minecraft.level.dimension().identifier().toString();
+		double[] best = null;
+		for (int i = 0; i < pairs.size(); i++) {
+			double[] p = pairs.get(i);
+			if ((int) p[0] <= -2 || i >= pairDims.size()) { // an unstable portal cannot be edited
+				continue;
+			}
+			for (int w = 0; w < 2; w++) {
+				if (!here.equals(pairDims.get(i)[w])) {
+					continue;
+				}
+				double d = Math.sqrt(pl.distanceToSqr(p[1 + 3 * w], p[2 + 3 * w], p[3 + 3 * w]));
+				if (best == null || d < best[2]) {
+					best = new double[] {i, w, d};
+				}
+			}
+		}
+		return best;
 	}
 
 	private void startEdit(int index, int id, int which, double px, double py, double pz) {
@@ -232,6 +277,7 @@ public class PortalScreen extends Screen {
 		super.render(g, mouseX, mouseY, partialTick);
 		g.drawCenteredString(font, title, width / 2, top + 7, 0xFFE0C8FF);
 		int rowY = rowsTop;
+		double[] near = nearest();
 		if (pairs.isEmpty()) {
 			g.drawString(font, Component.translatable("enderskills.portals.none"), left + 10, rowY + 6, 0xFF9A8AB0);
 		}
@@ -247,13 +293,18 @@ public class PortalScreen extends Screen {
 			boolean edA = editId == (int) p[0] && editWhich == 0;
 			boolean edB = editId == (int) p[0] && editWhich == 1;
 			g.drawString(font, "#" + (int) p[0] + "  A: " + pos(p[1], p[2], p[3]) + " [" + shortDim(dd[0]) + "]   (" + time(p[7]) + ")",
-					left + 10, rowY + 1, edA ? 0xFFFFE070 : 0xFFE0C8FF);
+					left + 10, rowY + 1, edA ? 0xFFFFE070 : near != null && near[0] == i && near[1] == 0 ? 0xFF8CFFA8 : 0xFFE0C8FF);
 			g.drawString(font, "      B: " + pos(p[4], p[5], p[6]) + " [" + shortDim(dd[1]) + "]", left + 10, rowY + 11,
-					edB ? 0xFFFFE070 : 0xFFE0C8FF);
+					edB ? 0xFFFFE070 : near != null && near[0] == i && near[1] == 1 ? 0xFF8CFFA8 : 0xFFE0C8FF);
 			rowY += ROW;
 		}
 		if (pairs.size() > shown) {
 			g.drawString(font, (scroll + 1) + "-" + (scroll + shown) + " / " + pairs.size(), left + panelW - 60, top + 7, 0xFF9A8AB0);
+		}
+		if (near != null && nearY > 0) {
+			double[] np = pairs.get((int) near[0]);
+			g.drawString(font, "#" + (int) np[0] + " " + (near[1] == 0 ? "A" : "B") + " - "
+					+ Component.translatable("enderskills.portals.nearest", Long.toString(Math.round(near[2]))).getString(), left + 10, nearY + 2, 0xFF8CFFA8);
 		}
 		if (waiting.length >= 3) {
 			g.drawString(font, Component.translatable("enderskills.portals.waiting", pos(waiting[0], waiting[1], waiting[2])), left + 10, waitY + 2,

@@ -135,6 +135,8 @@ public final class EsSettings {
 	public int portalAutoCloseEnd = 60;
 	/** How many pairs of portals can be open at once; a new pair past this closes the oldest. */
 	public int portalMaxPairs = 5;
+	/** Seconds a portal pair stays open after you close it from the portal menu (0 = shuts at once). */
+	public double portalCloseDelay = 3.0;
 	/** How close to the middle of a portal you must step to go through it, in blocks. */
 	/** Share of the visible ring that works as the portal (0.85 = almost all of it). */
 	public double portalReach = 0.85;
@@ -251,8 +253,8 @@ public final class EsSettings {
 	 * (they pile up and are all loaded again at every start). Only acts when that mod is installed. Off = leave them.
 	 */
 	public boolean cleanStuckChunks = true;
-	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal; farther it shows the galaxy. */
-	public int livePortalNear = 96;
+	/** The live view (a mirror of the other side) is drawn only within this many blocks of the portal (200 at most); farther the portal is the plain galaxy. */
+	public int livePortalNear = 200;
 	/** Resolution of the live view, in percent of the screen's (lower = lighter on frames, blurrier picture). */
 	public int livePortalResolution = 50;
 	/**
@@ -822,6 +824,14 @@ public final class EsSettings {
 							}
 							read.balanceVersion = 21;
 						}
+						if (read.balanceVersion < 22) {
+							// 1.82.0: the mirror reaches up to 200 blocks (the most it ever does); the old default was 96
+							if (read.livePortalNear == 96) {
+								read.livePortalNear = 200;
+							}
+							read.balanceVersion = 22;
+						}
+						read.livePortalNear = Math.max(4, Math.min(200, read.livePortalNear));
 						if (read.flamingRainBallShape == null) {
 							read.flamingRainBallShape = RainBallShape.ROUND;
 						}

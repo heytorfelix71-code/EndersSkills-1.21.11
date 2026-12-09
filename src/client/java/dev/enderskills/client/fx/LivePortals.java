@@ -204,6 +204,20 @@ public final class LivePortals {
 		return s != null && s.target != capturing ? s.id : null;
 	}
 
+	/** The farthest a portal still shows the mirror (blocks): the setting, never more than 200. */
+	public static double mirrorRange() {
+		return Math.max(4, Math.min(200, EsSettings.get().livePortalNear));
+	}
+
+	/**
+	 * The portal at this distance (blocks, from the camera) is in "mirror mode": it shows only its front (the live view of the other side),
+	 * its sides and back are invisible. False when mirrors are off (Low level, option off, shader pack, error) or the portal is farther than the
+	 * mirror reaches: then it is the plain 3D galaxy portal, which costs nothing.
+	 */
+	public static boolean mirrorMode(double distance) {
+		return !broken && EsSettings.get().livePortals && dev.enderskills.logic.Quality.livePortals() && !shaderPackOn() && distance <= mirrorRange();
+	}
+
 	/** True while the world is being drawn for a portal's view. */
 	public static boolean inView() {
 		return capturing != null;
@@ -299,7 +313,7 @@ public final class LivePortals {
 		long now = System.currentTimeMillis();
 		Vec3 cam = camera.position();
 		// a mirror only up close: farther away the portal shows its galaxy and no world is drawn for it
-		double far = Math.max(4, Math.min(256, EsSettings.get().livePortalNear));
+		double far = mirrorRange();
 		VIA_REMOTE.clear();
 		List<Link> out = new ArrayList<>();
 		LINKS.values().removeIf(l -> now - l.seen > 10_000);

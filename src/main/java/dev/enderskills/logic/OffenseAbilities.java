@@ -518,6 +518,10 @@ public final class OffenseAbilities {
 		int[] z;
 		int n;
 		int cursor;
+		/** Liquid blocks removed in the pass running now, and when (hole tick) the next pass may start. */
+		int found;
+		int nextPass;
+		boolean scheduled;
 	}
 
 	private static final java.util.Map<int[], Drain> DRAINS = new java.util.WeakHashMap<>();
@@ -567,6 +571,12 @@ public final class OffenseAbilities {
 			}
 			d.n = n;
 		}
+		if (d.cursor >= d.n && age[0] >= d.nextPass) {
+			// the last pass is over: liquid that flowed back in is deleted on the next one (at once if the last pass still found some)
+			d.cursor = 0;
+			d.found = 0;
+			d.scheduled = false;
+		}
 		int limit = Math.max(1, cfg.blackHoleWaterPerTick);
 		int removed = 0;
 		int columns = 0;
@@ -598,6 +608,7 @@ public final class OffenseAbilities {
 								net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
 					}
 					removed++;
+					d.found++;
 					if (droplets[0] < 25 && level.getRandom().nextInt(50) == 0) {
 						droplets[0]++;
 						Vec3 to = at.subtract(x + 0.5, y + 0.5, z + 0.5);
@@ -611,6 +622,10 @@ public final class OffenseAbilities {
 					break; // nothing but solid blocks here
 				}
 			}
+		}
+		if (d.cursor >= d.n && !d.scheduled) {
+			d.scheduled = true;
+			d.nextPass = age[0] + (d.found > 0 ? 1 : 20);
 		}
 	}
 

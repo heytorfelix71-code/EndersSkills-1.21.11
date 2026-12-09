@@ -74,6 +74,12 @@ public final class Portals {
 	private static final Map<UUID, Mine> ALL = new HashMap<>();
 	private static int now;
 
+	/** A pair the player closed that stays open a few more seconds (portalCloseDelay) before it really shuts. */
+	private record Closing(Pair pair, int at) {
+	}
+
+	private static final List<Closing> CLOSING = new ArrayList<>();
+
 	private Portals() {
 	}
 
@@ -162,18 +168,26 @@ public final class Portals {
 		if (m == null) {
 			return;
 		}
+		// closing takes a moment: the portal stays open (and usable) for a few seconds, so a trip already started is not cut off
+		int delay = (int) Math.round(20.0 * Math.max(0.0, Math.min(10.0, EsSettings.get().portalCloseDelay)));
 		for (java.util.Iterator<Pair> it = m.pairs.iterator(); it.hasNext();) {
 			Pair pair = it.next();
 			if (id == -1 || pair.id == id) {
-				pair.shut();
-				it.remove();
+				if (delay > 0) {
+					CLOSING.add(new Closing(pair, now + delay));
+				} else {
+					pair.shut();
+				}
+				it.remove(); // gone from the menu at once
 			}
 		}
 		if (id == -1 && m.waiting != null) {
 			Zones.remove(m.waiting.marker());
 			m.waiting = null;
 		}
-		p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, Vfx.vol() * 0.6F, 1.2F);
+		if (delay <= 0) {
+			p.level().playSound(null, p.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, Vfx.vol() * 0.6F, 1.2F);
+		}
 		sync(p);
 	}
 
@@ -229,6 +243,19 @@ public final class Portals {
 	/** Pairs that ran out of time are dropped (their zones are removed by Zones). */
 	static void tick(int tick) {
 		now = tick;
+		if (!CLOSING.isEmpty()) {
+			CLOSING.removeIf(c -> {
+				if (c.at() > now) {
+					return false;
+				}
+				c.pair().shut();
+				c.pair().levelA.playSound(null, c.pair().a.x, c.pair().a.y, c.pair().a.z, SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS,
+						Vfx.vol() * 0.6F, 1.2F);
+				c.pair().levelB.playSound(null, c.pair().b.x, c.pair().b.y, c.pair().b.z, SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS,
+						Vfx.vol() * 0.6F, 1.2F);
+				return true;
+			});
+		}
 		for (Map.Entry<UUID, Mine> e : ALL.entrySet()) {
 			if (e.getValue().pairs.removeIf(pair -> pair.until <= now)) {
 				ServerPlayer p = AbilityManager.player(e.getKey());
@@ -243,6 +270,7 @@ public final class Portals {
 	/** Server stopping: nothing may keep a level of the old world. */
 	public static void clear() {
 		ALL.clear();
+		CLOSING.clear();
 		Zones.clear();
 	}
 

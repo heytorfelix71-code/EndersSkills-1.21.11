@@ -180,6 +180,8 @@ public final class BlackHoleFx {
 			return;
 		}
 		float a = Math.min(1F, fade);
+		// the black ball: a fifth bigger than the core the rest of the hole is sized by (1.82.0); what hugs it moves out with it
+		double ball = core * 1.2;
 		Vec3 c = new Vec3(cx, cy, cz);
 		double dist = Math.max(1.0E-3, c.length());
 		Vec3 axis = c.scale(1.0 / dist);
@@ -203,7 +205,7 @@ public final class BlackHoleFx {
 
 		// 1. the event horizon: perfectly black, inside a huge faint aura of sky blue, violet and gold that swells like breathing
 		double breath = 1.0 + 0.06 * Math.sin(time * 0.11);
-		FxDraw.sphere(dark, m, cx, cy, cz, core, 0xFF000000, 28); // pitch black, solid: nothing shows through
+		FxDraw.sphere(dark, m, cx, cy, cz, ball, 0xFF000000, 28); // pitch black, solid: nothing shows through
 		FxDraw.sphere(glow, m, cx, cy, cz, core * 7.0 * breath, FxDraw.argb(grad(0.9), 0.008F * a), 14);
 		FxDraw.sphere(glow, m, cx, cy, cz, core * 4.4 * breath, FxDraw.argb(grad(0.45), 0.014F * a), 16);
 		FxDraw.sphere(glow, m, cx, cy, cz, core * 2.7, FxDraw.argb(grad(0.75), 0.022F * a), 16);
@@ -211,7 +213,7 @@ public final class BlackHoleFx {
 
 		// 2. the accretion disk: a thick, wide band of light that spins faster at the inside, with spiral arms and fine filaments, much
 		// brighter on the side that comes towards you, hidden behind the horizon when the hole is in front of it. Three thin layers give it body.
-		double inner = core * 1.22;
+		double inner = ball * 1.22;
 		double outer = core * 8.6;
 		Shade diskShade = (t, ang) -> {
 			double spin = time * 0.05 / (0.15 + t); // the inside turns faster than the outside
@@ -221,7 +223,7 @@ public final class BlackHoleFx {
 			double light = (0.25 + 0.30 * filaments + 0.45 * arms * arms) * doppler * Math.pow(1 - t, 0.75) + 0.6 * Math.pow(1 - t, 8);
 			return FxDraw.argb(grad(Math.pow(t, 0.75)), (float) Math.min(1.0, light * 1.3) * a);
 		};
-		annulus(glow, m, c, u, v, inner, outer, 34, 140, axis, core * 1.02, diskShade);
+		annulus(glow, m, c, u, v, inner, outer, 34, 140, axis, ball * 1.02, diskShade);
 		// the same swirl seen face-on from wherever you look (above, below, the sides): a whirlpool always turned towards you, so the
 		// hole looks like a 3D whirl from every side and not a flat plate seen edge-on
 		annulus(glow, m, c, right, up, inner, outer * 0.75, 26, 120, null, 0, (t, ang) -> {
@@ -247,7 +249,7 @@ public final class BlackHoleFx {
 		}
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 lift = n.scale(side * core * 0.07);
-			annulus(glow, m, c.add(lift), u, v, inner * 1.05, outer * 0.8, 14, 90, axis, core * 1.02, (t, ang) -> {
+			annulus(glow, m, c.add(lift), u, v, inner * 1.05, outer * 0.8, 14, 90, axis, ball * 1.02, (t, ang) -> {
 				double spin = time * 0.05 / (0.15 + t);
 				double w = 0.5 + 0.5 * Math.sin((ang + spin) * 3 + t * 20 - time * 0.12);
 				return FxDraw.argb(grad(0.1 + Math.pow(t, 0.8) * 0.8), (float) (0.32 * w * Math.pow(1 - t, 0.9)) * a);
@@ -262,17 +264,17 @@ public final class BlackHoleFx {
 		minor = minor.lengthSqr() < 1.0E-6 ? up : minor.normalize();
 		Vec3 major = axis.cross(minor).normalize();
 		double edge = 0.35 + 0.65 * Math.sqrt(Math.max(0.0, 1.0 - axis.dot(n) * axis.dot(n))); // seen from above or below, the lens is weaker
-		annulus(glow, m, c, right, up, core * 1.0, core * 1.045, 2, 128, null, 0,
+		annulus(glow, m, c, right, up, ball * 1.0, ball * 1.045, 2, 128, null, 0,
 				(t, ang) -> FxDraw.argb(0xFFF8E0, (float) (0.9 + 0.1 * Math.cos(ang - 0.7)) * a));
-		annulus(glow, m, c, right, up, core * 1.045, core * 1.3, 3, 96, null, 0,
+		annulus(glow, m, c, right, up, ball * 1.045, ball * 1.3, 3, 96, null, 0,
 				(t, ang) -> FxDraw.argb(0x8FC0FF, (float) (0.32 * Math.pow(1 - t, 1.5)) * a));
 		Shade bent = (t, ang) -> {
 			double doppler = 0.35 + 0.65 * (0.5 + 0.5 * Math.cos(ang - 0.7));
 			double filaments = 0.6 + 0.4 * Math.sin(t * 14 + ang * 4 - time * 0.2);
 			return FxDraw.argb(grad(0.03 + 0.6 * t), (float) (Math.pow(1 - t, 1.25) * doppler * filaments * edge) * a);
 		};
-		arc(glow, m, c, major, minor, 0.0, Math.PI, 14, 120, ang -> core * 1.05, ang -> core * (1.8 + 1.2 * Math.sin(ang)), bent);
-		arc(glow, m, c, major, minor, Math.PI, Math.PI * 2, 10, 100, ang -> core * 1.05, ang -> core * (1.6 + 0.7 * Math.sin(ang - Math.PI)),
+		arc(glow, m, c, major, minor, 0.0, Math.PI, 14, 120, ang -> ball * 1.05, ang -> core * (1.8 + 1.2 * Math.sin(ang)), bent);
+		arc(glow, m, c, major, minor, Math.PI, Math.PI * 2, 10, 100, ang -> ball * 1.05, ang -> core * (1.6 + 0.7 * Math.sin(ang - Math.PI)),
 				(t, ang) -> {
 					double doppler = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(ang - 0.7));
 					return FxDraw.argb(grad(0.06 + 0.6 * t), (float) (Math.pow(1 - t, 1.3) * 0.8 * doppler * edge) * a);
@@ -290,8 +292,8 @@ public final class BlackHoleFx {
 			for (int k = 0; k < steps; k++) {
 				double t0 = k / (double) steps;
 				double t1 = (k + 1) / (double) steps;
-				Vec3 p0 = c.add(n.scale(sign * (core + core * 9.0 * t0)));
-				Vec3 p1 = c.add(n.scale(sign * (core + core * 9.0 * t1)));
+				Vec3 p0 = c.add(n.scale(sign * (ball + core * 6.0 * t0)));
+				Vec3 p1 = c.add(n.scale(sign * (ball + core * 6.0 * t1)));
 				double w0 = core * (0.06 + 0.26 * t0);
 				double w1 = core * (0.06 + 0.26 * t1);
 				double knot0 = 0.65 + 0.35 * Math.sin(t0 * 16 - time * 0.3 * sign);
@@ -311,13 +313,13 @@ public final class BlackHoleFx {
 			Vec3 dir = new Vec3(rnd.nextGaussian(), rnd.nextGaussian() * 0.6, rnd.nextGaussian()).normalize();
 			Vec3 perp = dir.cross(axis);
 			perp = perp.lengthSqr() < 1.0E-6 ? right : perp.normalize();
-			double length = 1.2 + rnd.nextDouble() * 2.2;
+			double length = 0.6 + rnd.nextDouble() * 1.1; // the lightning is half as long as before (1.82.0)
 			int pieces = 7;
-			Vec3 last = c.add(dir.scale(core * 1.02));
+			Vec3 last = c.add(dir.scale(ball * 1.02));
 			for (int i = 1; i <= pieces; i++) {
 				double t = i / (double) pieces;
 				Vec3 jitter = perp.scale((rnd.nextDouble() - 0.5) * core * 0.45 * t).add(dir.cross(perp).scale((rnd.nextDouble() - 0.5) * core * 0.45 * t));
-				Vec3 next = c.add(dir.scale(core * (1.02 + length * t))).add(jitter);
+				Vec3 next = c.add(dir.scale(ball * 1.02 + core * length * t)).add(jitter);
 				double w = core * 0.03 * (1.0 - 0.6 * t);
 				Vec3 sideV = next.subtract(last).cross(axis);
 				sideV = sideV.lengthSqr() < 1.0E-9 ? right : sideV.normalize();
