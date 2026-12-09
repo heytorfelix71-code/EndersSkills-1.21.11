@@ -195,6 +195,16 @@ public final class Zones {
 			super.clear();
 		}
 	};
+	/** How long a closing portal takes to fade away (ticks). */
+	public static final int FADE = 30;
+
+	/** A portal that is closing: it is taken away at this tick (with a burst of light when flash is set). */
+	private record End(int at, boolean flash) {
+	}
+
+	private static final Map<Zone, End> ENDING = new java.util.IdentityHashMap<>();
+	private static int clock;
+
 	/** Entities that just went through a portal (no ping-pong). */
 	private static final Map<UUID, Integer> RECENT = new HashMap<>();
 
@@ -216,12 +226,11 @@ public final class Zones {
 		return -2 - (System.identityHashCode(z) & 0x3FFFFFFF);
 	}
 
-	/** Closes one of them by the id the portal menu got. */
+	/** Closes one of them by the id the portal menu got: it fades away, then it is gone. */
 	public static boolean closeUnstable(int id) {
 		for (Zone z : unstableZones()) {
 			if (idOf(z) == id) {
-				ZONES.remove(z);
-				flash(z.level(), z.center());
+				endAt(z, clock + FADE, true);
 				return true;
 			}
 		}
@@ -230,11 +239,26 @@ public final class Zones {
 
 	public static void closeAllUnstable() {
 		for (Zone z : unstableZones()) {
-			ZONES.remove(z);
-			flash(z.level(), z.center());
+			endAt(z, clock + FADE, true);
 		}
 	}
 
+	/** The portal is taken away at this tick (never later than it already was); the clients fade it out over its last FADE ticks. */
+	static void endAt(Zone z, int at, boolean flash) {
+		if (z == null) {
+			return;
+		}
+		End old = ENDING.get(z);
+		if (old == null || at < old.at()) {
+			ENDING.put(z, new End(at, flash || old != null && old.flash()));
+		}
+	}
+
+	/** The tick this portal goes away: when it runs out, or earlier when it is being closed. */
+	private static int endOf(Zone z) {
+		End e = ENDING.get(z);
+		return e == null ? z.until() : Math.min(z.until(), e.at());
+	}
 	/** The portal whose view id (what the clients know it by) is this, or null. */
 	public static Zone byView(int view) {
 		if (viewDirty) {
@@ -257,6 +281,7 @@ public final class Zones {
 
 	/** Server stopping. */
 	static void clear() {
+		ENDING.clear();
 		ZONES.clear();
 		RECENT.clear();
 		INSIDE.clear();
@@ -361,6 +386,19 @@ public final class Zones {
 	}
 
 	static void tick(int now) {
+		clock = now;
+		if (!ENDING.isEmpty()) {
+			for (java.util.Iterator<Map.Entry<Zone, End>> it = ENDING.entrySet().iterator(); it.hasNext();) {
+				Map.Entry<Zone, End> en = it.next();
+				if (en.getValue().at() <= now) {
+					Zone gone = en.getKey();
+					it.remove();
+					if (ZONES.remove(gone) && en.getValue().flash()) {
+						flash(gone.level(), gone.center());
+					}
+				}
+			}
+		}
 		if (!LOOPS.isEmpty() && now % 10 == 0) {
 			LOOPS.values().removeIf(l -> {
 				if (l.e().isRemoved()) {
@@ -406,10 +444,14 @@ public final class Zones {
 			double flatR = Math.max(rx, ry); // a flat portal is a round disc
 			double cy = flat ? (z.orient() == Zone.FLOOR ? 0.1 : -0.1) : ry + 0.02; // the middle of the oval above (below) the surface it sits on
 			Vec3 n = z.normal();
-			if (now % 10 == 0 && z.radius() > 0) {
-				// the client draws a solid oval at this spot, facing this way: the "to" carries the facing (center + normal)
-				Fx.send(z.level(), z.exit() != null ? "portal_view" : "unstable_view", Fx.ZONE, System.identityHashCode(z), -1, c, c.add(n), r, 22);
-				if (z.exit() != null) {
+			int remaining = endOf(z) - now;
+			boolean dying = remaining <= FADE; // closing or running out: the client fades it away over this time
+			if (z.radius() > 0 && (now % 10 == 0 || dying && now % 3 == 0)) {
+				// the client draws a solid oval at this spot, facing this way: the "to" carries the facing (center + normal); a negative
+				// duration is the time left before it goes away
+				Fx.send(z.level(), z.exit() != null ? "portal_view" : "unstable_view", Fx.ZONE, System.identityHashCode(z), -1, c, c.add(n), r,
+						dying ? -Math.max(1, remaining) : 22);
+				if (z.exit() != null && now % 10 == 0) {
 					sendLink(z, r);
 				}
 			}

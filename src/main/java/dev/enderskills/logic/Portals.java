@@ -154,12 +154,23 @@ public final class Portals {
 		m.pairs.add(pair);
 		int max = Math.max(1, EsSettings.get().portalMaxPairs);
 		while (m.pairs.size() > max) {
-			m.pairs.remove(0).shut();
+			closeSoft(m.pairs.remove(0), Zones.FADE); // the oldest pair fades away
 		}
 		Zones.flash(levelA, a);
 		Zones.flash(levelB, b);
 		levelB.playSound(null, b.x, b.y, b.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.PLAYERS, Vfx.vol() * 0.8F, 0.8F);
 		sync(p);
+	}
+
+	/** The pair stays open for this many ticks (it fades away over the last stretch), then it shuts; 0 shuts it at once. */
+	private static void closeSoft(Pair pair, int delay) {
+		if (delay > 0) {
+			CLOSING.add(new Closing(pair, now + delay));
+			Zones.endAt(pair.za, now + delay, false);
+			Zones.endAt(pair.zb, now + delay, false);
+		} else {
+			pair.shut();
+		}
 	}
 
 	/** Closes one pair (id), or everything (id -1, the waiting portal too). */
@@ -173,11 +184,7 @@ public final class Portals {
 		for (java.util.Iterator<Pair> it = m.pairs.iterator(); it.hasNext();) {
 			Pair pair = it.next();
 			if (id == -1 || pair.id == id) {
-				if (delay > 0) {
-					CLOSING.add(new Closing(pair, now + delay));
-				} else {
-					pair.shut();
-				}
+				closeSoft(pair, delay);
 				it.remove(); // gone from the menu at once
 			}
 		}

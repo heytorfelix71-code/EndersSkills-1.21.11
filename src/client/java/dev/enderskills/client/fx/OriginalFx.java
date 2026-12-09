@@ -60,6 +60,9 @@ public final class OriginalFx {
 		int life;
 		int age;
 		int lastSeen;
+		/** A portal that is closing: the age it is gone at, and how long its fade lasts (0 = not closing). */
+		int dieAt;
+		int dieLen;
 		boolean ended;
 		long seed;
 		net.minecraft.world.entity.monster.zombie.Zombie creature;
@@ -203,7 +206,11 @@ public final class OriginalFx {
 						old.lastSeen = clock;
 					}
 					old.radius = Math.max(0.3F, p.radius());
-					old.life = old.age + Math.max(10, p.ticks());
+					if (p.ticks() < 0) { // closing: the server says how long is left, the portal fades away over it
+						markDying(old, -p.ticks());
+					} else {
+						old.life = old.age + Math.max(10, p.ticks());
+					}
 					return;
 				}
 			}
@@ -214,6 +221,9 @@ public final class OriginalFx {
 			hit(mc.level, e);
 		} else {
 			e.life = p.ticks() > 0 ? p.ticks() : 20;
+			if (p.ticks() < 0 && p.skill().endsWith("_view")) {
+				markDying(e, -p.ticks());
+			}
 			Entity caster = mc.level.getEntity(p.entity());
 			e.dest = caster != null ? caster.position() : e.pos;
 			start(mc.level, e);
@@ -221,6 +231,16 @@ public final class OriginalFx {
 		if (EFFECTS.size() < 400) {
 			EFFECTS.add(e);
 		}
+	}
+
+	/** A closing portal: it is gone `left` ticks from now; its fade-out starts at the first message and lasts until then. */
+	private static void markDying(Fx e, int left) {
+		left = Math.max(1, left);
+		if (e.dieLen == 0) {
+			e.dieLen = left;
+		}
+		e.dieAt = e.age + left;
+		e.life = e.dieAt + 2;
 	}
 
 	private static Fx fx(EsNetwork.SkillFx p) {
@@ -913,7 +933,7 @@ public final class OriginalFx {
 				mote(at.x + rr() * 0.1, at.y + 0.3, at.z + rr() * 0.1, 0, 0.02, 0, R.nextBoolean() ? 0xFFB040 : 0xFF6A18, 0.9F, 10);
 			}
 			case "portal_view", "unstable_view" -> {
-				if (e.age % 10 == 0) {
+				if (e.age % 10 == 0 && e.dieAt == 0) { // no new sparks while it closes
 					double a = R.nextDouble() * Math.PI * 2;
 					double rx = Math.max(0.6, e.radius);
 					double ry = Math.max(1.1, Math.min(e.radius, 2.2));
@@ -1168,6 +1188,10 @@ public final class OriginalFx {
 		float age = e.age + partial;
 		float in = Math.min(1F, age / 5F);
 		float out = e.life >= Integer.MAX_VALUE / 2 ? 1F : Math.min(1F, (e.life - age) / 8F);
+		if (e.dieAt > 0) { // a closing portal: a long, soft fade (smoothstep) instead of the short one
+			float s = Math.max(0F, Math.min(1F, (e.dieAt - age) / e.dieLen));
+			out = Math.min(out, s * s * (3F - 2F * s));
+		}
 		return Math.max(0F, Math.min(in, out));
 	}
 
@@ -1256,10 +1280,10 @@ public final class OriginalFx {
 					boolean back = normal && (cam.x - e.pos.x) * nrm.x + (cam.z - e.pos.z) * nrm.z < 0 && LivePortals.frontOnly(e.id);
 					net.minecraft.resources.Identifier live = mirror && !back ? LivePortals.texture(e.id) : null;
 					net.minecraft.resources.Identifier view = live != null ? live : mirror && !back ? PortalWindowClient.texture(e.id) : null;
-					if (live == null && f > 0.3F && PortalHud.active() && !LivePortals.inView()) {
+					if (live == null && f > 0.02F && PortalHud.active() && !LivePortals.inView()) {
 						// the guaranteed picture: drawn on the screen layer, where no shader pack can hide it
 						PortalHud.submit(e.pos.add(0, ry + 0.02, 0), new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0), rx, ry,
-								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), time);
+								view != null ? view : PortalHud.GALAXY, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), time, f);
 					}
 					portalSolid(buffers, m, e.pos.add(0, ry + 0.02, 0).subtract(cam), nrm, new Vec3(-nrm.z, 0, nrm.x), new Vec3(0, 1, 0),
 							rx, ry, riftSeed(e) != 0L ? 0.3 : 0.24, view, live != null, f, time, normal ? color("portal", 0x7A5CFF) : 0xFF4FD8, riftSeed(e), mirror);

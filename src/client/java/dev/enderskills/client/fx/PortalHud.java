@@ -9,6 +9,7 @@ import org.joml.Vector4f;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -27,7 +28,7 @@ import dev.enderskills.data.EsSettings;
 public final class PortalHud {
 	public static final Identifier GALAXY = EnderSkills.id("textures/fx/galaxy.png");
 
-	private record Item(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time) {
+	private record Item(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time, float alpha) {
 	}
 
 	private static final List<Item> ITEMS = new ArrayList<>();
@@ -59,9 +60,9 @@ public final class PortalHud {
 	}
 
 	/** A standing portal to draw this frame; center is a world position, t the way along its width, up the way along its height. */
-	static void submit(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time) {
+	static void submit(Vec3 center, Vec3 t, Vec3 up, double rx, double ry, Identifier texture, int rim, long riftSeed, double time, float alpha) {
 		if (ITEMS.size() < 8) {
-			ITEMS.add(new Item(center, t, up, rx, ry, texture, rim, riftSeed, time));
+			ITEMS.add(new Item(center, t, up, rx, ry, texture, rim, riftSeed, time, alpha));
 		}
 	}
 
@@ -161,10 +162,17 @@ public final class PortalHud {
 			float uRight = flipped ? 1F - u0 : u1;
 			float vTop = (float) Math.max(0.0, Math.min(1.0, 0.5 - 0.5 * high));
 			float vBottom = (float) Math.max(0.0, Math.min(1.0, 0.5 - 0.5 * low));
-			g.blit(it.texture, left, yTop, right, yBottom, uLeft, uRight, vTop, vBottom);
+			if (it.alpha >= 0.99F) {
+				g.blit(it.texture, left, yTop, right, yBottom, uLeft, uRight, vTop, vBottom);
+			} else {
+				// fading (a portal opening or closing): the same strip, with its transparency; the uv go in as a region of a 65536-wide texture
+				int sc = 65536;
+				g.blit(RenderPipelines.GUI_TEXTURED, it.texture, left, yTop, uLeft * sc, vTop * sc, right - left, yBottom - yTop,
+						Math.round((uRight - uLeft) * sc), Math.round((vBottom - vTop) * sc), sc, sc, ((int) (255F * it.alpha) << 24) | 0xFFFFFF);
+			}
 		}
 		// the glowing edge
-		int rim = 0xE6000000 | (it.rim & 0xFFFFFF);
+		int rim = (((int) (230F * Math.max(0F, Math.min(1F, it.alpha)))) << 24) | (it.rim & 0xFFFFFF);
 		int dots = rift ? 96 : 48;
 		for (int k = 0; k < dots; k++) {
 			double a = Math.PI * 2 * k / dots;
