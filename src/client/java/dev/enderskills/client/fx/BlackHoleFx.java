@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class BlackHoleFx {
 	/** Disk colors from the inner edge to the outer one: white, gold, sky blue, blue-violet, violet, deep indigo. */
-	private static final int[] STOPS = {purple(0xFFFFFF, 0.06), purple(0xFFE8B0, 0.16), purple(0x9AD8FF, 0.22), purple(0x7A78FF, 0.12), 0xB24CFF, 0x3A1A8C};
+	private static final int[] STOPS = {purple(0xFFFFFF, 0.11), purple(0xFFE8B0, 0.26), purple(0x9AD8FF, 0.34), purple(0x7A78FF, 0.2), 0xB24CFF, purple(0x3A1A8C, 0.12)};
 	/** A faint touch of violet over a color (1.79.0): the disk keeps its colors but they lean a little purple. */
 	private static int purple(int rgb, double amount) {
 		int r = (int) ((rgb >> 16 & 255) * (1 - amount) + 0xA8 * amount);
@@ -39,6 +39,18 @@ public final class BlackHoleFx {
 	private static int[] stops = STOPS;
 
 	private BlackHoleFx() {
+	}
+
+	/** How long (ticks) the hole takes to shrink away at the end of its life, just before the skill's cooldown starts (1.81.0). */
+	public static final double SHRINK_TICKS = 16.0;
+
+	/**
+	 * The size multiplier of the closing animation: 1 while the hole lives, then a short, soft shrink (ease in and out) to 0 over the last
+	 * SHRINK_TICKS ticks. Pass the ticks the hole still has left (fractional, with the partial tick).
+	 */
+	public static float shrink(double ticksLeft) {
+		double x = Math.max(0.0, Math.min(1.0, ticksLeft / SHRINK_TICKS));
+		return (float) (x * x * (3 - 2 * x));
 	}
 
 	private interface Shade {

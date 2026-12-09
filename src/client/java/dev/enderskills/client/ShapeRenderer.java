@@ -242,7 +242,8 @@ final class ShapeRenderer {
 					dev.enderskills.client.fx.BlackHoleFx.draw(!dev.enderskills.client.fx.FxDraw.compat() ? buffers.getBuffer(dev.enderskills.client.fx.FxDraw.glowSoft())
 								: top ? glow : buffers.getBuffer(dev.enderskills.client.fx.FxDraw.glow()),
 							buffers.getBuffer(dev.enderskills.client.fx.FxDraw.dark()), s.color(), top, m, x, y, z,
-							Math.max(s.h(), s.r() / 0.3), now, Math.max(0.2F, fade), Math.min(1F, (float) (now - s.start()) / 10F));
+							Math.max(s.h(), s.r() / 0.3), now, Math.max(0.2F, fade), Math.min(1F, (float) (now - s.start()) / 10F)
+									* dev.enderskills.client.fx.BlackHoleFx.shrink(s.start() + s.ticks() - now));
 				}
 			}
 			case Shapes.CLOUD -> {
