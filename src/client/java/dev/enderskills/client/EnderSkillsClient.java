@@ -27,12 +27,22 @@ public final class EnderSkillsClient implements ClientModInitializer {
 			dev.enderskills.logic.Quality.clientTick();
 		});
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.enderskills.client.fx.HoleBlocksClient::tick);
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.HoleBlocksClient.reset());
+		// Leaving a world: the connection reports it from a NETWORK thread (Netty), where nothing of the screen may be touched: freeing the
+		// remote world's renderer there (and the portal pictures) closed Sodium/Voxy's native buffers while the game was still drawing, and the
+		// game died silently on "save and quit" (1.81.1). Everything is cleaned on the game's own thread.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
+			dev.enderskills.client.fx.HoleBlocksClient.reset();
+			dev.enderskills.client.fx.PortalWindowClient.reset();
+			dev.enderskills.client.remote.RemoteWorldClient.reset();
+			dev.enderskills.client.fx.LivePortals.reset();
+			dev.enderskills.client.fx.OriginalFx.reset();
+			ShapeRenderer.reset();
+			ClientAbilities.reset();
+		}));
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.SkillFx.TYPE, (payload, context) -> dev.enderskills.client.fx.OriginalFx.add(payload));
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.enderskills.client.fx.OriginalFx::tick);
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(dev.enderskills.client.fx.PortalWindowClient::tick);
 		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.WindowPayloads.Image.TYPE, (payload, context) -> dev.enderskills.client.fx.PortalWindowClient.receive(payload));
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.PortalWindowClient.reset());
 		net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(dev.enderskills.client.fx.OriginalFx::render);
 		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.RemotePayloads.Open.TYPE,
 				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.open(payload));
@@ -40,16 +50,10 @@ public final class EnderSkillsClient implements ClientModInitializer {
 				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.chunk(payload));
 		ClientPlayNetworking.registerGlobalReceiver(dev.enderskills.network.RemotePayloads.Close.TYPE,
 				(payload, context) -> dev.enderskills.client.remote.RemoteWorldClient.close(payload));
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
-				(handler, client) -> dev.enderskills.client.remote.RemoteWorldClient.reset());
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.PortalLink.TYPE, (payload, context) -> dev.enderskills.client.fx.LivePortals.receive(payload));
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.LivePortals.reset());
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> dev.enderskills.client.fx.OriginalFx.reset());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ShapeRenderer::tick);
 		net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AFTER_ENTITIES.register(ShapeRenderer::render);
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ShapeRenderer.reset());
 		ClientPlayNetworking.registerGlobalReceiver(EsNetwork.AbilitySync.TYPE, (payload, context) -> ClientAbilities.apply(payload));
-		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientAbilities.reset());
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(CrosshairAim::tick); // before the keys: the aim reaches the server first
 		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(ClientAbilities::tick);
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
